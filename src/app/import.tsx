@@ -15,16 +15,41 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Dialog } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { readTextFile } from '@/lib/export';
-import { Plan, parsePlan, ValidationIssue } from '@/schema';
+import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
 import { useStore } from '@/store/store';
 import { useTheme } from '@/theme/use-theme';
 
 type Stage =
   | { kind: 'empty' }
-  | { kind: 'invalid'; issues: ValidationIssue[] }
+  | { kind: 'invalid'; reason: ParseFailure; issues: ValidationIssue[] }
   | { kind: 'valid'; plan: Plan };
+
+const EXAMPLE = `{
+  "week": 1,
+  "phase": "ease",
+  "generatedAt": "2026-07-13",
+  "coachNotes": "…",
+  "days": [
+    {
+      "dayNumber": 1,
+      "label": "Shoulders & Traps",
+      "exercises": [
+        {
+          "patternId": "lateral_raise",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 5,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        }
+      ]
+    }
+  ]
+}`;
 
 export default function ImportScreen() {
   const { colors, shape, spacing, type } = useTheme();
@@ -34,6 +59,7 @@ export default function ImportScreen() {
   const [text, setText] = useState('');
   const [stage, setStage] = useState<Stage>({ kind: 'empty' });
   const [busy, setBusy] = useState(false);
+  const [showFormat, setShowFormat] = useState(false);
 
   /**
    * Parsing is separate from importing. A plan is checked and shown back to you
@@ -54,7 +80,7 @@ export default function ImportScreen() {
       setStage({ kind: 'valid', plan: result.value });
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setStage({ kind: 'invalid', issues: result.issues });
+      setStage({ kind: 'invalid', reason: result.reason, issues: result.issues });
     }
   };
 
@@ -76,6 +102,7 @@ export default function ImportScreen() {
     } catch (e) {
       setStage({
         kind: 'invalid',
+        reason: 'malformed',
         issues: [{ path: '(file)', message: `couldn't read that file — ${(e as Error).message}` }],
       });
     } finally {
@@ -105,14 +132,24 @@ export default function ImportScreen() {
         <ScrollView
           contentContainerStyle={[styles.content, { gap: spacing.lg }]}
           keyboardShouldPersistTaps="handled">
-          <View style={{ gap: 4 }}>
-            <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>
-              STEP 1 · GET A PLAN FROM CLAUDE
-            </Text>
-            <Text style={[type.headlineSmall, { color: colors.onSurface }]}>Import a plan</Text>
-            <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
-              Ask Claude for this week&apos;s workout. Bring the JSON here.
-            </Text>
+          <View style={styles.header}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[type.headlineSmall, { color: colors.onSurface }]}>Import a plan</Text>
+              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+                Paste the JSON Claude gave you, or open the file.
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => setShowFormat(true)}
+              hitSlop={8}
+              accessibilityLabel="What format does a plan need to be in?"
+              style={[
+                styles.info,
+                { borderColor: colors.outline, borderRadius: shape.full },
+              ]}>
+              <Text style={[type.titleMedium, { color: colors.primary }]}>i</Text>
+            </Pressable>
           </View>
 
           <View style={styles.sourceRow}>
@@ -152,7 +189,9 @@ export default function ImportScreen() {
           </View>
 
           {stage.kind === 'valid' ? <PlanPreview plan={stage.plan} known={weeks} /> : null}
-          {stage.kind === 'invalid' ? <IssueList issues={stage.issues} /> : null}
+          {stage.kind === 'invalid' ? (
+            <IssueList reason={stage.reason} issues={stage.issues} />
+          ) : null}
 
           <View style={styles.footer}>
             {stage.kind !== 'empty' ? (
@@ -186,6 +225,29 @@ export default function ImportScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Dialog
+        visible={showFormat}
+        onDismiss={() => setShowFormat(false)}
+        title="Expected format"
+        supportingText="A plan is JSON with exactly 5 days, numbered 1 to 5. Each exercise names a patternId from the movement library."
+        actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
+        <ScrollView
+          style={[
+            styles.exampleBox,
+            { backgroundColor: colors.surfaceContainerLowest, borderRadius: shape.md },
+          ]}
+          contentContainerStyle={{ padding: 12 }}>
+          <Text style={[type.bodySmall, styles.path, { color: colors.onSurfaceVariant }]}>
+            {EXAMPLE}
+          </Text>
+        </ScrollView>
+
+        <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+          targetWeightKg may be null for bodyweight and cardio work. targetReps is text, so
+          &quot;12-15&quot;, &quot;10&quot; and &quot;45s&quot; are all fine.
+        </Text>
+      </Dialog>
     </SafeAreaView>
   );
 }
@@ -279,32 +341,58 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
   );
 }
 
-function IssueList({ issues }: { issues: ValidationIssue[] }) {
+function IssueList({ reason, issues }: { reason: ParseFailure; issues: ValidationIssue[] }) {
   const { colors, shape, spacing, type } = useTheme();
+
+  // Malformed text isn't worth itemising — a JSON parser's complaint about a
+  // truncated paste ("Unexpected end of input") tells you nothing useful. A
+  // schema mismatch is different: there, naming the field is the whole point.
+  const shown = reason === 'malformed' ? [] : issues.slice(0, 8);
 
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: colors.errorContainer, borderRadius: shape.xl, gap: spacing.sm },
+        {
+          backgroundColor: colors.surfaceContainer,
+          borderRadius: shape.xl,
+          gap: spacing.md,
+          borderLeftWidth: 4,
+          borderLeftColor: colors.error,
+        },
       ]}>
-      <Text style={[type.titleSmall, { color: colors.onErrorContainer }]}>
-        {issues.length === 1 ? "That plan doesn't match the schema" : `${issues.length} problems with that plan`}
-      </Text>
-
-      {issues.slice(0, 8).map((issue, i) => (
-        <View key={i} style={{ gap: 2 }}>
-          <Text style={[type.labelMedium, styles.path, { color: colors.onErrorContainer }]}>
-            {issue.path}
-          </Text>
-          <Text style={[type.bodySmall, { color: colors.onErrorContainer }]}>{issue.message}</Text>
-        </View>
-      ))}
-
-      {issues.length > 8 ? (
-        <Text style={[type.bodySmall, { color: colors.onErrorContainer }]}>
-          …and {issues.length - 8} more.
+      <View style={{ gap: 2 }}>
+        <Text style={[type.titleMedium, { color: colors.onSurface }]}>Incorrect format</Text>
+        <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+          {reason === 'malformed'
+            ? "That isn't valid JSON — the paste may have been cut short. Nothing was imported."
+            : 'The JSON is valid, but these fields are wrong. Nothing was imported.'}
         </Text>
+      </View>
+
+      {shown.length ? (
+        <View style={{ gap: spacing.sm }}>
+          {shown.map((issue, i) => (
+            <View key={i} style={styles.issue}>
+              <View
+                style={[
+                  styles.pathChip,
+                  { backgroundColor: colors.errorContainer, borderRadius: shape.xs },
+                ]}>
+                <Text style={[type.labelSmall, styles.path, { color: colors.onErrorContainer }]}>
+                  {issue.path}
+                </Text>
+              </View>
+              <Text style={[type.bodyMedium, { color: colors.onSurface }]}>{issue.message}</Text>
+            </View>
+          ))}
+
+          {issues.length > shown.length ? (
+            <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+              …and {issues.length - shown.length} more.
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -313,6 +401,10 @@ function IssueList({ issues }: { issues: ValidationIssue[] }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, paddingBottom: 64 },
+
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  info: { width: 40, height: 40, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  exampleBox: { maxHeight: 240 },
 
   sourceRow: { flexDirection: 'row', gap: 8 },
   source: { flex: 1, padding: 16, gap: 2, borderWidth: 1 },
@@ -328,7 +420,16 @@ const styles = StyleSheet.create({
   card: { padding: 16 },
   previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+
+  issue: { gap: 4 },
+  pathChip: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2 },
   path: { fontFamily: Platform.select({ android: 'monospace', default: 'Menlo' }) },
+  copyErrors: {
+    height: 44,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   footer: { flexDirection: 'row', gap: 8 },
   clear: {

@@ -83,9 +83,40 @@ export type LoggedSet = z.infer<typeof LoggedSetSchema>;
 /* --------------------------------------------------------------- Validation */
 
 export type ValidationIssue = { path: string; message: string };
+
+/**
+ * Why a plan was rejected, which decides who is at fault and therefore what the
+ * app should offer to do about it:
+ *
+ * - `malformed` — the text isn't JSON at all. Almost always a bad paste: half a
+ *   message, the surrounding prose, a truncated clipboard. The user fixes this.
+ * - `schema` — it parsed as JSON, but the plan itself is wrong. Claude fixes
+ *   this, so the app offers to hand the errors back to it.
+ */
+export type ParseFailure = 'malformed' | 'schema';
+
 export type ParseResult<T> =
   | { ok: true; value: T }
-  | { ok: false; issues: ValidationIssue[] };
+  | { ok: false; reason: ParseFailure; issues: ValidationIssue[] };
+
+/**
+ * Claude hands plans over inside a ```json fence, and copying the whole block is
+ * the obvious thing to do — so accept it rather than rejecting a paste that is,
+ * in every way that matters, correct.
+ */
+export function stripCodeFences(text: string): string {
+  const trimmed = text.trim();
+
+  const fenced = trimmed.match(/^```(?:json)?\s*\n([\s\S]*?)\n?```$/);
+  if (fenced) return fenced[1].trim();
+
+  // Prose either side of the JSON — take the outermost braces.
+  const first = trimmed.indexOf('{');
+  const last = trimmed.lastIndexOf('}');
+  if (first > 0 && last > first) return trimmed.slice(first, last + 1);
+
+  return trimmed;
+}
 
 /**
  * Parses pasted or picked text into a Plan. Never throws — a malformed paste is
@@ -95,11 +126,12 @@ export type ParseResult<T> =
 export function parsePlan(text: string): ParseResult<Plan> {
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(stripCodeFences(text));
   } catch (e) {
     return {
       ok: false,
-      issues: [{ path: '(whole file)', message: `not valid JSON — ${(e as Error).message}` }],
+      reason: 'malformed',
+      issues: [{ path: '(whole paste)', message: (e as Error).message }],
     };
   }
 
@@ -108,6 +140,7 @@ export function parsePlan(text: string): ParseResult<Plan> {
 
   return {
     ok: false,
+    reason: 'schema',
     issues: result.error.issues.map((i) => ({
       path: i.path.length ? i.path.join('.') : '(root)',
       message: i.message,

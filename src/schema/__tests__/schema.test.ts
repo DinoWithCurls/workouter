@@ -24,6 +24,26 @@ describe('parsePlan — accepting a good plan', () => {
   });
 });
 
+describe('parsePlan — tolerating how the JSON actually arrives', () => {
+  it('accepts a plan still wrapped in the ```json fence Claude replies with', () => {
+    const fenced = '```json\n' + JSON.stringify(validPlanJson, null, 2) + '\n```';
+
+    const result = parsePlan(fenced);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.week).toBe(3);
+  });
+
+  it('accepts a bare ``` fence with no language tag', () => {
+    const fenced = '```\n' + JSON.stringify(validPlanJson) + '\n```';
+    expect(parsePlan(fenced).ok).toBe(true);
+  });
+
+  it('accepts a paste that dragged some prose along with it', () => {
+    const messy = `Here's your week 3 plan:\n\n${JSON.stringify(validPlanJson)}\n\nGood luck!`;
+    expect(parsePlan(messy).ok).toBe(true);
+  });
+});
+
 describe('parsePlan — rejecting a bad plan without crashing', () => {
   it('reports which field is wrong rather than throwing', () => {
     const bad = clone();
@@ -75,9 +95,23 @@ describe('parsePlan — rejecting a bad plan without crashing', () => {
     const result = parsePlan('{ "week": 3, oops }');
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.issues[0].path).toBe('(whole file)');
-      expect(result.issues[0].message).toMatch(/not valid JSON/);
+      expect(result.reason).toBe('malformed');
+      expect(result.issues[0].path).toBe('(whole paste)');
     }
+  });
+
+  it('blames the paste for malformed text, and the plan for a bad field', () => {
+    // These drive different UI: a truncated paste is the user's problem to fix,
+    // a wrong field is the plan's.
+    const truncated = parsePlan(JSON.stringify(validPlanJson).slice(0, 200));
+    expect(truncated.ok).toBe(false);
+    if (!truncated.ok) expect(truncated.reason).toBe('malformed');
+
+    const bad = clone();
+    bad.days[0].exercises[0].targetSets = 'three';
+    const wrongField = parsePlan(JSON.stringify(bad));
+    expect(wrongField.ok).toBe(false);
+    if (!wrongField.ok) expect(wrongField.reason).toBe('schema');
   });
 
   it('does not throw on garbage input', () => {
