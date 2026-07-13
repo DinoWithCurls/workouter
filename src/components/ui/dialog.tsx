@@ -42,11 +42,17 @@ export function Dialog({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onDismiss}>
-      {/* Tapping the scrim dismisses, per MD3. */}
-      <Pressable style={[styles.scrim, { backgroundColor: `${colors.scrim}52` }]} onPress={onDismiss}>
+      <View style={styles.scrim}>
+        {/* The scrim sits *behind* the dialog rather than wrapping it. Wrapping
+            put a Pressable between the dialog and the touch, which swallowed
+            gestures before any ScrollView inside could claim them. */}
         <Pressable
-          // Swallow the press so tapping the dialog itself doesn't close it.
-          onPress={() => {}}
+          style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.scrim}52` }]}
+          onPress={onDismiss}
+          accessibilityLabel="Dismiss"
+        />
+
+        <View
           style={[
             styles.dialog,
             { backgroundColor: colors.surfaceContainerHigh, borderRadius: shape.xl },
@@ -83,8 +89,8 @@ export function Dialog({
               </Pressable>
             ))}
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -121,7 +127,9 @@ export function DialogOption({
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 400, padding: 24, gap: 16 },
+  // Cap the height so a long dialog can never run off the screen and strand its
+  // action buttons somewhere unreachable.
+  dialog: { width: '100%', maxWidth: 400, maxHeight: '85%', padding: 24, gap: 16 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 },
   action: { paddingHorizontal: 12, height: 40, justifyContent: 'center', minWidth: 64, alignItems: 'center' },
   option: { padding: 16, gap: 2 },

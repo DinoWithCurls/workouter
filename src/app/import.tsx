@@ -237,6 +237,8 @@ export default function ImportScreen() {
             styles.exampleBox,
             { backgroundColor: colors.surfaceContainerLowest, borderRadius: shape.md },
           ]}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator
           contentContainerStyle={{ padding: 12 }}>
           <Text style={[type.bodySmall, styles.path, { color: colors.onSurfaceVariant }]}>
             {EXAMPLE}
