@@ -1,0 +1,160 @@
+import {
+  Difficulty,
+  LoggedSet,
+  Plan,
+  PlanExercise,
+  WorkoutLog,
+} from '@/schema';
+
+/**
+ * The in-progress log for one week. Exercises are keyed by their index within
+ * the day rather than by patternId, because a day may legitimately repeat a
+ * pattern and the index is what the UI is rendering anyway.
+ */
+export type ExerciseDraft = {
+  sets: LoggedSet[];
+  completed: boolean;
+  kneePain: boolean;
+  difficulty?: Difficulty;
+  notes: string;
+};
+
+export type WeekDraft = {
+  week: number;
+  bodyweightKg?: number;
+  generalNotes: string;
+  /** `${dayNumber}:${exerciseIndex}` -> draft */
+  exercises: Record<string, ExerciseDraft>;
+};
+
+export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
+  `${dayNumber}:${exerciseIndex}`;
+
+export const emptyExerciseDraft = (): ExerciseDraft => ({
+  sets: [],
+  completed: false,
+  kneePain: false,
+  notes: '',
+});
+
+export const emptyWeekDraft = (week: number): WeekDraft => ({
+  week,
+  generalNotes: '',
+  exercises: {},
+});
+
+/* ------------------------------------------------------- prefill / baseline */
+
+/**
+ * `targetReps` is a free-text string from the plan: "12-15", "15", "45s" for a
+ * timed hold. Returns the number to prefill a rep field with — the top of a
+ * range, since that's the number you're aiming at — or null when the target
+ * isn't rep-shaped at all.
+ */
+export function parseTargetReps(targetReps: string): number | null {
+  const numbers = targetReps.match(/\d+/g);
+  if (!numbers || numbers.length === 0) return null;
+  return Number(numbers[numbers.length - 1]);
+}
+
+export type SetRow = {
+  weightKg: number;
+  reps: number;
+  /** false = a prefilled expectation, not yet real data. */
+  logged: boolean;
+};
+
+/**
+ * The rows shown under an exercise.
+ *
+ * Rows start prefilled from the plan's target. Once you log a set at anything
+ * other than the target, that set becomes the baseline: every remaining
+ * unlogged row re-prefills to what you *actually* just lifted, not to what the
+ * plan hoped for. The plan's target stays visible above as a reference, but it
+ * stops driving the prefill the moment reality contradicts it.
+ */
+export function setRowsFor(exercise: PlanExercise, logged: LoggedSet[]): SetRow[] {
+  const targetWeight = exercise.targetWeightKg ?? 0;
+  const targetReps = parseTargetReps(exercise.targetReps) ?? 0;
+
+  const baseline: LoggedSet =
+    logged.length > 0
+      ? logged[logged.length - 1]
+      : { weightKg: targetWeight, reps: targetReps };
+
+  const rowCount = Math.max(exercise.targetSets, logged.length);
+  const rows: SetRow[] = [];
+
+  for (let i = 0; i < rowCount; i++) {
+    if (i < logged.length) {
+      rows.push({ ...logged[i], logged: true });
+    } else {
+      rows.push({ ...baseline, logged: false });
+    }
+  }
+
+  return rows;
+}
+
+/** True once every set the plan asked for has actually been logged. */
+export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft): boolean {
+  return draft.completed || draft.sets.length >= exercise.targetSets;
+}
+
+export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
+  const day = plan.days.find((d) => d.dayNumber === dayNumber);
+  if (!day || day.exercises.length === 0) return false;
+
+  return day.exercises.every((exercise, i) => {
+    const d = draft.exercises[exerciseKey(dayNumber, i)];
+    return d ? d.completed : false;
+  });
+}
+
+/* -------------------------------------------------------------- log export */
+
+const hasAnyData = (d: ExerciseDraft) =>
+  d.sets.length > 0 || d.completed || d.kneePain || !!d.difficulty || d.notes.trim() !== '';
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Builds the Log JSON to hand back to the plan-generator skill.
+ *
+ * Partial weeks are fine and expected. A day you skipped is *omitted* rather
+ * than emitted empty — the skill's contract is that a missing day means skipped,
+ * and an empty day would read as "showed up and did nothing".
+ */
+export function buildLogJson(
+  plan: Plan,
+  draft: WeekDraft,
+  loggedAt: string = todayISO(),
+): WorkoutLog {
+  const days = plan.days
+    .map((day) => {
+      const exercises = day.exercises
+        .map((exercise, i) => ({ exercise, draft: draft.exercises[exerciseKey(day.dayNumber, i)] }))
+        .filter((e): e is { exercise: PlanExercise; draft: ExerciseDraft } =>
+          e.draft != null && hasAnyData(e.draft),
+        )
+        .map(({ exercise, draft: d }) => ({
+          patternId: exercise.patternId,
+          setsLogged: d.sets,
+          completed: d.completed,
+          kneePain: d.kneePain,
+          ...(d.difficulty ? { difficulty: d.difficulty } : {}),
+          ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
+        }));
+
+      return { dayNumber: day.dayNumber, exercises };
+    })
+    .filter((day) => day.exercises.length > 0);
+
+  return {
+    week: plan.week,
+    loggedAt,
+    ...(draft.bodyweightKg != null ? { bodyweightKg: draft.bodyweightKg } : {}),
+    days,
+    ...(draft.generalNotes.trim() ? { generalNotes: draft.generalNotes.trim() } : {}),
+  };
+}

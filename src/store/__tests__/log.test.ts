@@ -1,0 +1,245 @@
+import { LogSchema, PlanExercise } from '@/schema';
+import { validPlan } from '@/schema/__fixtures__/plan';
+import {
+  buildLogJson,
+  emptyExerciseDraft,
+  emptyWeekDraft,
+  ExerciseDraft,
+  exerciseKey,
+  isDayComplete,
+  parseTargetReps,
+  setRowsFor,
+  WeekDraft,
+} from '../log';
+
+const lateralRaise: PlanExercise = validPlan.days[0].exercises[0]; // 3 x 12-15 @ 5kg
+
+const draftWith = (patch: Partial<ExerciseDraft>): ExerciseDraft => ({
+  ...emptyExerciseDraft(),
+  ...patch,
+});
+
+describe('parseTargetReps', () => {
+  it('takes the top of a rep range — the number you are aiming at', () => {
+    expect(parseTargetReps('12-15')).toBe(15);
+  });
+
+  it('handles a single rep target', () => {
+    expect(parseTargetReps('10')).toBe(10);
+  });
+
+  it('handles timed holds like a plank', () => {
+    expect(parseTargetReps('45s')).toBe(45);
+  });
+
+  it('returns null when the target is not rep-shaped at all', () => {
+    expect(parseTargetReps('to failure')).toBeNull();
+  });
+});
+
+describe('setRowsFor — prefill and re-baselining', () => {
+  it('prefills every row from the plan target before anything is logged', () => {
+    const rows = setRowsFor(lateralRaise, []);
+
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.weightKg === 5 && r.reps === 15)).toBe(true);
+    expect(rows.every((r) => r.logged === false)).toBe(true);
+  });
+
+  it('leaves the remaining rows on target when a set is logged exactly as planned', () => {
+    const rows = setRowsFor(lateralRaise, [{ weightKg: 5, reps: 15 }]);
+
+    expect(rows[0]).toEqual({ weightKg: 5, reps: 15, logged: true });
+    expect(rows[1]).toEqual({ weightKg: 5, reps: 15, logged: false });
+    expect(rows[2]).toEqual({ weightKg: 5, reps: 15, logged: false });
+  });
+
+  it('re-baselines the remaining rows when you go heavier than the plan', () => {
+    // Planned 5kg, actually pressed 7.5kg — the rest of the exercise should now
+    // expect 7.5kg, not keep suggesting the 5kg the plan hoped for.
+    const rows = setRowsFor(lateralRaise, [{ weightKg: 7.5, reps: 12 }]);
+
+    expect(rows[0]).toEqual({ weightKg: 7.5, reps: 12, logged: true });
+    expect(rows[1]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
+    expect(rows[2]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
+  });
+
+  it('re-baselines downward when you go under the plan', () => {
+    const rows = setRowsFor(lateralRaise, [{ weightKg: 4, reps: 10 }]);
+
+    expect(rows[1]).toEqual({ weightKg: 4, reps: 10, logged: false });
+    expect(rows[2]).toEqual({ weightKg: 4, reps: 10, logged: false });
+  });
+
+  it('always baselines off the most recent set, not the first', () => {
+    const rows = setRowsFor(lateralRaise, [
+      { weightKg: 7.5, reps: 15 },
+      { weightKg: 7.5, reps: 11 }, // fatigue set in
+    ]);
+
+    expect(rows[2]).toEqual({ weightKg: 7.5, reps: 11, logged: false });
+  });
+
+  it('grows past the planned set count when you do extra sets', () => {
+    const rows = setRowsFor(lateralRaise, [
+      { weightKg: 5, reps: 15 },
+      { weightKg: 5, reps: 15 },
+      { weightKg: 5, reps: 15 },
+      { weightKg: 5, reps: 12 },
+    ]);
+
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.logged)).toBe(true);
+  });
+
+  it('prefills bodyweight movements at zero rather than NaN', () => {
+    const plank: PlanExercise = validPlan.days[2].exercises[1]; // null weight, "45s"
+    const rows = setRowsFor(plank, []);
+
+    expect(rows[0]).toEqual({ weightKg: 0, reps: 45, logged: false });
+  });
+});
+
+describe('isDayComplete', () => {
+  const draft = (exercises: WeekDraft['exercises']): WeekDraft => ({
+    ...emptyWeekDraft(3),
+    exercises,
+  });
+
+  it('is false until every exercise in the day is marked completed', () => {
+    const d = draft({ [exerciseKey(1, 0)]: draftWith({ completed: true }) });
+    expect(isDayComplete(validPlan, d, 1)).toBe(false); // day 1 has two exercises
+  });
+
+  it('is true once every exercise in the day is completed', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ completed: true }),
+      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+    });
+    expect(isDayComplete(validPlan, d, 1)).toBe(true);
+  });
+
+  it('is false for a day with nothing logged at all', () => {
+    expect(isDayComplete(validPlan, emptyWeekDraft(3), 2)).toBe(false);
+  });
+});
+
+describe('buildLogJson', () => {
+  it('produces JSON that validates against the Log schema', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      bodyweightKg: 90.2,
+      generalNotes: 'Sleep was bad on Wednesday.',
+      exercises: {
+        [exerciseKey(1, 0)]: draftWith({
+          sets: [
+            { weightKg: 5, reps: 15 },
+            { weightKg: 5, reps: 13 },
+          ],
+          completed: true,
+          difficulty: 'moderate',
+        }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(LogSchema.safeParse(log).success).toBe(true);
+    expect(log.week).toBe(3);
+    expect(log.loggedAt).toBe('2026-08-02');
+    expect(log.bodyweightKg).toBe(90.2);
+  });
+
+  it('resolves the patternId from the plan by position', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(1, 1)]: draftWith({ sets: [{ weightKg: 22.5, reps: 10 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    expect(log.days[0].exercises[0].patternId).toBe('shrug');
+  });
+
+  it('omits days you skipped entirely rather than emitting them empty', () => {
+    // The skill reads a missing day as "skipped". An empty day would read as
+    // "showed up and did nothing", which is a different and wrong story.
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 0)]: draftWith({ sets: [{ weightKg: 60, reps: 12 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(log.days).toHaveLength(1);
+    expect(log.days[0].dayNumber).toBe(3);
+  });
+
+  it('exports a partial week mid-training', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 15 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-07-13');
+
+    expect(LogSchema.safeParse(log).success).toBe(true);
+    expect(log.days[0].exercises[0].completed).toBe(false);
+    expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
+  });
+
+  it('carries the knee-pain flag through, since the skill keys deloads off it', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 0)]: draftWith({
+          sets: [{ weightKg: 60, reps: 8 }],
+          kneePain: true,
+          difficulty: "couldn't complete",
+        }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    const legPress = log.days[0].exercises[0];
+
+    expect(legPress.patternId).toBe('leg_press');
+    expect(legPress.kneePain).toBe(true);
+    expect(legPress.difficulty).toBe("couldn't complete");
+  });
+
+  it('includes an exercise you only left a note on, with no sets', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(2, 0)]: draftWith({ notes: 'Machine was taken, skipped it.' }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(log.days).toHaveLength(1);
+    expect(log.days[0].exercises[0].notes).toBe('Machine was taken, skipped it.');
+    expect(log.days[0].exercises[0].setsLogged).toEqual([]);
+  });
+
+  it('drops empty optional fields instead of emitting blank strings', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 15 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(log).not.toHaveProperty('generalNotes');
+    expect(log).not.toHaveProperty('bodyweightKg');
+    expect(log.days[0].exercises[0]).not.toHaveProperty('notes');
+  });
+});

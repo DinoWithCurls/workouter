@@ -1,0 +1,263 @@
+{
+  "week": 1,
+  "phase": "ease",
+  "generatedAt": "2026-07-13",
+  "coachNotes": "First week back after a year off, so this is deliberately easy — 2-3 sets, higher reps, weights you could do a few more of. Knee work stays light and machine-based: leg extension is capped low and leg press is the only knee-dominant press, kept well short of failure. If the knee complains at all, flag it and it comes out next week.",
+  "days": [
+    {
+      "dayNumber": 1,
+      "label": "Shoulders & Traps",
+      "exercises": [
+        {
+          "patternId": "shoulder_press_machine",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 15,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": "Start light. You should finish each set feeling you had 3-4 more in you."
+        },
+        {
+          "patternId": "lateral_raise",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 5,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Lead with the elbows, stop at shoulder height."
+        },
+        {
+          "patternId": "rear_delt_fly",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 10,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "shrug",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 16,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Straight up toward the ears, no rolling."
+        },
+        {
+          "patternId": "cable_crunch",
+          "targetSets": 2,
+          "targetReps": "15",
+          "targetWeightKg": 15,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "dayNumber": 2,
+      "label": "Back & Biceps",
+      "exercises": [
+        {
+          "patternId": "lat_pulldown",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 30,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": "Pull to the upper chest, not behind the neck."
+        },
+        {
+          "patternId": "seated_cable_row",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 30,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "chest_supported_row",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 20,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": "Chest stays on the pad — this one keeps the lower back out of it."
+        },
+        {
+          "patternId": "bicep_curl",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 8,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "hammer_curl",
+          "targetSets": 2,
+          "targetReps": "12-15",
+          "targetWeightKg": 8,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Palms facing each other throughout."
+        }
+      ]
+    },
+    {
+      "dayNumber": 3,
+      "label": "Legs & Core",
+      "exercises": [
+        {
+          "patternId": "leg_curl",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 20,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": "Hamstrings first — they're knee-friendly and usually the weak link."
+        },
+        {
+          "patternId": "leg_extension",
+          "targetSets": 2,
+          "targetReps": "15",
+          "targetWeightKg": 15,
+          "restSeconds": 90,
+          "kneeCaution": true,
+          "notes": "Deliberately light. Slow, controlled, stop well short of failure. Any knee pain, stop the set and flag it."
+        },
+        {
+          "patternId": "hip_adductor_abductor",
+          "targetSets": 3,
+          "targetReps": "15",
+          "targetWeightKg": 25,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Both directions if the gym has both machines."
+        },
+        {
+          "patternId": "calf_raise",
+          "targetSets": 3,
+          "targetReps": "15",
+          "targetWeightKg": 30,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "plank",
+          "targetSets": 3,
+          "targetReps": "30s",
+          "targetWeightKg": null,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Log reps as seconds held."
+        }
+      ]
+    },
+    {
+      "dayNumber": 4,
+      "label": "Chest & Triceps",
+      "exercises": [
+        {
+          "patternId": "chest_press_machine",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 25,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "incline_chest_press",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 20,
+          "restSeconds": 90,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "pec_deck_fly",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 20,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": "Facing out, forearms on the pads."
+        },
+        {
+          "patternId": "triceps_pushdown",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "targetWeightKg": 15,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "overhead_triceps_extension",
+          "targetSets": 2,
+          "targetReps": "12-15",
+          "targetWeightKg": 12,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        }
+      ]
+    },
+    {
+      "dayNumber": 5,
+      "label": "Full Body + Fat-loss Conditioning",
+      "exercises": [
+        {
+          "patternId": "lat_pulldown",
+          "targetSets": 2,
+          "targetReps": "12-15",
+          "targetWeightKg": 30,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "chest_press_machine",
+          "targetSets": 2,
+          "targetReps": "12-15",
+          "targetWeightKg": 25,
+          "restSeconds": 60,
+          "kneeCaution": false,
+          "notes": ""
+        },
+        {
+          "patternId": "leg_press",
+          "targetSets": 2,
+          "targetReps": "12-15",
+          "targetWeightKg": 50,
+          "restSeconds": 90,
+          "kneeCaution": true,
+          "notes": "Light. Feet high on the platform, never lock out, never let the knees collapse inward."
+        },
+        {
+          "patternId": "side_plank",
+          "targetSets": 2,
+          "targetReps": "20s",
+          "targetWeightKg": null,
+          "restSeconds": 45,
+          "kneeCaution": false,
+          "notes": "Each side. Log reps as seconds held."
+        },
+        {
+          "patternId": "incline_walk_cycle",
+          "targetSets": 1,
+          "targetReps": "20min",
+          "targetWeightKg": null,
+          "restSeconds": 0,
+          "kneeCaution": false,
+          "notes": "Brisk incline walk or steady bike — conversational pace, not a sprint. This is a fat-loss add-on, not a workout in itself."
+        }
+      ]
+    }
+  ]
+}

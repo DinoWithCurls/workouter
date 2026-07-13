@@ -1,98 +1,161 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { DaySelector } from '@/components/day-selector';
+import { ExerciseCard } from '@/components/exercise-card';
+import { copyLogToClipboard, shareLog } from '@/lib/export';
+import { initialDayNumber, isRestDay } from '@/store/days';
+import { buildLogJson, emptyExerciseDraft, exerciseKey, isDayComplete } from '@/store/log';
+import { useStore } from '@/store/store';
+import { useTheme } from '@/theme/use-theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+export default function ThisWeekScreen() {
+  const { colors, spacing, type } = useTheme();
+  const router = useRouter();
+  const { ready, plan, draft, logSet, updateSet, removeSet, updateExercise } = useStore();
+
+  const [selectedDay, setSelectedDay] = useState(() => initialDayNumber());
+  const [expanded, setExpanded] = useState<number | null>(0);
+
+  const day = useMemo(
+    () => plan?.days.find((d) => d.dayNumber === selectedDay) ?? null,
+    [plan, selectedDay],
+  );
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+
+  if (!plan || !draft) {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <SafeAreaView style={[styles.screen, styles.empty, { backgroundColor: colors.background }]}>
+        <Text style={[type.headlineSmall, { color: colors.onSurface, textAlign: 'center' }]}>
+          No plan yet
+        </Text>
+        <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+          Ask Claude for this week&apos;s plan, then bring the JSON in from the Import tab.
+        </Text>
+        <Pressable
+          onPress={() => router.push('/import')}
+          style={[styles.cta, { backgroundColor: colors.primary }]}>
+          <Text style={[type.labelLarge, { color: colors.onPrimary }]}>Go to Import</Text>
+        </Pressable>
+      </SafeAreaView>
     );
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  const onExport = async () => {
+    const log = buildLogJson(plan, draft);
+    const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
+
+    if (loggedExercises === 0) {
+      Alert.alert('Nothing logged yet', 'Log at least one set before exporting this week.');
+      return;
+    }
+
+    Alert.alert(
+      `Export week ${plan.week}`,
+      `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} logged across ${log.days.length} day${
+        log.days.length === 1 ? '' : 's'
+      }. Paste this back to Claude for next week's plan.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Copy JSON',
+          onPress: async () => {
+            await copyLogToClipboard(log);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+        },
+        { text: 'Share file', onPress: () => shareLog(log) },
+      ],
+    );
+  };
+
+  const restToday = isRestDay();
+  const dayComplete = isDayComplete(plan, draft, selectedDay);
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>
+            WEEK {plan.week} · {plan.phase.toUpperCase()}
+            {restToday ? ' · REST DAY' : ''}
+          </Text>
+          <Text style={[type.headlineSmall, { color: colors.onSurface }]}>
+            {day?.label ?? `Day ${selectedDay}`}
+          </Text>
+        </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+        <Pressable
+          onPress={onExport}
+          style={[styles.exportButton, { backgroundColor: colors.secondaryContainer }]}
+          accessibilityLabel="Export this week's log">
+          <Text style={[type.labelLarge, { color: colors.onSecondaryContainer }]}>Export</Text>
+        </Pressable>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <ScrollView
+        contentContainerStyle={[styles.list, { gap: spacing.md, paddingBottom: spacing.xxl * 2 }]}
+        keyboardShouldPersistTaps="handled">
+        {dayComplete ? (
+          <View style={[styles.banner, { backgroundColor: colors.primaryContainer }]}>
+            <Text style={[type.labelLarge, { color: colors.onPrimaryContainer }]}>
+              ✓ Day {selectedDay} done — nice.
+            </Text>
+          </View>
+        ) : null}
+
+        {plan.coachNotes && selectedDay === 1 ? (
+          <View style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}>
+            <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>COACH NOTES</Text>
+            <Text style={[type.bodyMedium, { color: colors.onSurface }]}>{plan.coachNotes}</Text>
+          </View>
+        ) : null}
+
+        {day?.exercises.map((exercise, i) => (
+          <ExerciseCard
+            key={`${exercise.patternId}-${i}`}
+            exercise={exercise}
+            draft={draft.exercises[exerciseKey(selectedDay, i)] ?? emptyExerciseDraft()}
+            expanded={expanded === i}
+            onToggleExpand={() => setExpanded(expanded === i ? null : i)}
+            onLogSet={(set) => logSet(selectedDay, i, set)}
+            onUpdateSet={(setIndex, set) => updateSet(selectedDay, i, setIndex, set)}
+            onRemoveSet={(setIndex) => removeSet(selectedDay, i, setIndex)}
+            onPatch={(patch) => updateExercise(selectedDay, i, patch)}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  screen: { flex: 1 },
+  empty: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
+  cta: {
+    paddingHorizontal: 24,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
+    marginTop: 8,
+  },
+
+  header: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  exportButton: { paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center' },
+
+  list: { padding: 16 },
+  banner: { padding: 16, borderRadius: 16, gap: 4 },
 });

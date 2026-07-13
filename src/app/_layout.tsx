@@ -1,18 +1,63 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { StoreProvider, useStore } from '@/store/store';
+import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
+  );
+}
+
+function Shell() {
+  const { colors, dark } = useTheme();
+  const { ready } = useStore();
+
+  // Hold the splash until the stored plan and log are back from AsyncStorage,
+  // so the app never flashes an empty week before rehydrating.
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  return (
+    <>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <NativeTabs
+        backgroundColor={colors.surfaceContainer}
+        indicatorColor={colors.primaryContainer}
+        tintColor={colors.onPrimaryContainer}
+        labelStyle={{ color: colors.onSurfaceVariant, selected: { color: colors.onSurface } }}>
+        <NativeTabs.Trigger name="index">
+          <NativeTabs.Trigger.Label>This Week</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            md={{ default: 'fitness_center', selected: 'fitness_center' }}
+            sf="figure.strengthtraining.traditional"
+          />
+        </NativeTabs.Trigger>
+
+        <NativeTabs.Trigger name="history">
+          <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            md={{ default: 'history', selected: 'history' }}
+            sf="clock.arrow.circlepath"
+          />
+        </NativeTabs.Trigger>
+
+        <NativeTabs.Trigger name="import">
+          <NativeTabs.Trigger.Label>Import</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            md={{ default: 'input', selected: 'input' }}
+            sf="square.and.arrow.down"
+          />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    </>
   );
 }
