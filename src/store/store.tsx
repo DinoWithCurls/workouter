@@ -35,6 +35,7 @@ type StoreValue = {
   importPlan: (plan: Plan) => Promise<void>;
   loadWeek: (week: number) => Promise<{ plan: Plan | null; draft: WeekDraft | null }>;
   switchToWeek: (week: number) => Promise<void>;
+  deleteWeek: (week: number) => Promise<void>;
 
   updateExercise: (
     dayNumber: number,
@@ -136,6 +137,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [loadWeek],
   );
 
+  /**
+   * Drops a week's plan and everything logged against it. Used to clear out a
+   * test import. If it was the active week, fall back to the newest week left,
+   * or to the empty state when nothing remains.
+   */
+  const deleteWeek = useCallback(
+    async (week: number) => {
+      await AsyncStorage.multiRemove([K.plan(week), K.draft(week)]);
+
+      const remaining = weeks.filter((w) => w !== week);
+      await AsyncStorage.setItem(K.weeks, JSON.stringify(remaining));
+      setWeeks(remaining);
+
+      if (plan?.week !== week) return;
+
+      const fallback = remaining[remaining.length - 1];
+      if (fallback == null) {
+        await AsyncStorage.removeItem(K.currentWeek);
+        setPlan(null);
+        setDraft(null);
+        return;
+      }
+
+      const loaded = await loadWeek(fallback);
+      await AsyncStorage.setItem(K.currentWeek, String(fallback));
+      setPlan(loaded.plan);
+      setDraft(loaded.draft ?? emptyWeekDraft(fallback));
+    },
+    [weeks, plan, loadWeek],
+  );
+
   const mutateExercise = useCallback(
     (dayNumber: number, exerciseIndex: number, fn: (d: ExerciseDraft) => ExerciseDraft) => {
       setDraft((prev) => {
@@ -157,6 +189,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       importPlan,
       loadWeek,
       switchToWeek,
+      deleteWeek,
 
       updateExercise: (day, i, patch) => mutateExercise(day, i, (d) => ({ ...d, ...patch })),
 
@@ -178,7 +211,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
     }),
-    [ready, plan, draft, weeks, importPlan, loadWeek, switchToWeek, mutateExercise],
+    [ready, plan, draft, weeks, importPlan, loadWeek, switchToWeek, deleteWeek, mutateExercise],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

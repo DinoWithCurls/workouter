@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
 import { ExerciseCard } from '@/components/exercise-card';
+import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import { initialDayNumber, isRestDay } from '@/store/days';
 import { buildLogJson, emptyExerciseDraft, exerciseKey, isDayComplete } from '@/store/log';
@@ -19,6 +20,8 @@ export default function ThisWeekScreen() {
 
   const [selectedDay, setSelectedDay] = useState(() => initialDayNumber());
   const [expanded, setExpanded] = useState<number | null>(0);
+  const [exporting, setExporting] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const day = useMemo(
     () => plan?.days.find((d) => d.dayNumber === selectedDay) ?? null,
@@ -45,32 +48,20 @@ export default function ThisWeekScreen() {
     );
   }
 
-  const onExport = async () => {
-    const log = buildLogJson(plan, draft);
-    const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
+  const log = buildLogJson(plan, draft);
+  const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
+  const empty = loggedExercises === 0;
 
-    if (loggedExercises === 0) {
-      Alert.alert('Nothing logged yet', 'Log at least one set before exporting this week.');
-      return;
-    }
+  const onCopy = async () => {
+    await copyLogToClipboard(log);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setExporting(false);
+    setCopied(true);
+  };
 
-    Alert.alert(
-      `Export week ${plan.week}`,
-      `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} logged across ${log.days.length} day${
-        log.days.length === 1 ? '' : 's'
-      }. Paste this back to Claude for next week's plan.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Copy JSON',
-          onPress: async () => {
-            await copyLogToClipboard(log);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          },
-        },
-        { text: 'Share file', onPress: () => shareLog(log) },
-      ],
-    );
+  const onShare = async () => {
+    setExporting(false);
+    await shareLog(log);
   };
 
   const restToday = isRestDay();
@@ -90,12 +81,48 @@ export default function ThisWeekScreen() {
         </View>
 
         <Pressable
-          onPress={onExport}
+          onPress={() => setExporting(true)}
           style={[styles.exportButton, { backgroundColor: colors.secondaryContainer }]}
           accessibilityLabel="Export this week's log">
           <Text style={[type.labelLarge, { color: colors.onSecondaryContainer }]}>Export</Text>
         </Pressable>
       </View>
+
+      <Dialog
+        visible={exporting}
+        onDismiss={() => setExporting(false)}
+        title={empty ? 'Nothing logged yet' : `Export week ${plan.week}`}
+        supportingText={
+          empty
+            ? 'Log at least one set before exporting this week.'
+            : `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} across ${log.days.length} day${
+                log.days.length === 1 ? '' : 's'
+              }. Hand this back to Claude to get next week's plan.`
+        }
+        actions={empty ? [{ label: 'OK', onPress: () => setExporting(false) }] : [{ label: 'Cancel', onPress: () => setExporting(false) }]}>
+        {empty ? null : (
+          <>
+            <DialogOption
+              label="Copy JSON"
+              description="Straight to the clipboard, ready to paste into Claude"
+              onPress={onCopy}
+            />
+            <DialogOption
+              label="Share file"
+              description={`workout-log-week-${plan.week}.json`}
+              onPress={onShare}
+            />
+          </>
+        )}
+      </Dialog>
+
+      <Dialog
+        visible={copied}
+        onDismiss={() => setCopied(false)}
+        title="Copied"
+        supportingText="Week's log is on the clipboard. Paste it to Claude and ask for next week."
+        actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
+      />
 
       <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
 

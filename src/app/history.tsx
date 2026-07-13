@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Dialog } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { Plan } from '@/schema';
 import { WeekDraft, buildLogJson, exerciseKey } from '@/store/log';
@@ -12,10 +13,12 @@ type LoadedWeek = { week: number; plan: Plan | null; draft: WeekDraft | null };
 
 export default function HistoryScreen() {
   const { colors, shape, spacing, type } = useTheme();
-  const { weeks, loadWeek, switchToWeek } = useStore();
+  const { weeks, loadWeek, switchToWeek, deleteWeek } = useStore();
 
   const [loaded, setLoaded] = useState<LoadedWeek[]>([]);
   const [open, setOpen] = useState<number | null>(null);
+
+  const [pendingDelete, setPendingDelete] = useState<{ week: number; sets: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +78,7 @@ export default function HistoryScreen() {
                   <Text style={[type.titleMedium, { color: colors.onSurface }]}>Week {week}</Text>
                   <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
                     {plan ? `${plan.phase} · ` : ''}
-                    {daysTrained} of 5 days · {setsLogged} sets
+                    {daysTrained} of 5 days · {setsLogged} set{setsLogged === 1 ? '' : 's'}
                   </Text>
                 </View>
                 <Text style={[type.labelLarge, { color: colors.onSurfaceVariant }]}>
@@ -129,22 +132,58 @@ export default function HistoryScreen() {
                     </View>
                   ))}
 
-                  <Pressable
-                    onPress={() => switchToWeek(week)}
-                    style={[
-                      styles.reopen,
-                      { borderColor: colors.outline, borderRadius: shape.full },
-                    ]}>
-                    <Text style={[type.labelLarge, { color: colors.primary }]}>
-                      Make this the active week
-                    </Text>
-                  </Pressable>
+                  <View style={styles.actions}>
+                    <Pressable
+                      onPress={() => switchToWeek(week)}
+                      style={[
+                        styles.action,
+                        { borderColor: colors.outline, borderRadius: shape.full },
+                      ]}>
+                      <Text style={[type.labelLarge, { color: colors.primary }]}>
+                        Make active
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setPendingDelete({ week, sets: setsLogged })}
+                      style={[
+                        styles.action,
+                        { borderColor: colors.error, borderRadius: shape.full },
+                      ]}>
+                      <Text style={[type.labelLarge, { color: colors.error }]}>Delete</Text>
+                    </Pressable>
+                  </View>
                 </View>
               ) : null}
             </View>
           );
         })}
       </ScrollView>
+
+      <Dialog
+        visible={pendingDelete !== null}
+        onDismiss={() => setPendingDelete(null)}
+        title={`Delete week ${pendingDelete?.week}?`}
+        supportingText={
+          pendingDelete && pendingDelete.sets > 0
+            ? `This throws away the plan and the ${pendingDelete.sets} set${
+                pendingDelete.sets === 1 ? '' : 's'
+              } logged against it. It can't be undone.`
+            : "This throws away the plan. Nothing was logged against it, so there's nothing else to lose."
+        }
+        actions={[
+          { label: 'Cancel', onPress: () => setPendingDelete(null) },
+          {
+            label: 'Delete',
+            tone: 'destructive',
+            onPress: () => {
+              if (pendingDelete) deleteWeek(pendingDelete.week);
+              setOpen(null);
+              setPendingDelete(null);
+            },
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 }
@@ -160,11 +199,12 @@ const styles = StyleSheet.create({
   cardBody: { paddingHorizontal: 16, paddingBottom: 16 },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  reopen: {
+  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  action: {
+    flex: 1,
     height: 44,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
   },
 });

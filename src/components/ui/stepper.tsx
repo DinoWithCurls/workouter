@@ -16,7 +16,6 @@ export function Stepper({
   onChange,
   step = 1,
   min = 0,
-  suffix,
   label,
   disabled,
 }: {
@@ -24,7 +23,7 @@ export function Stepper({
   onChange: (next: number) => void;
   step?: number;
   min?: number;
-  suffix?: string;
+  /** Accessibility label only — units are shown once as a column header. */
   label?: string;
   disabled?: boolean;
 }) {
@@ -54,12 +53,6 @@ export function Stepper({
 
   return (
     <View style={styles.wrap}>
-      {label ? (
-        <Text style={[type.labelSmall, styles.label, { color: colors.onSurfaceVariant }]}>
-          {label.toUpperCase()}
-        </Text>
-      ) : null}
-
       <View
         style={[
           styles.row,
@@ -90,16 +83,19 @@ export function Stepper({
             keyboardType="decimal-pad"
             autoFocus
             selectTextOnFocus
-            style={[type.numeral, styles.value, { color: colors.onSurface }]}
+            style={[type.numeral, styles.value, styles.input, { color: colors.onSurface }]}
           />
         ) : (
           <Pressable
             onPress={() => !disabled && beginEditing()}
             disabled={disabled}
             style={styles.valueWrap}>
-            <Text style={[type.numeral, styles.value, { color: colors.onSurface }]}>
+            <Text
+              style={[type.numeral, styles.value, { color: colors.onSurface }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}>
               {value}
-              {suffix ? <Text style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>{` ${suffix}`}</Text> : null}
             </Text>
           </Pressable>
         )}
@@ -121,13 +117,31 @@ export function Stepper({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 4 },
+  // The stepper flexes to whatever width the row can spare. It used to be a
+  // fixed 178dp, which pushed the check button — the one control that matters —
+  // off the right edge of the screen.
+  wrap: { flex: 1, gap: 4 },
   label: { marginLeft: 12 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  // 48dp is the MD3 minimum touch target; these run a little larger because
-  // they get hit mid-set.
-  button: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  buttonGlyph: { fontSize: 26, fontWeight: '500', lineHeight: 30 },
-  valueWrap: { minWidth: 74, alignItems: 'center' },
-  value: { minWidth: 74, textAlign: 'center' },
+  // 48dp is the MD3 minimum touch target, so the −/+ keys hold that height
+  // absolutely. Width is allowed to shrink on a narrow phone (RN defaults
+  // flexShrink to 0, which is what let the row overflow in the first place),
+  // and the numeral scales down rather than pushing anything off screen.
+  button: {
+    width: 44,
+    minWidth: 40,
+    flexShrink: 1,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonGlyph: { fontSize: 24, fontWeight: '500' },
+  // The value centres inside the pill. It must not take flex:1 — that stretches
+  // the Text to the full 48dp and renders the digits along its top edge, which
+  // is what left the number sitting high above the −/+ keys.
+  valueWrap: { flex: 1, minWidth: 24, alignItems: 'center', justifyContent: 'center' },
+  value: { width: '100%', textAlign: 'center', includeFontPadding: false },
+  // TextInput carries its own vertical padding on Android, which would shift the
+  // digits the moment you tap to type an odd value.
+  input: { paddingVertical: 0, height: 48, textAlignVertical: 'center' },
 });

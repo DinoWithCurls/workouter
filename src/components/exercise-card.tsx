@@ -46,16 +46,36 @@ export function ExerciseCard({
 
   const rowValue = (i: number) => pending[i] ?? { weightKg: rows[i].weightKg, reps: rows[i].reps };
 
-  const commitRow = (i: number) => {
-    const value = rowValue(i);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (rows[i].logged) onUpdateSet(i, value);
-    else onLogSet(value);
+  const clearPending = (i: number) =>
     setPending((p) => {
       const next = { ...p };
       delete next[i];
       return next;
     });
+
+  /**
+   * The check is a toggle, not a one-way commit.
+   *
+   * - Untouched row  -> log it.
+   * - Logged row you haven't edited -> un-log it. Mis-tapping a set mid-workout
+   *   has to be undoable with the same button that caused it.
+   * - Logged row whose steppers you changed -> save the correction rather than
+   *   deleting the set, since editing then tapping ✓ clearly means "that's what
+   *   I actually did".
+   */
+  const commitRow = (i: number) => {
+    const edited = pending[i] != null;
+
+    if (rows[i].logged && !edited) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onRemoveSet(i);
+      return;
+    }
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (rows[i].logged) onUpdateSet(i, rowValue(i));
+    else onLogSet(rowValue(i));
+    clearPending(i);
   };
 
   const toggleExpand = () => {
@@ -166,6 +186,17 @@ export function ExerciseCard({
           </View>
 
           <View style={{ gap: spacing.sm }}>
+            <View style={styles.setHeader}>
+              <Text style={[type.labelSmall, styles.setIndexHeader, { color: colors.onSurfaceVariant }]} />
+              <Text style={[type.labelSmall, styles.colHeader, { color: colors.onSurfaceVariant }]}>
+                KG
+              </Text>
+              <Text style={[type.labelSmall, styles.colHeader, { color: colors.onSurfaceVariant }]}>
+                REPS
+              </Text>
+              <View style={styles.checkHeader} />
+            </View>
+
             {rows.map((row, i) => {
               const value = rowValue(i);
               const dirty =
@@ -181,20 +212,26 @@ export function ExerciseCard({
                   <Stepper
                     value={value.weightKg}
                     step={WEIGHT_STEP}
-                    suffix="kg"
+                    label="weight in kilograms"
                     onChange={(weightKg) => setPending((p) => ({ ...p, [i]: { ...value, weightKg } }))}
                   />
                   <Stepper
                     value={value.reps}
                     step={1}
+                    label="reps"
                     onChange={(reps) => setPending((p) => ({ ...p, [i]: { ...value, reps } }))}
                   />
 
                   <Pressable
                     onPress={() => commitRow(i)}
-                    onLongPress={() => row.logged && onRemoveSet(i)}
                     hitSlop={6}
-                    accessibilityLabel={row.logged ? `set ${i + 1} logged` : `log set ${i + 1}`}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: row.logged && !dirty }}
+                    accessibilityLabel={
+                      row.logged && !dirty
+                        ? `set ${i + 1} logged — tap to undo`
+                        : `log set ${i + 1}`
+                    }
                     style={[
                       styles.check,
                       {
@@ -232,18 +269,23 @@ export function ExerciseCard({
           <View style={{ gap: spacing.sm }}>
             <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>HOW DID IT FEEL</Text>
             <View style={styles.chipRow}>
-              {DIFFICULTIES.map((d) => (
-                <Chip
-                  key={d}
-                  label={d}
-                  selected={draft.difficulty === d}
-                  tone={draft.difficulty === d ? (d === "couldn't complete" ? 'error' : 'primary') : 'neutral'}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    onPatch({ difficulty: d as Difficulty });
-                  }}
-                />
-              ))}
+              {DIFFICULTIES.map((d) => {
+                const selected = draft.difficulty === d;
+                return (
+                  <Chip
+                    key={d}
+                    label={d}
+                    selected={selected}
+                    tone={selected ? (d === "couldn't complete" ? 'error' : 'primary') : 'neutral'}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      // Tapping the selected chip clears it — a difficulty you
+                      // picked by accident has to be removable.
+                      onPatch({ difficulty: selected ? undefined : (d as Difficulty) });
+                    }}
+                  />
+                );
+              })}
             </View>
           </View>
 
@@ -365,17 +407,25 @@ const styles = StyleSheet.create({
   cue: { flexDirection: 'row', gap: 8 },
   cueText: { flex: 1 },
 
-  setRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  setIndex: { width: 16, textAlign: 'center', marginBottom: 16 },
+  // Everything here is sized to guarantee the check button survives on a narrow
+  // screen: the index and the check are fixed, the two steppers flex into
+  // whatever is left.
+  setHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  setIndexHeader: { width: 14 },
+  colHeader: { flex: 1, textAlign: 'center' },
+  checkHeader: { width: 48 },
+
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  setIndex: { width: 14, textAlign: 'center' },
   check: {
-    width: 52,
-    height: 52,
+    width: 48,
+    height: 48,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkGlyph: { fontSize: 22, fontWeight: '600' },
-  addSet: { paddingVertical: 8, paddingLeft: 24 },
+  addSet: { paddingVertical: 8, paddingLeft: 20 },
 
   toggleRow: { flexDirection: 'row', gap: 8 },
   toggle: { paddingHorizontal: 16, height: 40, justifyContent: 'center', borderWidth: 1 },
