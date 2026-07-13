@@ -1,17 +1,43 @@
 # GymTracker
 
-The display and logging half of a two-part workout system. The other half is a
-Claude skill called `workout-plan-generator`, which writes the weekly plan and
-reads back what you actually did.
+A gym tracker with a coach attached.
+
+Most workout apps make you decide what to train, then diligently record it. This
+one splits those jobs in half and gives each to whoever is better at it. A Claude
+skill decides what you should do. This app shows you, records what you actually
+did, and hands the truth back.
 
 ```
-Claude skill  ──── Plan JSON ────►  this app   (import, then log your sets)
-     ▲                                  │
-     └──────────── Log JSON ────────────┘       (export, paste back to Claude)
+   Claude  ──────── Plan ────────►  GymTracker
+  (decides)                        (shows, records)
+     ▲                                   │
+     └──────────────── Log ──────────────┘
 ```
 
-Single user, local only. No accounts, no backend, no sync. Nothing leaves the
-phone unless you explicitly export it.
+Claude writes the week. You take the app to the gym. It knows today is Wednesday
+and opens Session 3. Every set is pre-filled with what you were told to lift, so
+a set that went to plan is **one tap**. Go heavier and it notices — the rest of
+the exercise re-baselines to what you *actually* lifted. At the end of the week
+you hand the log back, Claude sees you found the lateral raises easy and your
+knee complained on the leg press, and next week's plan reflects both.
+
+**The app is deliberately stupid.** It never decides what you should train, never
+suggests a weight, never nudges you. It has no accounts, no cloud, no streaks, no
+badges, and no analytics. It is a very good notepad that happens to know what
+your coach said.
+
+## Why it's built this way
+
+Everything follows from one number: **taps to log a set.** That's the metric this
+app lives or dies on, because it's what you're doing when you're tired, mid-set,
+and want to be doing literally anything else.
+
+So the plan's target pre-fills every row (one tap when things go to plan). The
+diagram, the form cues and the video link sit behind a collapsed drawer, because
+after week two you don't read them and they shouldn't cost you a scroll. Numbers
+are entered with steppers rather than the keyboard, because the soft keyboard
+covers the very rows you're editing. Where a pretty choice and a fast choice
+conflicted, the fast one won.
 
 ## Running it
 
@@ -20,14 +46,56 @@ npm install
 npx expo start
 ```
 
-Built against Expo SDK 57 / React Native 0.86. Android is the target platform;
-iOS is not scoped yet.
+Expo SDK 57 / React Native 0.86. **Expo Go will not work** — it only supports SDK
+54, so you need a development build (see below).
 
 ```sh
-npm test          # 44 tests over the schema, day mapping, prefill and export
+npm test          # 53 tests: schema, day mapping, prefill rule, export
 npx tsc --noEmit  # typecheck
 npm run lint
 ```
+
+Android is the target platform today; iOS isn't scoped yet.
+
+## Getting it on your phone
+
+Expo Go is out (it's stuck on SDK 54), so you need a build. Two kinds, for two
+different jobs:
+
+**Development build** — for iterating. The APK is a shell; the JavaScript is
+served live from your laptop, so changes hot-reload in seconds.
+
+```sh
+eas build --profile development --platform android   # once
+npx expo start                                       # every session
+```
+
+**Preview build** — for actually training. The JavaScript is compiled *into* the
+APK, so it runs standalone with no laptop, no server and no signal. This is the
+one you take to a gym.
+
+```sh
+eas build --profile preview --platform android
+```
+
+Two things that will bite you, both learned the hard way:
+
+- **EAS builds from git, not your working tree.** Uncommitted changes are
+  invisible to it. A dirty tree means EAS cheerfully builds the last commit and
+  you spend half an hour wondering why your app didn't change.
+- **The lockfile must resolve on Linux.** Generated on macOS it omits
+  `@emnapi/*`, which Linux needs via the wasm fallback, and `npm ci` on EAS then
+  refuses to install. If a build dies in "Install dependencies", regenerate with
+  `npm install --os=linux --cpu=x64 --include=optional`.
+
+## The other documents
+
+- **`CONTEXT.md`** — the domain glossary. The shared language between the app and
+  the skill.
+- **`PLAN.md`** — where this goes next: fixing the nomenclature, closing the loop
+  in-app, making it work for someone other than its author, going cross-platform.
+- **`PROGRESS.md`** — what's built, the decisions worth remembering, and an honest
+  list of what's known to be wrong.
 
 ## Importing a plan
 
