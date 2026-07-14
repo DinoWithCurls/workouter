@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { makeStyles } from '@/theme/use-theme';
 
 type Tone = 'neutral' | 'primary' | 'caution' | 'error';
 
@@ -16,56 +16,69 @@ export function Chip({
   tone?: Tone;
   selected?: boolean;
   onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, shape, type } = useTheme();
+  const styles = useStyles();
 
-  const tones: Record<Tone, { bg: string; fg: string; border: string }> = {
-    neutral: {
-      bg: selected ? colors.secondaryContainer : 'transparent',
-      fg: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
-      border: colors.outlineVariant,
-    },
-    primary: {
-      bg: colors.primaryContainer,
-      fg: colors.onPrimaryContainer,
-      border: colors.primaryContainer,
-    },
-    caution: {
-      bg: colors.tertiaryContainer,
-      fg: colors.onTertiaryContainer,
-      border: colors.tertiaryContainer,
-    },
-    error: {
-      bg: colors.errorContainer,
-      fg: colors.onErrorContainer,
-      border: colors.errorContainer,
-    },
-  };
+  // Only `neutral` has an unselected state — the other tones are already a
+  // statement, so selecting one changes nothing about how it looks.
+  const unselected = tone === 'neutral' && !selected;
 
-  const t = tones[tone];
-  const Wrapper: any = onPress ? Pressable : View;
+  const surface = unselected
+    ? styles.neutral
+    : tone === 'neutral'
+      ? styles.neutralSelected
+      : styles[tone];
+
+  const text = unselected
+    ? styles.neutralLabel
+    : tone === 'neutral'
+      ? styles.neutralSelectedLabel
+      : styles[`${tone}Label` as const];
+
+  const content = (
+    <Text style={text} numberOfLines={1}>
+      {label}
+    </Text>
+  );
+
+  if (!onPress) return <View style={[styles.chip, surface, style]}>{content}</View>;
 
   return (
-    <Wrapper
+    <Pressable
       onPress={onPress}
-      style={[
-        styles.chip,
-        { backgroundColor: t.bg, borderColor: t.border, borderRadius: shape.sm },
-        style,
-      ]}>
-      <Text style={[type.labelLarge, { color: t.fg }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Wrapper>
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+      style={[styles.chip, surface, style]}>
+      {content}
+    </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shape, type }) => ({
   chip: {
     paddingHorizontal: 12,
     height: 32,
     justifyContent: 'center',
     borderWidth: 1,
+    borderRadius: shape.sm,
   },
-});
+
+  neutral: { backgroundColor: 'transparent', borderColor: colors.outlineVariant },
+  neutralLabel: { ...type.labelLarge, color: colors.onSurfaceVariant },
+
+  neutralSelected: {
+    backgroundColor: colors.secondaryContainer,
+    borderColor: colors.outlineVariant,
+  },
+  neutralSelectedLabel: { ...type.labelLarge, color: colors.onSecondaryContainer },
+
+  primary: { backgroundColor: colors.primaryContainer, borderColor: colors.primaryContainer },
+  primaryLabel: { ...type.labelLarge, color: colors.onPrimaryContainer },
+
+  caution: { backgroundColor: colors.tertiaryContainer, borderColor: colors.tertiaryContainer },
+  cautionLabel: { ...type.labelLarge, color: colors.onTertiaryContainer },
+
+  error: { backgroundColor: colors.errorContainer, borderColor: colors.errorContainer },
+  errorLabel: { ...type.labelLarge, color: colors.onErrorContainer },
+}));

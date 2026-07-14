@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
@@ -9,40 +9,43 @@ import { ExerciseCard } from '@/components/exercise-card';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import { initialDayNumber, isRestDay } from '@/store/days';
-import { buildLogJson, emptyExerciseDraft, exerciseKey, isDayComplete } from '@/store/log';
+import { buildLogJson, exerciseKey, isDayComplete, NO_DRAFT } from '@/store/log';
 import { useStore } from '@/store/store';
-import { useTheme } from '@/theme/use-theme';
+import { makeStyles } from '@/theme/use-theme';
 
 export default function ThisWeekScreen() {
-  const { colors, spacing, type } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
-  const { ready, plan, draft, logSet, updateSet, removeSet, updateExercise } = useStore();
+  const { ready, plan, draft } = useStore();
 
   const [selectedDay, setSelectedDay] = useState(() => initialDayNumber());
   const [expanded, setExpanded] = useState<number | null>(0);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // One stable handler the cards call with their own index, rather than a fresh
+  // closure per card per render — which would defeat their memo.
+  const toggleExpand = useCallback(
+    (index: number) => setExpanded((cur) => (cur === index ? null : index)),
+    [],
+  );
+
   const day = useMemo(
     () => plan?.days.find((d) => d.dayNumber === selectedDay) ?? null,
     [plan, selectedDay],
   );
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  if (!ready) return <View style={styles.screen} />;
 
   if (!plan || !draft) {
     return (
-      <SafeAreaView style={[styles.screen, styles.empty, { backgroundColor: colors.background }]}>
-        <Text style={[type.headlineSmall, { color: colors.onSurface, textAlign: 'center' }]}>
-          No plan yet
-        </Text>
-        <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+      <SafeAreaView style={[styles.screen, styles.empty]}>
+        <Text style={styles.emptyTitle}>No plan yet</Text>
+        <Text style={styles.emptyBody}>
           Ask Claude for this week&apos;s plan, then bring the JSON in from the Import tab.
         </Text>
-        <Pressable
-          onPress={() => router.push('/import')}
-          style={[styles.cta, { backgroundColor: colors.primary }]}>
-          <Text style={[type.labelLarge, { color: colors.onPrimary }]}>Go to Import</Text>
+        <Pressable onPress={() => router.push('/import')} style={styles.cta}>
+          <Text style={styles.ctaLabel}>Go to Import</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -64,27 +67,25 @@ export default function ThisWeekScreen() {
     await shareLog(log);
   };
 
-  const restToday = isRestDay();
   const dayComplete = isDayComplete(plan, draft, selectedDay);
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>
+        <View style={styles.headerText}>
+          <Text style={styles.eyebrow}>
             WEEK {plan.week} · {plan.phase.toUpperCase()}
-            {restToday ? ' · REST DAY' : ''}
+            {isRestDay() ? ' · REST DAY' : ''}
           </Text>
-          <Text style={[type.headlineSmall, { color: colors.onSurface }]}>
-            {day?.label ?? `Day ${selectedDay}`}
-          </Text>
+          <Text style={styles.title}>{day?.label ?? `Day ${selectedDay}`}</Text>
         </View>
 
         <Pressable
           onPress={() => setExporting(true)}
-          style={[styles.exportButton, { backgroundColor: colors.secondaryContainer }]}
+          style={styles.exportButton}
+          accessibilityRole="button"
           accessibilityLabel="Export this week's log">
-          <Text style={[type.labelLarge, { color: colors.onSecondaryContainer }]}>Export</Text>
+          <Text style={styles.exportLabel}>Export</Text>
         </Pressable>
       </View>
 
@@ -99,7 +100,11 @@ export default function ThisWeekScreen() {
                 log.days.length === 1 ? '' : 's'
               }. Hand this back to Claude to get next week's plan.`
         }
-        actions={empty ? [{ label: 'OK', onPress: () => setExporting(false) }] : [{ label: 'Cancel', onPress: () => setExporting(false) }]}>
+        actions={[
+          empty
+            ? { label: 'OK', onPress: () => setExporting(false) }
+            : { label: 'Cancel', onPress: () => setExporting(false) },
+        ]}>
         {empty ? null : (
           <>
             <DialogOption
@@ -126,21 +131,20 @@ export default function ThisWeekScreen() {
 
       <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
 
-      <ScrollView
-        contentContainerStyle={[styles.list, { gap: spacing.md, paddingBottom: spacing.xxl * 2 }]}
-        keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
         {dayComplete ? (
-          <View style={[styles.banner, { backgroundColor: colors.primaryContainer }]}>
-            <Text style={[type.labelLarge, { color: colors.onPrimaryContainer }]}>
-              ✓ Day {selectedDay} done — nice.
-            </Text>
+          <View style={styles.doneBanner}>
+            <Text style={styles.doneBannerText}>✓ Day {selectedDay} done — nice.</Text>
           </View>
         ) : null}
 
-        {plan.coachNotes && selectedDay === 1 ? (
-          <View style={[styles.banner, { backgroundColor: colors.surfaceContainerLow }]}>
-            <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>COACH NOTES</Text>
-            <Text style={[type.bodyMedium, { color: colors.onSurface }]}>{plan.coachNotes}</Text>
+        {/* Every day, not just day 1. coachNotes is plan-level, and the coach is
+            told to put knee cautions and load-change rationale in it — on days
+            2-5 the app used to discard all of it. */}
+        {plan.coachNotes ? (
+          <View style={styles.notesBanner}>
+            <Text style={styles.notesLabel}>COACH NOTES</Text>
+            <Text style={styles.notesBody}>{plan.coachNotes}</Text>
           </View>
         ) : null}
 
@@ -148,13 +152,11 @@ export default function ThisWeekScreen() {
           <ExerciseCard
             key={`${exercise.patternId}-${i}`}
             exercise={exercise}
-            draft={draft.exercises[exerciseKey(selectedDay, i)] ?? emptyExerciseDraft()}
+            draft={draft.exercises[exerciseKey(selectedDay, i)] ?? NO_DRAFT}
+            dayNumber={selectedDay}
+            exerciseIndex={i}
             expanded={expanded === i}
-            onToggleExpand={() => setExpanded(expanded === i ? null : i)}
-            onLogSet={(set) => logSet(selectedDay, i, set)}
-            onUpdateSet={(setIndex, set) => updateSet(selectedDay, i, setIndex, set)}
-            onRemoveSet={(setIndex) => removeSet(selectedDay, i, setIndex)}
-            onPatch={(patch) => updateExercise(selectedDay, i, patch)}
+            onToggleExpand={toggleExpand}
           />
         ))}
       </ScrollView>
@@ -162,16 +164,21 @@ export default function ThisWeekScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
+const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
+
   empty: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
+  emptyTitle: { ...type.headlineSmall, color: colors.onSurface, textAlign: 'center' },
+  emptyBody: { ...type.bodyMedium, color: colors.onSurfaceVariant, textAlign: 'center' },
   cta: {
     paddingHorizontal: 24,
     height: 48,
-    borderRadius: 24,
+    borderRadius: shape.full,
     justifyContent: 'center',
     marginTop: 8,
+    backgroundColor: colors.primary,
   },
+  ctaLabel: { ...type.labelLarge, color: colors.onPrimary },
 
   header: {
     flexDirection: 'row',
@@ -181,8 +188,29 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
-  exportButton: { paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center' },
+  headerText: { flex: 1 },
+  eyebrow: { ...type.labelSmall, color: colors.onSurfaceVariant },
+  title: { ...type.headlineSmall, color: colors.onSurface },
+  exportButton: {
+    paddingHorizontal: 20,
+    height: 44,
+    borderRadius: shape.full,
+    justifyContent: 'center',
+    backgroundColor: colors.secondaryContainer,
+  },
+  exportLabel: { ...type.labelLarge, color: colors.onSecondaryContainer },
 
-  list: { padding: 16 },
-  banner: { padding: 16, borderRadius: 16, gap: 4 },
-});
+  list: { padding: 16, gap: spacing.md, paddingBottom: spacing.xxl * 2 },
+
+  doneBanner: { padding: 16, borderRadius: shape.lg, backgroundColor: colors.primaryContainer },
+  doneBannerText: { ...type.labelLarge, color: colors.onPrimaryContainer },
+
+  notesBanner: {
+    padding: 16,
+    borderRadius: shape.lg,
+    gap: 4,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  notesLabel: { ...type.labelSmall, color: colors.onSurfaceVariant },
+  notesBody: { ...type.bodyMedium, color: colors.onSurface },
+}));

@@ -373,9 +373,16 @@ deviation ratchets the plan downward, invisibly, forever.
   Recording the performed position is the *back half* of that fix; conveying the
   intended order is the front half. (`PLAN.md` §1d.)
 
-- **Export silently destroys history.** `shareLog` writes
-  `workout-log-week-${log.week}.json` and does `if (file.exists) file.delete()`.
-  Export week 1 twice and the first is gone.
+- ~~**Export silently destroys history.**~~ **Withdrawn — this was never a bug.**
+  `shareLog` writes to **`Paths.cache`** (`src/lib/export.ts:26`), an ephemeral
+  staging file that exists only for the duration of the share sheet. The history
+  lives in AsyncStorage and is never touched. Deleting and rewriting the scratch
+  file before re-sharing it is correct. Exporting week 1 twice loses nothing.
+
+  Recorded rather than deleted, because it is **the third** confidently-stated
+  cause in these docs that nobody checked — see the note at the end of this file.
+  The tell was the same each time: a plausible mechanism, written down with a
+  file and a line number, which nobody ran.
 
 ---
 
@@ -439,6 +446,146 @@ mis-load.
 
 ---
 
+## 7. The React is undisciplined
+
+Nothing here is a wrong *answer* — the app works. These are places where it works by
+luck of scale: the lists are six items long, so the waste is invisible. They are
+listed because the fixes are mechanical, and because they get harder once the schema
+work lands on the same files.
+
+**None of this is why the APK is 100 MB.** Fix every item below and you get a
+faster, cleaner app of exactly the same size. Size is a build-config problem — see
+§8. Keep the two conversations apart.
+
+### 7a. The Context re-renders the whole app on every stepper tap
+
+`StoreProvider` (`src/store/store.tsx:183`) puts `plan`, `draft`, `weeks` **and all
+nine actions** into one `useMemo` keyed on `[ready, plan, draft, weeks, …]`.
+
+Log a set → new `draft` → new context value → **every consumer of `useStore()`
+re-renders.** Every other exercise card on the day, the day selector, the header.
+
+The actions are stable and the state is not, so they should not share an identity.
+Split them: an actions context that never changes, and a state context that does.
+
+### 7b. Nothing is memoized, and every prop is a fresh closure
+
+`ExerciseCard` is not `React.memo`'d — and it would not help if it were, because
+`src/app/index.tsx:154` hands it `onLogSet={(set) => logSet(selectedDay, i, set)}`, a
+new function identity on every render.
+
+Compounded with §7a: typing one character into a notes field re-renders all six
+cards on the day, each rebuilding its rows and its diagrams. It survives because six
+is a small number.
+
+### 7c. Theme values are inlined into style arrays, ~110 times
+
+```tsx
+style={[styles.card, { backgroundColor: colors.surfaceContainer, borderRadius: shape.xl }]}
+```
+
+31 occurrences in `import.tsx`, 30 in `exercise-card.tsx`, ~110 across the app. Each
+one allocates a fresh object on every render, and each one defeats any memoization
+placed above it.
+
+The RN idiom is a themed-style factory memoized on the theme, so the styles are
+built once per theme rather than once per render. **This is the most repeated smell
+in the codebase, and the most mechanical to fix.**
+
+### 7d. A side effect inside a state updater
+
+```tsx
+// src/store/store.tsx:106
+setWeeks((prev) => {
+  const merged = ...;
+  AsyncStorage.setItem(K.weeks, JSON.stringify(merged));   // ← side effect
+  return merged;
+});
+```
+
+Updater functions must be pure. React is explicitly allowed to invoke them twice —
+StrictMode does, concurrent rendering can — which double-writes to storage. It works
+today. It is the kind of thing that stops working during an upgrade, at which point
+nobody will remember this line.
+
+### 7e. Smaller, but real
+
+- **No error boundary anywhere.** One render throw is a white screen, and the moment
+  it matters is mid-set with a bar in your hands.
+- **`ScrollView` + `.map()` everywhere**, no `FlatList`. Fine at six rows; it is
+  simply not the idiom, and history grows without bound.
+- **`check()` runs a full Zod parse on every keystroke** (`import.tsx:166`,
+  `onChangeText={check}`). Paste a 10 KB plan, then type, and you re-validate the
+  whole document per character.
+- **`pending` is keyed by row index** (`exercise-card.tsx`). Index-as-identity, and
+  removing a row shifts every row below it. Already caused one bug; currently
+  defended by clearing all pending edits on removal, which is a mitigation, not a
+  model.
+- **Dead styles:** `copyErrors` (`import.tsx:429`), `label` (`stepper.tsx:124`).
+- **`import.tsx` is 451 lines** — the largest file in the app, holding three
+  components and a fixture string, for a screen used once a week.
+
+### 7f. The comments narrate history instead of stating constraints
+
+The good ones say something the code cannot: *"48dp is the MD3 minimum touch
+target"*, *"targetWeightKg may be null for cardio"*. Keep those.
+
+The bad ones explain **what the code used to do wrong** — there is a paragraph in
+`exercise-card.tsx` recounting the old ✓-as-delete behaviour. That is a note to a
+reviewer, not to the next reader, and it is already preserved in the commit message
+and in §0c of this file. Delete on sight.
+
+---
+
+## 8. The APK is ~100 MB, and the cause is delivery, not code
+
+**Measured, not guessed:** `assets/` is **1 MB** — all images, icons and splash
+screens together. The JS bundle is small. So essentially all of the ~100 MB is
+native code and runtime.
+
+**Two dead ends, so nobody walks down them again.**
+
+*"Run `gradlew assembleRelease` to minify it."* The `preview` profile **is already a
+release build** — that is why it has no dev bubble and needs no Metro. EAS runs the
+release variant; the JS is already minified and compiled to Hermes bytecode. A local
+gradle run produces the same artefact at the same size. (It would also need
+`expo prebuild` first — there is no `android/` directory; this is the managed
+workflow.)
+
+*"The 290 MB dev build is bad too."* It is supposed to be. A dev client bundles the
+debug runtime, unminified JS, and the dev menu. Only the preview number is worth
+attacking.
+
+**The prime suspect is that a universal APK carries four CPU architectures** —
+`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` — and React Native + Hermes native libs
+run 15–25 MB *each*. That alone reaches 60–100 MB before this app contributes
+anything.
+
+**The Play Store data point supports this, and is worth writing down because it
+looks like a contradiction and isn't.** A previous app of the author's went from a
+100 MB dev build to **18 MB on the Play Store**. Play ships an **AAB**, and Google
+splits it per device — one architecture, one density. Same code, same minification;
+the size came from the *delivery format*. Sideloading an APK gets no such split,
+because the APK must run on whatever it is handed to. **Play Store is not being used
+here** (it costs money), so that split has to be bought back deliberately.
+
+**Confirm before fixing. `unzip -l app.apk | grep lib/`** — four architecture folders
+is the answer, and it is a config line, not a refactor.
+
+**Then, in order of payoff:**
+
+1. **Restrict the ABI to `arm64-v8a`**, or build an AAB and extract a device APK with
+   `bundletool`. Every phone this would be handed to is arm64.
+2. **Enable R8/Proguard and resource shrinking** — off by default in Expo release
+   builds, via `expo-build-properties`. Typically 10–30%.
+3. **Drop the five unused native modules.** Never imported anywhere in `src/`:
+   `expo-symbols`, `expo-glass-effect` (both **iOS-only** — pure ballast in an
+   Android APK), `expo-image`, `expo-device`, `expo-web-browser`. All
+   `create-expo-app` template leftovers. (`expo-constants`, `expo-font` and
+   `expo-linking` are also unimported but are `expo-router` peers — leave them.)
+
+---
+
 ## The shape of it
 
 Five things keep reappearing, and most of the list collapses into them:
@@ -455,6 +602,12 @@ Five things keep reappearing, and most of the list collapses into them:
    silent on *why* — `coachNotes` is dropped on 4 of 5 days, ordering has no
    rationale field, and load basis, units and inversions are all smuggled through
    prose. Intent reaches the gym floor only when the person happens to remember it.
+
+Those five are the model. **§7 (React) and §8 (size) are not** — they are ordinary
+engineering debt, they are independent of each other, and they are independent of
+everything above. Fixing all the React yields the same 100 MB APK; fixing the size
+yields the same re-render storm. Do not let one become an excuse to defer the other,
+and do not let either masquerade as progress on the model.
 
 And one methodological note, earned the hard way — twice.
 

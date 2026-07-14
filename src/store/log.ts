@@ -37,6 +37,20 @@ export const emptyExerciseDraft = (): ExerciseDraft => ({
   notes: '',
 });
 
+/**
+ * The draft to render for an exercise nothing has been logged against yet.
+ *
+ * A shared frozen value rather than a fresh `emptyExerciseDraft()` per render:
+ * a new object each time would change the card's props on every render and
+ * defeat the memo on every exercise you haven't started.
+ */
+export const NO_DRAFT: ExerciseDraft = Object.freeze({
+  sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
+  completed: false,
+  kneePain: false,
+  notes: '',
+});
+
 export const emptyWeekDraft = (week: number): WeekDraft => ({
   week,
   generalNotes: '',
