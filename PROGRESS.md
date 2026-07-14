@@ -23,31 +23,85 @@ what made it permanent. Week 1's chest-supported row is logged `5, 5, 5, 15` and
 plate-loaded row; it was read as per-side, trained at 40 kg of plates. Harmless on
 a row. Not harmless on a leg press, with a knee. *(Open — needs the schema batch.)*
 
-**Three documented causes turned out to be invented.** "The lat machine was busy"
+**Four documented causes turned out to be invented.** "The lat machine was busy"
 (it wasn't — the plan was read as a checklist, not a sequence). "The app renders an
 unordered checklist" (it doesn't — `index.tsx` renders an ordered accordion).
 "Export destroys history" (it doesn't — `shareLog` writes to an ephemeral cache
-file). Each was plausible, each was written down with a file and a line, and none
-was ever run. **A stated cause must now name who saw it: the user, or a file and a
-line.** This is the most durable thing learned today.
+file). "The gym has a 7.5 kg plate" (nobody looked; and it turns out not to matter,
+since 7.5 = 5 + 2.5 and changes no reachable total). Each was plausible, each was
+written down with a file and a line, and none was ever checked.
+
+**A stated cause must name who saw it: the user, or a file and a line.** This is
+the most durable thing learned today, and it was learned four times.
+
+A corollary, also learned the hard way: **a correction can throw out a true claim
+along with the false one.** An old memory said the dumbbell ladder coarsens above
+20 kg *and therefore* progression should switch to reps. The conclusion was
+invented; **the increment was right** (2.5s to 20 kg, then 5s). Deleting the whole
+memory lost a real fact. Correct the wrong half.
 
 `BRAINSTORM.md` was deleted — its central proposal (loading basis belongs on the
 Movement) and its central anecdote were both wrong. `BUGS.md` now holds the
 catalogue.
 
-### Branches
+### What shipped today
 
-- **`fix/bugs_v1`** *(committed, awaiting test)* — the set-removal fix plus the
-  React cleanup in `BUGS.md` §7. JS only, so it hot-reloads into the existing dev
-  client. **Merge after testing on the phone.**
-- **schema batch** *(not started)* — load basis, effort units, exercise order,
-  effective load, `schemaVersion`. Breaks the Plan/Log contract, so the app and the
-  skill ship in one PR. **Blocked on gym equipment data for 14 of the 27
-  movements** — do not guess it.
-- **size** *(not started)* — the APK is ~100 MB. See `BUGS.md` §8. Native config,
-  so it invalidates the dev client and must be built to verify.
-- **AI** *(not started)* — clipboard + Groq, one rendered document, two exits.
-  Comes after the schema, because the document *is* the contract.
+**`fix/bugs_v1`** — the set-removal fix (`+ Add set` now adds an *empty row*; ✓ only
+records; every removable row has a visible ✕), plus all of `BUGS.md` §7: a themed
+style factory (inline style objects: ~110 → 21), the store split into stable actions
+and changing state, a memoized `ExerciseCard`, `AsyncStorage` lifted out of a state
+updater, a root error boundary, `coachNotes` on every day rather than day 1 only,
+and a debounced import parse. **JS only — hot-reloads into the existing dev client.**
+
+**`feat/gym-profile`** *(branched off `fix/bugs_v1`)* — the gym is now modelled as a
+**ladder of weights that exist**, not a step size. 19 tests. Not yet wired to the
+schema or the UI.
+
+### The gym, as finally established
+
+| Implement | Ladder | Basis |
+|---|---|---|
+| Dumbbell | 2.5 → 20 by 2.5, then 5s, **no ceiling** | one dumbbell |
+| Pin stack | 5s | the pin setting |
+| Plate-loaded | 5s (2.5 a side) | **total plates, both sides, machine ignored** |
+| Barbell | 5s | **plates only — the bar is not counted** |
+| Assist stack | 5s | assistance; **goes down** as you get stronger |
+
+- **Pin stack:** lat pulldown, seated cable row, straight-arm pulldown, triceps
+  pushdown, overhead triceps extension, cable crossover, cable crunch, leg curl,
+  leg extension, hip adductor/abductor, chest press, shoulder press, pec deck,
+  rear delt fly. **Assist stack:** assisted pull-up.
+- **Dumbbell:** lateral raise, hammer curl, shrug, goblet squat.
+- **Plate-loaded:** chest-supported row, **leg press**, calf raise.
+- **Three implements each:** `bicep_curl` and `incline_chest_press` (dumbbell,
+  barbell, machine). This is the proof that **loading belongs to the prescription,
+  not the movement** — those two cannot be expressed otherwise.
+- The bar is not counted because local bars run 5–20 kg and are unreliably marked;
+  counting one means logging a guess. Same reasoning as machine base resistance:
+  progression needs *comparable* numbers, not true ones.
+- **`leg_press` is plate-loaded and knee-sensitive.** This is the live safety case.
+  Prescribe 100, load 100 a side, and it is 200 kg through a bad knee. Settle the
+  basis before training legs heavy.
+
+### Branches, and why each is separate
+
+- **`fix/bugs_v1`** *(committed, **untested**)* — JS only. **Run it through the dev
+  client and merge.** This is the gate on everything else.
+- **`feat/gym-profile`** *(committed, ladder only)* — next is the contract break:
+  `implement` on the Plan and the Log, `schemaVersion`, and a stepper that moves
+  between *rungs* rather than adding 2.5. **The skill must ship in the same PR** — a
+  plan with no `implement` cannot say whether a bicep curl is the 30 kg machine or
+  the 7.5 kg dumbbells.
+- **size** *(not started)* — measured: 104 MB, four ABIs, of which only arm64-v8a's
+  21.7 MB can run on the phone. `buildArchs: ["arm64-v8a"]` alone takes it to ~43 MB.
+  Native config, so it invalidates the dev client — hence its own branch.
+- **AI** *(not started)* — one rendered document, two exits (clipboard / Groq).
+  Comes after the schema, because the document **is** the contract. Groq's strict
+  structured outputs make an invented `patternId` unrepresentable, which kills the
+  strongest objection to a non-Claude model — but strict mode needs every property
+  `required`, which the schema batch has to account for.
+
+**Merge order is not yet decided.**
 
 ---
 
