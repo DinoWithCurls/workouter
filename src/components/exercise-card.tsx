@@ -89,10 +89,15 @@ export function ExerciseCard({
    * Removing a row means two different things, and the user should not have to
    * know which: an unlogged extra row was never data, so it just goes away; a
    * logged set has to come out of the log.
+   *
+   * Every pending edit is dropped, not just this row's. `pending` is keyed by row
+   * index, and removing a row shifts every row below it up — so a held edit on
+   * set 3 would silently land on what used to be set 4. Losing an uncommitted
+   * stepper nudge is cheap; writing it onto the wrong set is not.
    */
   const removeRow = (i: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    clearPending(i);
+    setPending({});
 
     if (rows[i].logged) onRemoveSet(i);
     else setExtraRows((n) => Math.max(0, n - 1));
