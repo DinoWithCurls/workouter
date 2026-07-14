@@ -7,7 +7,7 @@ import { Chip } from '@/components/ui/chip';
 import { Stepper } from '@/components/ui/stepper';
 import { getPattern } from '@/data/movement-library';
 import { DIFFICULTIES, Difficulty, PlanExercise } from '@/schema';
-import { ExerciseDraft, setRowsFor } from '@/store/log';
+import { baseRowCount, ExerciseDraft, setRowsFor } from '@/store/log';
 import { useTheme } from '@/theme/use-theme';
 
 /** Machine and dumbbell increments are rarely finer than this. */
@@ -36,15 +36,22 @@ export function ExerciseCard({
   const pattern = getPattern(exercise.patternId);
   const [showSpotIt, setShowSpotIt] = useState(false);
 
+  // Rows you asked for beyond the plan. Held here rather than in the log,
+  // because an empty row is not a set — it becomes real only when you tap ✓.
+  const [extraRows, setExtraRows] = useState(0);
+
   // Rows are derived, not stored: prefilled from the target until a set is
   // logged, then re-baselined off the last real set. See setRowsFor.
-  const rows = setRowsFor(exercise, draft.sets);
+  const rows = setRowsFor(exercise, draft.sets, extraRows);
   const [pending, setPending] = useState<Record<number, { weightKg: number; reps: number }>>({});
 
   const done = draft.completed;
   const cardBg = done ? colors.surfaceContainerLow : colors.surfaceContainer;
 
   const rowValue = (i: number) => pending[i] ?? { weightKg: rows[i].weightKg, reps: rows[i].reps };
+
+  /** True for a row that exists only because you tapped "+ Add set". */
+  const isExtra = (i: number) => i >= baseRowCount(exercise, draft.sets);
 
   const clearPending = (i: number) =>
     setPending((p) => {
@@ -54,29 +61,45 @@ export function ExerciseCard({
     });
 
   /**
-   * The check is a toggle, not a one-way commit.
+   * ✓ does one thing: it records what the steppers say.
    *
-   * - Untouched row  -> log it.
-   * - Logged row you haven't edited -> un-log it. Mis-tapping a set mid-workout
-   *   has to be undoable with the same button that caused it.
-   * - Logged row whose steppers you changed -> save the correction rather than
-   *   deleting the set, since editing then tapping ✓ clearly means "that's what
-   *   I actually did".
+   * It used to also be the delete button — a logged row you hadn't edited would
+   * *un*-log on a second tap. That was the only way to remove a set, it was
+   * invisible (the sole clue was an accessibility label), and it disarmed itself:
+   * nudging a stepper turned the delete silently back into a save, so the natural
+   * way to get rid of an unwanted row — poke at it — was exactly what made it
+   * permanent. It fabricated a set in week 1. Removal is now its own button.
    */
   const commitRow = (i: number) => {
-    const edited = pending[i] != null;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    if (rows[i].logged && !edited) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onRemoveSet(i);
-      return;
+    if (rows[i].logged) {
+      onUpdateSet(i, rowValue(i));
+    } else {
+      // Logging an extra row makes it a real set, so it stops being an extra —
+      // otherwise the row count would grow by one every time you filled one in.
+      if (isExtra(i)) setExtraRows((n) => Math.max(0, n - 1));
+      onLogSet(rowValue(i));
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (rows[i].logged) onUpdateSet(i, rowValue(i));
-    else onLogSet(rowValue(i));
     clearPending(i);
   };
+
+  /**
+   * Removing a row means two different things, and the user should not have to
+   * know which: an unlogged extra row was never data, so it just goes away; a
+   * logged set has to come out of the log.
+   */
+  const removeRow = (i: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    clearPending(i);
+
+    if (rows[i].logged) onRemoveSet(i);
+    else setExtraRows((n) => Math.max(0, n - 1));
+  };
+
+  /** Nothing to remove on a planned row you simply haven't done yet. */
+  const canRemove = (i: number) => rows[i].logged || isExtra(i);
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -229,8 +252,10 @@ export function ExerciseCard({
                     accessibilityState={{ checked: row.logged && !dirty }}
                     accessibilityLabel={
                       row.logged && !dirty
-                        ? `set ${i + 1} logged — tap to undo`
-                        : `log set ${i + 1}`
+                        ? `set ${i + 1} logged`
+                        : row.logged
+                          ? `save your change to set ${i + 1}`
+                          : `log set ${i + 1}`
                     }
                     style={[
                       styles.check,
@@ -248,19 +273,39 @@ export function ExerciseCard({
                       ✓
                     </Text>
                   </Pressable>
+
+                  {/* Removal has to be visible. When it was hidden behind a second
+                      tap on ✓, an accidental row could not be got rid of — and the
+                      obvious thing to try instead made it permanent. */}
+                  {canRemove(i) ? (
+                    <Pressable
+                      onPress={() => removeRow(i)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        row.logged ? `remove set ${i + 1}` : `remove empty set ${i + 1}`
+                      }
+                      style={[styles.remove, { borderRadius: shape.full }]}>
+                      <Text style={[styles.removeGlyph, { color: colors.onSurfaceVariant }]}>✕</Text>
+                    </Pressable>
+                  ) : (
+                    <View style={styles.remove} />
+                  )}
                 </View>
               );
             })}
 
+            {/* Adds an empty row to fill in — it is not a set until you tap ✓.
+                This used to copy the previous set straight into the log, which
+                recorded a set that was never performed. */}
             <Pressable
               onPress={() => {
-                const last = draft.sets[draft.sets.length - 1] ?? {
-                  weightKg: exercise.targetWeightKg ?? 0,
-                  reps: rows[0]?.reps ?? 0,
-                };
-                onLogSet(last);
+                Haptics.selectionAsync();
+                setExtraRows((n) => n + 1);
               }}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="add an empty set to fill in"
               style={styles.addSet}>
               <Text style={[type.labelLarge, { color: colors.primary }]}>+ Add set</Text>
             </Pressable>
@@ -408,12 +453,13 @@ const styles = StyleSheet.create({
   cueText: { flex: 1 },
 
   // Everything here is sized to guarantee the check button survives on a narrow
-  // screen: the index and the check are fixed, the two steppers flex into
-  // whatever is left.
+  // screen: the index, the check and the remove are fixed, the two steppers flex
+  // into whatever is left. The header spacer must match check + gap + remove, or
+  // the KG/REPS labels drift off their columns.
   setHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   setIndexHeader: { width: 14 },
   colHeader: { flex: 1, textAlign: 'center' },
-  checkHeader: { width: 48 },
+  checkHeader: { width: 48 + 6 + 32 },
 
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   setIndex: { width: 14, textAlign: 'center' },
@@ -425,6 +471,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkGlyph: { fontSize: 22, fontWeight: '600' },
+  // Deliberately quieter than ✓ — a plain glyph, no border, no fill. It has to be
+  // findable without competing with the button you press forty times a session.
+  // The empty View that stands in for it on a non-removable row keeps the ✓
+  // aligned down the column.
+  remove: { width: 32, height: 48, alignItems: 'center', justifyContent: 'center' },
+  removeGlyph: { fontSize: 18, fontWeight: '500' },
   addSet: { paddingVertical: 8, paddingLeft: 20 },
 
   toggleRow: { flexDirection: 'row', gap: 8 },
