@@ -556,10 +556,22 @@ workflow.)
 debug runtime, unminified JS, and the dev menu. Only the preview number is worth
 attacking.
 
-**The prime suspect is that a universal APK carries four CPU architectures** —
-`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` — and React Native + Hermes native libs
-run 15–25 MB *each*. That alone reaches 60–100 MB before this app contributes
-anything.
+**Confirmed by unzipping the artefact** (build `22e998ff`, commit `534b593`, 14 July
+2026). The APK is **104 MB** and carries **all four CPU architectures**:
+
+| ABI | Native libs | Runs on his phone? |
+|---|---|---|
+| `x86_64` | 23.2 MB | no |
+| `x86` | 23.0 MB | no |
+| **`arm64-v8a`** | **21.7 MB** | **yes — this one** |
+| `armeabi-v7a` | 15.0 MB | no |
+
+**82.9 MB of native libraries, of which 21.7 MB is executable on the target
+device.** The remaining **61.2 MB** is two x86 builds for emulators (which cannot be
+run here at all) and a 32-bit ARM build for phones from a decade ago.
+
+`buildArchs: ["arm64-v8a"]` alone takes the APK from ~104 MB to roughly **43 MB**.
+Everything else is trimming what's left.
 
 **The Play Store data point supports this, and is worth writing down because it
 looks like a contradiction and isn't.** A previous app of the author's went from a
@@ -569,20 +581,23 @@ the size came from the *delivery format*. Sideloading an APK gets no such split,
 because the APK must run on whatever it is handed to. **Play Store is not being used
 here** (it costs money), so that split has to be bought back deliberately.
 
-**Confirm before fixing. `unzip -l app.apk | grep lib/`** — four architecture folders
-is the answer, and it is a config line, not a refactor.
+**The fix, in order of payoff.** All three options verified against the SDK 57 docs
+for `expo-build-properties`:
 
-**Then, in order of payoff:**
-
-1. **Restrict the ABI to `arm64-v8a`**, or build an AAB and extract a device APK with
-   `bundletool`. Every phone this would be handed to is arm64.
-2. **Enable R8/Proguard and resource shrinking** — off by default in Expo release
-   builds, via `expo-build-properties`. Typically 10–30%.
+1. **`buildArchs: ["arm64-v8a"]`** — overrides `reactNativeArchitectures`. Worth
+   ~61 MB on its own. Costs nothing: the only thing it breaks is x86 emulators, and
+   there is no emulator here.
+2. **`enableMinifyInReleaseBuilds`** (R8) and **`enableShrinkResourcesInReleaseBuilds`**
+   — both off by default in Expo release builds. R8 can break code that relies on
+   reflection, so this one genuinely has to be *built* to be believed.
 3. **Drop the five unused native modules.** Never imported anywhere in `src/`:
    `expo-symbols`, `expo-glass-effect` (both **iOS-only** — pure ballast in an
    Android APK), `expo-image`, `expo-device`, `expo-web-browser`. All
    `create-expo-app` template leftovers. (`expo-constants`, `expo-font` and
    `expo-linking` are also unimported but are `expo-router` peers — leave them.)
+
+**This must be its own branch.** All of it is native config, so it invalidates the
+installed dev client — which is the only way anything gets tested here.
 
 ---
 
