@@ -37,6 +37,43 @@ describe('parseTargetReps', () => {
   });
 });
 
+describe('setRowsFor — extra rows are empty, not logged sets', () => {
+  // The bug this replaces: "+ Add set" copied the previous set straight into the
+  // log, so an accidental tap recorded a set that was never performed. An extra
+  // row must be an *invitation to log*, indistinguishable from a planned row you
+  // haven't done yet — and it must not appear in draft.sets until you tap ✓.
+
+  it('adds an unlogged row when you ask for one beyond the plan', () => {
+    const rows = setRowsFor(lateralRaise, [], 1);
+
+    expect(rows).toHaveLength(4);
+    expect(rows[3].logged).toBe(false);
+  });
+
+  it('prefills the extra row from the last real set, like any other row', () => {
+    const rows = setRowsFor(lateralRaise, [{ weightKg: 7.5, reps: 12 }], 1);
+
+    expect(rows).toHaveLength(4);
+    expect(rows[3]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
+  });
+
+  it('does not invent a set: three logged sets plus an extra row is still three sets', () => {
+    const logged = [
+      { weightKg: 5, reps: 15 },
+      { weightKg: 5, reps: 15 },
+      { weightKg: 5, reps: 15 },
+    ];
+    const rows = setRowsFor(lateralRaise, logged, 1);
+
+    expect(rows.filter((r) => r.logged)).toHaveLength(3);
+    expect(rows).toHaveLength(4);
+  });
+
+  it('ignores a negative extra count rather than dropping planned rows', () => {
+    expect(setRowsFor(lateralRaise, [], -2)).toHaveLength(3);
+  });
+});
+
 describe('setRowsFor — prefill and re-baselining', () => {
   it('prefills every row from the plan target before anything is logged', () => {
     const rows = setRowsFor(lateralRaise, []);

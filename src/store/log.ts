@@ -65,6 +65,13 @@ export type SetRow = {
 };
 
 /**
+ * How many rows an exercise shows before you ask for more: one per planned set,
+ * and never fewer than the sets you've actually logged.
+ */
+export const baseRowCount = (exercise: PlanExercise, logged: LoggedSet[]) =>
+  Math.max(exercise.targetSets, logged.length);
+
+/**
  * The rows shown under an exercise.
  *
  * Rows start prefilled from the plan's target. Once you log a set at anything
@@ -72,8 +79,18 @@ export type SetRow = {
  * unlogged row re-prefills to what you *actually* just lifted, not to what the
  * plan hoped for. The plan's target stays visible above as a reference, but it
  * stops driving the prefill the moment reality contradicts it.
+ *
+ * `extraRows` are rows you asked for beyond the plan — an eighth set on a day
+ * that felt good. They are **empty rows, not logged sets**: they render prefilled
+ * and unlogged, exactly like a planned row you haven't done yet, and they become
+ * real only when you tap ✓. Without this the app has no way to offer a row to
+ * fill in, and "+ Add set" is forced to log a set that never happened.
  */
-export function setRowsFor(exercise: PlanExercise, logged: LoggedSet[]): SetRow[] {
+export function setRowsFor(
+  exercise: PlanExercise,
+  logged: LoggedSet[],
+  extraRows = 0,
+): SetRow[] {
   const targetWeight = exercise.targetWeightKg ?? 0;
   const targetReps = parseTargetReps(exercise.targetReps) ?? 0;
 
@@ -82,7 +99,7 @@ export function setRowsFor(exercise: PlanExercise, logged: LoggedSet[]): SetRow[
       ? logged[logged.length - 1]
       : { weightKg: targetWeight, reps: targetReps };
 
-  const rowCount = Math.max(exercise.targetSets, logged.length);
+  const rowCount = baseRowCount(exercise, logged) + Math.max(0, extraRows);
   const rows: SetRow[] = [];
 
   for (let i = 0; i < rowCount; i++) {

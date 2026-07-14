@@ -20,6 +20,18 @@ one that's purely additive.
 Pure vocabulary and modelling. The app's behaviour barely changes; the JSON
 contract does, so the skill moves in lockstep.
 
+**And lockstep is expensive, which decides how this ships.** The skill isn't in this
+repo — it has to be installed on **claude.ai and in Claude Code separately**, so one
+contract change costs an app release plus two manual reinstalls, and either surface
+can go stale on its own. Two rules follow:
+
+- **Batch every contract change into one bump.** Nomenclature, effort units, load
+  basis, ordering and effective load go together or the distribution cost is paid
+  four times for one change's worth of value.
+- **Version the contract first.** `PlanSchema` has no `schemaVersion`, so a plan from
+  a stale skill doesn't fail — it imports clean, with the new fields defaulted, and
+  quietly means something else. That is worse than a rejected paste. (`BUGS.md` §6.)
+
 ### 1a. Renames
 
 | Today | Becomes | Why |
@@ -55,6 +67,76 @@ A Movement should declare how it's measured (`reps` or `duration`). Targets and
 sets then carry the unit honestly, the stepper can label itself `REPS` or
 `SECONDS`, and the coach can reason about a plank without guessing.
 
+### 1d. Order is load-bearing, and nothing in the loop treats it that way
+
+Exercise order decides a session. Curls before rows means the rows are trained on a
+spent bicep, and that is exactly what happened in week 1: the curls were prescribed
+last, were done first to save time, and the rows collapsed. Read from the Log alone
+that looks like "rows too heavy," and the obvious fix — strip weight off the rows —
+is precisely wrong. The only lift marked `easy` was the straight-arm pulldown, the
+one pull needing no biceps, done last and most tired. The signal is in the data; the
+explanation isn't.
+
+The app is not innocent here, but nor is it the whole story. It *does* render the
+day in plan order, as an accordion. The failure is spread across all three parts of
+the loop:
+
+- **The Coach never decides the order.** `SKILL.md` has no rule about sequencing —
+  no "compounds before isolation", nothing. The array order is an accident of
+  drafting, not a prescription.
+- **The app can't explain the order.** Position is the only carrier, and every list
+  is in *some* order. There's no numbering, no "up next", and no rationale field.
+  Worse, `coachNotes` — the one place the Coach could say "curls last, on purpose" —
+  renders only on Day 1.
+- **The Log can't record what happened.** No performed position, so a reordered
+  session is indistinguishable from an obedient one.
+
+So: give the Coach a rule, give the Plan a place to say *why* an exercise sits where
+it does, show that on the card, and have a Result carry the position it was actually
+performed at — one integer that falls out of the logging order the app already knows.
+
+**Convey — never enforce.** Deviating is legitimate. Skipping a movement, cutting a
+load, reordering around a busy machine or a short lunch break are all things a
+person will reasonably do, and the app has no standing to argue. Its job is to make
+the intent legible *before* the session and reality legible *after* it, so the Coach
+diagnoses the week instead of guessing. An app that nags is an app that gets lied to.
+
+### 1e. A load has a basis, and bodyweight is part of it
+
+**This one is a safety bug, and it has already fired.** On 14 July the plan said
+`20` for the chest-supported row. It was read as *per side*, a 20 kg plate went on
+each end, and the set was trained at 40 kg of plates. Harmless on a row. **On a leg
+press, with a knee, it would not have been.** The failure is in the *Plan*, not the
+Log: the Coach emitted a bare `20` and had no way to say what it meant.
+
+`targetWeightKg` and `weightKg` are bare numbers. For a dumbbell the number is the
+dumbbell; for a pin stack it's the pin; for a plate-loaded machine it could be
+per-side, total plate load, or total including the carriage — and nothing in the
+app, the schema, or the plan says which.
+
+**Basis is a property of the gym, not of the movement.** The tempting fix — put it
+on the Movement, next to the measurement unit — welds one gym's hardware into a
+library every user gets. `chest_supported_row` is plate-loaded here and a pin stack
+elsewhere. A confidently-wrong `kg (total plates)` label is worse than today's
+visible ambiguity. So **measurement belongs to the Movement; basis and increment
+belong to an equipment profile.** Two fixes, not one. (`BUGS.md` §0a.)
+
+**And the number itself is wrong for bodyweight movements.** The load on an assisted
+pull-up is `bodyweight − assist`; on a weighted one it's `bodyweight + added`. The
+app stores the *assist* — a number that must go **down** as you get stronger, in the
+same field, with the same name, as every load that goes up. So the progression rule
+(*"easy → increase load"*) ratchets it the wrong way forever, plain bodyweight
+movements log as `0 kg`, and `bodyweightKg` sits on the Log connected to nothing.
+
+**Record effective load and all three close at once**, with no special case: an
+assist falling 40 → 35 → 30 becomes visible progress toward an unassisted pull-up
+instead of a load mysteriously going down. (`BUGS.md` §0d.)
+
+Machine base resistance stays deliberately unmodelled — it's unknowable and it
+cancels out when comparing a machine to itself. **Progression needs *comparable*
+numbers, not *true* ones.** The fix is never to weigh the machine; it is to write
+down the same kind of number every time.
+
 ---
 
 ## 2. Close the loop in-app
@@ -70,18 +152,19 @@ to train. The `workout-plan-generator` logic moves into a system prompt the app
 sends; the app still just displays and records. What changes is *who carries the
 JSON between the two halves* — and it should never have been the person.
 
-**The hard question is the API key**, and it collides head-on with the original
-"no backend, no accounts, nothing leaves the device" constraint. Three options,
-in order of preference:
+**The hard question is the API key.** It's now settled: **bring your own key**,
+and **no auth flow, ever.** The person pastes an Anthropic API key into Settings;
+it's stored on-device and used directly. The app stays backendless, free to run,
+and local-only. It costs them a signup with Anthropic, and that is the price.
 
-- **Bring your own key.** The person pastes an Anthropic API key into Settings;
-  it's stored on-device and used directly. Keeps the app backendless and free to
-  run, and the person pays for exactly what they use. Costs them a signup.
-- **A thin proxy.** A tiny server holds the key. Now there's a backend to run, a
-  bill to pay, and abuse to prevent — and it breaks the local-only promise.
-- **Keep copy-paste as the fallback.** Whatever else happens, the Import and
-  Export screens stay. They're the escape hatch when there's no signal, no key,
-  or no money, and they cost nothing to keep.
+A thin proxy is **ruled out**, not deferred. Without accounts a proxy is an open
+relay on someone else's API bill, so it *requires* the auth flow — which is the
+one thing we're not building. It also means a backend to run and the end of the
+local-only promise. Three costs to dodge one signup.
+
+**Copy-paste stays regardless.** Import and Export are the escape hatch when
+there's no signal, no key, or no money, and they cost nothing to keep. The direct
+call is a convenience layered on top of the loop, never a replacement for it.
 
 Pick the model at implementation time, not from memory — check the current
 lineup then.
