@@ -1,47 +1,60 @@
-import { dayNumberForDate, initialDayNumber, isRestDay, weekdayLabelForDay } from '../days';
+import { sixDayPlan, validPlan } from '@/schema/__fixtures__/plan';
+import { emptyWeekDraft, exerciseKey, ExerciseDraft, WeekDraft } from '@/store/log';
 
-/** Local dates, since the mapping is driven by getDay() in the device's timezone. */
-const on = (iso: string) => new Date(`${iso}T09:00:00`);
+import { initialDayNumber } from '../days';
 
-describe('weekday -> day number', () => {
-  it('maps the five training days', () => {
-    expect(dayNumberForDate(on('2026-07-13'))).toBe(1); // Monday
-    expect(dayNumberForDate(on('2026-07-14'))).toBe(2); // Tuesday
-    expect(dayNumberForDate(on('2026-07-15'))).toBe(3); // Wednesday
-    expect(dayNumberForDate(on('2026-07-17'))).toBe(4); // Friday
-    expect(dayNumberForDate(on('2026-07-18'))).toBe(5); // Saturday
-  });
+const draftWith = (patch: Partial<ExerciseDraft>): ExerciseDraft => ({
+  sets: [],
+  completed: false,
+  kneePain: false,
+  notes: '',
+  ...patch,
+});
 
-  it('treats Thursday and Sunday as rest', () => {
-    expect(dayNumberForDate(on('2026-07-16'))).toBeNull(); // Thursday
-    expect(dayNumberForDate(on('2026-07-19'))).toBeNull(); // Sunday
-
-    expect(isRestDay(on('2026-07-16'))).toBe(true);
-    expect(isRestDay(on('2026-07-13'))).toBe(false);
-  });
+const draft = (exercises: WeekDraft['exercises']): WeekDraft => ({
+  ...emptyWeekDraft(3),
+  exercises,
 });
 
 describe('initialDayNumber', () => {
-  it('opens to today on a training day', () => {
-    expect(initialDayNumber(on('2026-07-15'))).toBe(3);
+  it('opens to day 1 when nothing has been logged yet', () => {
+    expect(initialDayNumber(validPlan, emptyWeekDraft(3))).toBe(1);
   });
 
-  it('opens Wednesday to Day 3 even when Tuesday was skipped', () => {
-    // Skipping a session doesn't slide the week: Wednesday is Day 3, and Day 2
-    // simply stays unlogged.
-    expect(initialDayNumber(on('2026-07-15'))).toBe(3);
+  it('opens to the first day that is not yet complete', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ completed: true }),
+      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+    });
+    expect(initialDayNumber(validPlan, d)).toBe(2);
   });
 
-  it('falls back to the last training day on a rest day', () => {
-    expect(initialDayNumber(on('2026-07-16'))).toBe(3); // Thursday -> Wednesday's Day 3
-    expect(initialDayNumber(on('2026-07-19'))).toBe(5); // Sunday -> Saturday's Day 5
+  it('skips a completed day in the middle and lands on the next incomplete one', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ completed: true }),
+      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+      [exerciseKey(2, 0)]: draftWith({ completed: true }),
+    });
+    expect(initialDayNumber(validPlan, d)).toBe(3);
   });
-});
 
-describe('weekdayLabelForDay', () => {
-  it('names the weekday each day falls on', () => {
-    expect(weekdayLabelForDay(1)).toBe('Mon');
-    expect(weekdayLabelForDay(4)).toBe('Fri');
-    expect(weekdayLabelForDay(5)).toBe('Sat');
+  it('falls back to the last day once everything is complete', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ completed: true }),
+      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+      [exerciseKey(2, 0)]: draftWith({ completed: true }),
+      [exerciseKey(3, 0)]: draftWith({ completed: true }),
+      [exerciseKey(3, 1)]: draftWith({ completed: true }),
+      [exerciseKey(4, 0)]: draftWith({ completed: true }),
+      [exerciseKey(5, 0)]: draftWith({ completed: true }),
+    });
+    expect(initialDayNumber(validPlan, d)).toBe(5);
+  });
+
+  it('is not special-cased at five days — a 6-day plan works the same way', () => {
+    expect(initialDayNumber(sixDayPlan, emptyWeekDraft(1))).toBe(1);
+
+    const d = draft({ [exerciseKey(1, 0)]: draftWith({ completed: true }) });
+    expect(initialDayNumber(sixDayPlan, d)).toBe(2);
   });
 });

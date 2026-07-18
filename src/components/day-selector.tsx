@@ -3,7 +3,6 @@ import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Plan } from '@/schema';
-import { dayNumberForDate, weekdayLabelForDay } from '@/store/days';
 import { WeekDraft, isDayComplete } from '@/store/log';
 import { makeStyles } from '@/theme/use-theme';
 
@@ -19,7 +18,6 @@ export function DaySelector({
   onSelect: (dayNumber: number) => void;
 }) {
   const styles = useStyles();
-  const today = dayNumberForDate();
 
   return (
     <ScrollView
@@ -30,7 +28,6 @@ export function DaySelector({
       {plan.days.map((day) => {
         const isSelected = day.dayNumber === selected;
         const complete = isDayComplete(plan, draft, day.dayNumber);
-        const isToday = day.dayNumber === today;
 
         return (
           <Pressable
@@ -41,15 +38,9 @@ export function DaySelector({
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            style={[
-              styles.pill,
-              isSelected ? styles.pillSelected : styles.pillIdle,
-              isToday && !isSelected && styles.pillToday,
-            ]}>
+            style={[styles.pill, isSelected ? styles.pillSelected : styles.pillIdle]}>
             <View style={styles.pillTop}>
-              <Text style={isSelected ? styles.metaOn : styles.metaOff}>
-                {weekdayLabelForDay(day.dayNumber).toUpperCase()} · DAY {day.dayNumber}
-              </Text>
+              <Text style={isSelected ? styles.metaOn : styles.metaOff}>DAY {day.dayNumber}</Text>
               {complete ? (
                 <Text style={isSelected ? styles.metaOn : styles.tick}>✓</Text>
               ) : null}
@@ -83,13 +74,9 @@ const useStyles = makeStyles(({ colors, shape, type }) => ({
     minWidth: 132,
     gap: 2,
     borderRadius: shape.lg,
-    // Held constant so that gaining the "today" outline doesn't resize the pill.
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
   pillIdle: { backgroundColor: colors.surfaceContainer },
   pillSelected: { backgroundColor: colors.primaryContainer },
-  pillToday: { borderColor: colors.primary },
 
   pillTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
 
