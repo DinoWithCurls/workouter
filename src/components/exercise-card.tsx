@@ -5,13 +5,22 @@ import { LayoutAnimation, Linking, Pressable, Text, TextInput, View } from 'reac
 import { Diagram } from '@/components/diagrams';
 import { Chip } from '@/components/ui/chip';
 import { Stepper } from '@/components/ui/stepper';
-import { getPattern } from '@/data/movement-library';
+import {
+  defaultImplementFor,
+  getImplement,
+  implementsFor,
+  isLoaded,
+  nextRung,
+  prevRung,
+  snapToRung,
+} from '@/data/gym-profile';
+import { defaultRomVariantFor, getPattern, romVariantsFor } from '@/data/movement-library';
 import { DIFFICULTIES, Difficulty, PlanExercise } from '@/schema';
 import { baseRowCount, ExerciseDraft, setRowsFor } from '@/store/log';
 import { useStoreActions } from '@/store/store';
 import { makeStyles, useTheme } from '@/theme/use-theme';
 
-/** Machine and dumbbell increments are rarely finer than this. */
+/** Emergency fallback only — every real movement resolves an implement. */
 const WEIGHT_STEP = 2.5;
 
 type SetValue = { weightKg: number; reps: number };
@@ -38,6 +47,17 @@ export const ExerciseCard = memo(function ExerciseCard({
 
   const pattern = getPattern(exercise.patternId);
   const [showSpotIt, setShowSpotIt] = useState(false);
+
+  // The plan names an implement; the log records the one actually used, which
+  // can differ if a swap happened at the rack. Draft wins once you've picked one.
+  const implementOptions = implementsFor(exercise.patternId);
+  const implement =
+    draft.implement ?? exercise.implement ?? defaultImplementFor(exercise.patternId);
+
+  const romOptions = romVariantsFor(exercise.patternId);
+  const romVariant =
+    draft.romVariant ?? exercise.romVariant ?? defaultRomVariantFor(exercise.patternId);
+  const activeRomCues = romVariant ? romOptions?.[romVariant]?.cues ?? [] : [];
 
   // Rows you asked for beyond the plan. Held here rather than in the log, because
   // an empty row is not a set — it becomes one only when you tap ✓.
@@ -135,6 +155,43 @@ export const ExerciseCard = memo(function ExerciseCard({
             {exercise.kneeCaution ? <Chip label="Knee caution" tone="caution" /> : null}
           </View>
 
+          {/* Only movements loaded more than one way here get a picker — e.g.
+              bicep_curl as dumbbell, barbell, or machine each have a different
+              weight basis. Single-implement movements have nothing to choose. */}
+          {implementOptions.length > 1 ? (
+            <View style={styles.chipRow}>
+              {implementOptions.map((id) => (
+                <Chip
+                  key={id}
+                  label={getImplement(id).label}
+                  selected={implement === id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    patch({ implement: id });
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {/* Range of motion is a second axis from implement — e.g. calf_raise's
+              platform vs flat-footed — not folded into the implement picker. */}
+          {romOptions && Object.keys(romOptions).length > 1 ? (
+            <View style={styles.chipRow}>
+              {Object.entries(romOptions).map(([id, variant]) => (
+                <Chip
+                  key={id}
+                  label={variant.label}
+                  selected={romVariant === id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    patch({ romVariant: id });
+                  }}
+                />
+              ))}
+            </View>
+          ) : null}
+
           {exercise.notes ? <Text style={styles.notesText}>{exercise.notes}</Text> : null}
 
           {/* Secondary by design: after a few weeks you stop reading this, so it
@@ -163,7 +220,7 @@ export const ExerciseCard = memo(function ExerciseCard({
 
                 <View style={styles.cues}>
                   <Text style={styles.sectionLabel}>FORM</Text>
-                  {pattern.cues.map((cue, i) => (
+                  {[...activeRomCues, ...pattern.cues].map((cue, i) => (
                     <View key={i} style={styles.cue}>
                       <Text style={styles.bullet}>·</Text>
                       <Text style={[styles.bodyText, styles.cueText]}>{cue}</Text>
@@ -197,14 +254,23 @@ export const ExerciseCard = memo(function ExerciseCard({
                 <View key={i} style={styles.setRow}>
                   <Text style={styles.setIndex}>{i + 1}</Text>
 
-                  <Stepper
-                    value={value.weightKg}
-                    step={WEIGHT_STEP}
-                    label="weight in kilograms"
-                    onChange={(weightKg) =>
-                      setPending((p) => ({ ...p, [i]: { ...value, weightKg } }))
-                    }
-                  />
+                  {implement && isLoaded(implement) ? (
+                    <Stepper
+                      value={value.weightKg}
+                      step={WEIGHT_STEP}
+                      label="weight in kilograms"
+                      ladder={{
+                        next: (v) => nextRung(implement, v),
+                        prev: (v) => prevRung(implement, v),
+                        snap: (v) => snapToRung(implement, v),
+                      }}
+                      onChange={(weightKg) =>
+                        setPending((p) => ({ ...p, [i]: { ...value, weightKg } }))
+                      }
+                    />
+                  ) : (
+                    <View style={styles.noWeight} />
+                  )}
                   <Stepper
                     value={value.reps}
                     step={1}
@@ -424,6 +490,9 @@ const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
   actionsHeader: { width: 48 + 6 + 32 },
 
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Stands in for the weight Stepper on an unloaded (cardio) movement, so the
+  // reps column stays where the KG/REPS header labels expect it.
+  noWeight: { flex: 1 },
   setIndex: { ...type.labelLarge, color: colors.onSurfaceVariant, width: 14, textAlign: 'center' },
 
   check: {

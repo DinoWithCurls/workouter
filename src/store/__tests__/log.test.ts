@@ -279,4 +279,37 @@ describe('buildLogJson', () => {
     expect(log).not.toHaveProperty('bodyweightKg');
     expect(log.days[0].exercises[0]).not.toHaveProperty('notes');
   });
+
+  it('carries the implement and romVariant actually used, when picked', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 0)]: draftWith({
+          sets: [{ weightKg: 60, reps: 8 }],
+          implement: 'plate_loaded',
+          romVariant: 'flat',
+        }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    const legPress = log.days[0].exercises[0];
+
+    expect(legPress.implement).toBe('plate_loaded');
+    expect(legPress.romVariant).toBe('flat');
+  });
+
+  it('omits implement and romVariant when nothing was picked', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 15 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(log.days[0].exercises[0]).not.toHaveProperty('implement');
+    expect(log.days[0].exercises[0]).not.toHaveProperty('romVariant');
+  });
 });

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
@@ -131,35 +131,39 @@ export default function ThisWeekScreen() {
 
       <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
 
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        {dayComplete ? (
-          <View style={styles.doneBanner}>
-            <Text style={styles.doneBannerText}>✓ Day {selectedDay} done — nice.</Text>
-          </View>
-        ) : null}
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          {dayComplete ? (
+            <View style={styles.doneBanner}>
+              <Text style={styles.doneBannerText}>✓ Day {selectedDay} done — nice.</Text>
+            </View>
+          ) : null}
 
-        {/* Every day, not just day 1. coachNotes is plan-level, and the coach is
-            told to put knee cautions and load-change rationale in it — on days
-            2-5 the app used to discard all of it. */}
-        {plan.coachNotes ? (
-          <View style={styles.notesBanner}>
-            <Text style={styles.notesLabel}>COACH NOTES</Text>
-            <Text style={styles.notesBody}>{plan.coachNotes}</Text>
-          </View>
-        ) : null}
+          {/* Every day, not just day 1. coachNotes is plan-level, and the coach is
+              told to put knee cautions and load-change rationale in it — on days
+              2-5 the app used to discard all of it. */}
+          {plan.coachNotes ? (
+            <View style={styles.notesBanner}>
+              <Text style={styles.notesLabel}>COACH NOTES</Text>
+              <Text style={styles.notesBody}>{plan.coachNotes}</Text>
+            </View>
+          ) : null}
 
-        {day?.exercises.map((exercise, i) => (
-          <ExerciseCard
-            key={`${exercise.patternId}-${i}`}
-            exercise={exercise}
-            draft={draft.exercises[exerciseKey(selectedDay, i)] ?? NO_DRAFT}
-            dayNumber={selectedDay}
-            exerciseIndex={i}
-            expanded={expanded === i}
-            onToggleExpand={toggleExpand}
-          />
-        ))}
-      </ScrollView>
+          {day?.exercises.map((exercise, i) => (
+            <ExerciseCard
+              key={`${exercise.patternId}-${i}`}
+              exercise={exercise}
+              draft={draft.exercises[exerciseKey(selectedDay, i)] ?? NO_DRAFT}
+              dayNumber={selectedDay}
+              exerciseIndex={i}
+              expanded={expanded === i}
+              onToggleExpand={toggleExpand}
+            />
+          ))}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

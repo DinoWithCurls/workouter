@@ -42,6 +42,9 @@ export type Implement = {
 const IMPLEMENTS = raw.implements as Record<ImplementId, Implement>;
 const MOVEMENTS = raw.movements as Record<string, ImplementId[]>;
 
+/** Every implement this gym has, for schema validation and pickers. */
+export const IMPLEMENT_IDS = Object.keys(IMPLEMENTS) as ImplementId[];
+
 export const getImplement = (id: ImplementId): Implement => IMPLEMENTS[id];
 
 /** Every way this movement can be loaded here. First is the default. */

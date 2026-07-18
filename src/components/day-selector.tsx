@@ -22,7 +22,11 @@ export function DaySelector({
   const today = dayNumberForDate();
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.scrollView}
+      contentContainerStyle={styles.row}>
       {plan.days.map((day) => {
         const isSelected = day.dayNumber === selected;
         const complete = isDayComplete(plan, draft, day.dayNumber);
@@ -62,7 +66,16 @@ export function DaySelector({
 }
 
 const useStyles = makeStyles(({ colors, shape, type }) => ({
-  row: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
+  // ScrollView's own default style always includes flexGrow: 1, regardless of
+  // whether a style prop is passed — without this override it competes with
+  // the main content ScrollView below for the remaining vertical space,
+  // roughly splitting the screen between the two.
+  scrollView: { flexGrow: 0 },
+
+  // alignItems must be explicit: the default 'stretch' let each pill grow to
+  // whatever height the ScrollView was given, rather than sizing to its own
+  // padding + text.
+  row: { alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
 
   pill: {
     paddingHorizontal: 14,

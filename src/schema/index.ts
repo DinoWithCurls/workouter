@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { IMPLEMENT_IDS } from '@/data/gym-profile';
 import { PATTERN_IDS } from '@/data/movement-library';
 
 export const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
@@ -8,6 +9,16 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
   message: `unknown patternId — must be one of the ${PATTERN_IDS.length} ids in the bundled movement library`,
 });
+
+/**
+ * Which implement a movement is loaded on this session — optional, and absent
+ * from any plan/log the coach hasn't been updated to emit yet. Left loose
+ * about *which* movements legally offer which implement (that's
+ * `implementsFor` in gym-profile.ts); rejecting an unknown movement/implement
+ * pairing here would fail closed on a minor coach/library drift rather than
+ * just falling back to the movement's default at the UI layer.
+ */
+const implementId = z.enum(IMPLEMENT_IDS).optional();
 
 /* ---------------------------------------------------------------- Plan JSON */
 
@@ -20,6 +31,15 @@ export const PlanExerciseSchema = z.object({
   restSeconds: z.number().int().nonnegative(),
   kneeCaution: z.boolean().optional().default(false),
   notes: z.string().optional().default(''),
+  implement: implementId,
+  /**
+   * Which range-of-motion variant this exercise means, for movements with more
+   * than one (currently only calf_raise: platform vs flat-footed). Optional —
+   * absent for movements without variants, or for plans predating this field.
+   * Kept as a loose string rather than an enum: unlike implement (a fixed set
+   * of 7 across the whole gym), variant ids are per-movement and open-ended.
+   */
+  romVariant: z.string().optional(),
 });
 
 export const PlanDaySchema = z.object({
@@ -61,6 +81,9 @@ export const LogExerciseSchema = z.object({
   kneePain: z.boolean().optional(),
   difficulty: z.enum(DIFFICULTIES).optional(),
   notes: z.string().optional(),
+  /** The implement actually used — may differ from the plan's if a swap happened at the rack. */
+  implement: implementId,
+  romVariant: z.string().optional(),
 });
 
 export const LogDaySchema = z.object({

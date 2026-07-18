@@ -1,3 +1,4 @@
+import { ImplementId } from '@/data/gym-profile';
 import {
   Difficulty,
   LoggedSet,
@@ -17,6 +18,10 @@ export type ExerciseDraft = {
   kneePain: boolean;
   difficulty?: Difficulty;
   notes: string;
+  /** The implement actually used this session — may differ from the plan's. */
+  implement?: ImplementId;
+  /** Which range-of-motion variant, for movements that have more than one. */
+  romVariant?: string;
 };
 
 export type WeekDraft = {
@@ -175,6 +180,8 @@ export function buildLogJson(
           kneePain: d.kneePain,
           ...(d.difficulty ? { difficulty: d.difficulty } : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
+          ...(d.implement ? { implement: d.implement } : {}),
+          ...(d.romVariant ? { romVariant: d.romVariant } : {}),
         }));
 
       return { dayNumber: day.dayNumber, exercises };

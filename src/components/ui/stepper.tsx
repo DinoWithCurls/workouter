@@ -18,6 +18,7 @@ export function Stepper({
   min = 0,
   label,
   disabled,
+  ladder,
 }: {
   value: number;
   onChange: (next: number) => void;
@@ -26,6 +27,16 @@ export function Stepper({
   /** Accessibility label only — units are shown once as a column header. */
   label?: string;
   disabled?: boolean;
+  /**
+   * When present, +/- and a free-typed value snap to the rungs a real gym
+   * actually has (see `src/data/gym-profile.ts`) instead of a flat `step`.
+   * Omitted for anything not weight — reps has no such ladder.
+   */
+  ladder?: {
+    next: (value: number) => number;
+    prev: (value: number) => number;
+    snap: (value: number) => number;
+  };
 }) {
   const styles = useStyles();
 
@@ -35,9 +46,13 @@ export function Stepper({
   const [text, setText] = useState<string | null>(null);
   const editing = text !== null;
 
-  const bump = (delta: number) => {
+  const bump = (dir: 1 | -1) => {
     if (disabled) return;
-    const next = Math.max(min, Math.round((value + delta) * 100) / 100);
+    const next = ladder
+      ? dir === 1
+        ? ladder.next(value)
+        : ladder.prev(value)
+      : Math.max(min, Math.round((value + dir * step) * 100) / 100);
     if (next === value) return;
     Haptics.selectionAsync();
     onChange(next);
@@ -46,14 +61,15 @@ export function Stepper({
   const commit = () => {
     const parsed = Number((text ?? '').replace(',', '.'));
     setText(null);
-    if (Number.isFinite(parsed) && parsed >= min) onChange(parsed);
+    if (!Number.isFinite(parsed) || parsed < min) return;
+    onChange(ladder ? ladder.snap(parsed) : parsed);
   };
 
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, disabled && styles.disabled]}>
         <Pressable
-          onPress={() => bump(-step)}
+          onPress={() => bump(-1)}
           disabled={disabled}
           hitSlop={6}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
@@ -89,7 +105,7 @@ export function Stepper({
         )}
 
         <Pressable
-          onPress={() => bump(step)}
+          onPress={() => bump(1)}
           disabled={disabled}
           hitSlop={6}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}

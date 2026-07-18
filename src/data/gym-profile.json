@@ -80,7 +80,7 @@
 
     "chest_supported_row": ["plate_loaded"],
     "leg_press": ["plate_loaded"],
-    "calf_raise": ["plate_loaded"],
+    "calf_raise": ["plate_loaded", "bodyweight", "dumbbell"],
 
     "bicep_curl": ["dumbbell", "barbell", "pin_stack"],
     "incline_chest_press": ["dumbbell", "barbell", "pin_stack"],
