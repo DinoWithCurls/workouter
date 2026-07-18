@@ -50,7 +50,7 @@ Expo SDK 57 / React Native 0.86. **Expo Go will not work** — it only supports 
 54, so you need a development build (see below).
 
 ```sh
-npm test          # 53 tests: schema, day mapping, prefill rule, export
+npm test          # 77 tests: schema, day mapping, prefill rule, export
 npx tsc --noEmit  # typecheck
 npm run lint
 ```
@@ -127,10 +127,10 @@ what you *actually* just lifted — your real working weight becomes the baselin
 for the rest of the exercise, while the plan's target stays above as a reference.
 
 Also on each card: a completed toggle, a difficulty picker, a knee-pain toggle,
-and a notes field. Long-press a logged set's check to delete that set.
+and a notes field. A dedicated ✕ button next to a set removes it.
 
 The diagram, the plain-English "how to spot this machine in a gym" description,
-and the YouTube link live behind **+ How to spot it**, collapsed by default —
+and the YouTube link live behind **+ How to do it**, collapsed by default —
 you'll stop needing them after a couple of weeks, and they shouldn't sit between
 you and the set rows.
 

@@ -261,13 +261,23 @@
       "id": "calf_raise",
       "muscle": "legs",
       "name": "Calf Raise",
-      "spotIt": "Standing or seated, balls of feet on a platform, rise up onto your toes.",
+      "spotIt": "Standing or seated, rise up onto your toes.",
       "youtube": "https://www.youtube.com/results?search_query=calf+raise+machine+form",
       "cues": [
-        "Balls of the feet on the platform, heels free to drop below it",
         "Full stretch at the bottom, all the way up onto the toes",
         "Pause at the top — bouncing does nothing"
-      ]
+      ],
+      "romVariants": {
+        "platform": {
+          "label": "Toes on platform",
+          "cues": ["Balls of the feet on the platform, heels free to drop below it"]
+        },
+        "flat": {
+          "label": "Flat-footed",
+          "cues": ["Whole foot on the floor — shorter range, no platform to drop below"]
+        }
+      },
+      "defaultRomVariant": "platform"
     },
     {
       "id": "goblet_squat",

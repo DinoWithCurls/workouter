@@ -27,14 +27,29 @@ describe('movement library', () => {
     }
   });
 
-  it('gives every pattern at least three form cues', () => {
+  it('gives every pattern at least three form cues once its default ROM variant is counted', () => {
     // The YouTube links are search URLs, so they can surface the wrong variant of
-    // a movement. The cues are the only thing that can say "not that one".
+    // a movement. The cues are the only thing that can say "not that one". A
+    // movement with romVariants (currently only calf_raise) splits some cues
+    // into the variant that actually applies, so the default variant's cues
+    // count toward the total shown for the movement as it renders by default.
     for (const p of MOVEMENT_LIBRARY) {
       expect(Array.isArray(p.cues)).toBe(true);
-      expect(p.cues.length).toBeGreaterThanOrEqual(3);
-      for (const cue of p.cues) expect(cue.trim()).toBeTruthy();
+      const defaultVariantCues = p.defaultRomVariant
+        ? p.romVariants?.[p.defaultRomVariant]?.cues ?? []
+        : [];
+      expect(p.cues.length + defaultVariantCues.length).toBeGreaterThanOrEqual(3);
+      for (const cue of [...p.cues, ...defaultVariantCues]) expect(cue.trim()).toBeTruthy();
     }
+  });
+
+  it('models romVariants only for movements that genuinely have more than one', () => {
+    // Not over-generalizing this into every movement — platform-vs-flat-footed
+    // calf raise is a real second axis; nothing else needed one.
+    const withVariants = MOVEMENT_LIBRARY.filter((p) => p.romVariants);
+    expect(withVariants.map((p) => p.id)).toEqual(['calf_raise']);
+    expect(Object.keys(getPattern('calf_raise')!.romVariants!)).toEqual(['platform', 'flat']);
+    expect(getPattern('calf_raise')!.defaultRomVariant).toBe('platform');
   });
 
   it('warns off the dangerous variant where the movement has one', () => {

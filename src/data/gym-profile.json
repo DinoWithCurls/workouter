@@ -1,0 +1,93 @@
+{
+  "id": "default",
+  "name": "Home gym (Bengaluru)",
+  "note": "What THIS gym has. The movement library says what a movement is; this says how it can be loaded here. A different gym swaps this file and keeps the library. Every load must land on a rung — a gym has a ladder of weights that exist, not a step size.",
+
+  "implements": {
+    "dumbbell": {
+      "label": "KG / DUMBBELL",
+      "basis": "The weight of one dumbbell, not the pair.",
+      "rungs": [2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20],
+      "beyondStep": 5
+    },
+
+    "pin_stack": {
+      "label": "KG (PIN)",
+      "basis": "The number the pin is set to. The machine's own base resistance is deliberately not modelled — it is unknowable, and it cancels out when comparing a machine to itself.",
+      "rungs": [5],
+      "beyondStep": 5
+    },
+
+    "plate_loaded": {
+      "label": "KG (TOTAL PLATES)",
+      "basis": "Every plate on the machine, both sides added together, ignoring the carriage. A 20 on each end is 40, not 20.",
+      "rungs": [5],
+      "beyondStep": 5
+    },
+
+    "barbell": {
+      "label": "KG (PLATES)",
+      "basis": "The plates only. The bar is NOT counted — local bars run 5-20kg and are unreliably marked, so counting one means logging a guess. It is a constant that cancels when comparing a lift to itself.",
+      "rungs": [5],
+      "beyondStep": 5
+    },
+
+    "assist_stack": {
+      "label": "KG ASSIST",
+      "basis": "Counterweight that makes the movement EASIER. It goes DOWN as you get stronger. This is not a load: the real load is bodyweight minus this number.",
+      "rungs": [5],
+      "beyondStep": 5,
+      "inverted": true
+    },
+
+    "bodyweight": {
+      "label": "KG ADDED",
+      "basis": "Weight added to bodyweight. 0 means bodyweight alone.",
+      "rungs": [0, 2.5],
+      "beyondStep": 2.5
+    },
+
+    "cardio": {
+      "label": "",
+      "basis": "Not loaded. Measured in time.",
+      "rungs": [0],
+      "beyondStep": 0
+    }
+  },
+
+  "movements": {
+    "lat_pulldown": ["pin_stack"],
+    "seated_cable_row": ["pin_stack"],
+    "straight_arm_pulldown": ["pin_stack"],
+    "triceps_pushdown": ["pin_stack"],
+    "overhead_triceps_extension": ["pin_stack"],
+    "cable_crossover": ["pin_stack"],
+    "cable_crunch": ["pin_stack"],
+    "leg_curl": ["pin_stack"],
+    "leg_extension": ["pin_stack"],
+    "hip_adductor_abductor": ["pin_stack"],
+    "chest_press_machine": ["pin_stack"],
+    "shoulder_press_machine": ["pin_stack"],
+    "pec_deck_fly": ["pin_stack"],
+    "rear_delt_fly": ["pin_stack"],
+
+    "assisted_pullup": ["assist_stack"],
+
+    "lateral_raise": ["dumbbell"],
+    "hammer_curl": ["dumbbell"],
+    "shrug": ["dumbbell"],
+    "goblet_squat": ["dumbbell"],
+
+    "chest_supported_row": ["plate_loaded"],
+    "leg_press": ["plate_loaded"],
+    "calf_raise": ["plate_loaded", "bodyweight", "dumbbell"],
+
+    "bicep_curl": ["dumbbell", "barbell", "pin_stack"],
+    "incline_chest_press": ["dumbbell", "barbell", "pin_stack"],
+
+    "plank": ["bodyweight"],
+    "side_plank": ["bodyweight"],
+
+    "incline_walk_cycle": ["cardio"]
+  }
+}

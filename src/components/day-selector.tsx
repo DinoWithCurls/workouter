@@ -1,11 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Plan } from '@/schema';
-import { WeekDraft, isDayComplete } from '@/store/log';
 import { dayNumberForDate, weekdayLabelForDay } from '@/store/days';
-import { useTheme } from '@/theme/use-theme';
+import { WeekDraft, isDayComplete } from '@/store/log';
+import { makeStyles } from '@/theme/use-theme';
 
 export function DaySelector({
   plan,
@@ -18,13 +18,14 @@ export function DaySelector({
   selected: number;
   onSelect: (dayNumber: number) => void;
 }) {
-  const { colors, shape, type } = useTheme();
+  const styles = useStyles();
   const today = dayNumberForDate();
 
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.scrollView}
       contentContainerStyle={styles.row}>
       {plan.days.map((day) => {
         const isSelected = day.dayNumber === selected;
@@ -38,36 +39,23 @@ export function DaySelector({
               Haptics.selectionAsync();
               onSelect(day.dayNumber);
             }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isSelected }}
             style={[
               styles.pill,
-              {
-                borderRadius: shape.lg,
-                backgroundColor: isSelected ? colors.primaryContainer : colors.surfaceContainer,
-                borderColor: isToday && !isSelected ? colors.primary : 'transparent',
-                borderWidth: isToday && !isSelected ? 1 : 0,
-              },
+              isSelected ? styles.pillSelected : styles.pillIdle,
+              isToday && !isSelected && styles.pillToday,
             ]}>
             <View style={styles.pillTop}>
-              <Text
-                style={[
-                  type.labelSmall,
-                  { color: isSelected ? colors.onPrimaryContainer : colors.onSurfaceVariant },
-                ]}>
+              <Text style={isSelected ? styles.metaOn : styles.metaOff}>
                 {weekdayLabelForDay(day.dayNumber).toUpperCase()} · DAY {day.dayNumber}
               </Text>
               {complete ? (
-                <Text style={[type.labelSmall, { color: isSelected ? colors.onPrimaryContainer : colors.primary }]}>
-                  ✓
-                </Text>
+                <Text style={isSelected ? styles.metaOn : styles.tick}>✓</Text>
               ) : null}
             </View>
 
-            <Text
-              style={[
-                type.titleSmall,
-                { color: isSelected ? colors.onPrimaryContainer : colors.onSurface },
-              ]}
-              numberOfLines={1}>
+            <Text style={isSelected ? styles.labelOn : styles.labelOff} numberOfLines={1}>
               {day.label}
             </Text>
           </Pressable>
@@ -77,8 +65,37 @@ export function DaySelector({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
-  pill: { paddingHorizontal: 14, paddingVertical: 10, minWidth: 132, gap: 2 },
+const useStyles = makeStyles(({ colors, shape, type }) => ({
+  // ScrollView's own default style always includes flexGrow: 1, regardless of
+  // whether a style prop is passed — without this override it competes with
+  // the main content ScrollView below for the remaining vertical space,
+  // roughly splitting the screen between the two.
+  scrollView: { flexGrow: 0 },
+
+  // alignItems must be explicit: the default 'stretch' let each pill grow to
+  // whatever height the ScrollView was given, rather than sizing to its own
+  // padding + text.
+  row: { alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
+
+  pill: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minWidth: 132,
+    gap: 2,
+    borderRadius: shape.lg,
+    // Held constant so that gaining the "today" outline doesn't resize the pill.
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  pillIdle: { backgroundColor: colors.surfaceContainer },
+  pillSelected: { backgroundColor: colors.primaryContainer },
+  pillToday: { borderColor: colors.primary },
+
   pillTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-});
+
+  metaOn: { ...type.labelSmall, color: colors.onPrimaryContainer },
+  metaOff: { ...type.labelSmall, color: colors.onSurfaceVariant },
+  tick: { ...type.labelSmall, color: colors.primary },
+  labelOn: { ...type.titleSmall, color: colors.onPrimaryContainer },
+  labelOff: { ...type.titleSmall, color: colors.onSurface },
+}));

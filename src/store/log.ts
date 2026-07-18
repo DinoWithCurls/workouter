@@ -1,3 +1,4 @@
+import { ImplementId } from '@/data/gym-profile';
 import {
   Difficulty,
   LoggedSet,
@@ -17,6 +18,10 @@ export type ExerciseDraft = {
   kneePain: boolean;
   difficulty?: Difficulty;
   notes: string;
+  /** The implement actually used this session — may differ from the plan's. */
+  implement?: ImplementId;
+  /** Which range-of-motion variant, for movements that have more than one. */
+  romVariant?: string;
 };
 
 export type WeekDraft = {
@@ -32,6 +37,20 @@ export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
 
 export const emptyExerciseDraft = (): ExerciseDraft => ({
   sets: [],
+  completed: false,
+  kneePain: false,
+  notes: '',
+});
+
+/**
+ * The draft to render for an exercise nothing has been logged against yet.
+ *
+ * A shared frozen value rather than a fresh `emptyExerciseDraft()` per render:
+ * a new object each time would change the card's props on every render and
+ * defeat the memo on every exercise you haven't started.
+ */
+export const NO_DRAFT: ExerciseDraft = Object.freeze({
+  sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
   completed: false,
   kneePain: false,
   notes: '',
@@ -161,6 +180,8 @@ export function buildLogJson(
           kneePain: d.kneePain,
           ...(d.difficulty ? { difficulty: d.difficulty } : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
+          ...(d.implement ? { implement: d.implement } : {}),
+          ...(d.romVariant ? { romVariant: d.romVariant } : {}),
         }));
 
       return { dayNumber: day.dayNumber, exercises };

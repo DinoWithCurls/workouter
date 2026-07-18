@@ -1,0 +1,140 @@
+import { PATTERN_IDS } from '../movement-library';
+import {
+  defaultImplementFor,
+  getImplement,
+  implementsFor,
+  nextRung,
+  prevRung,
+  rungAtOrAbove,
+  snapToRung,
+} from '../gym-profile';
+
+describe('gym profile — every movement can be loaded', () => {
+  it('says how each of the 27 movements is loaded', () => {
+    const missing = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
+    expect(missing).toEqual([]);
+  });
+
+  it('knows the movements that can be loaded more than one way', () => {
+    // The whole reason loading lives here and not on the Movement: the same
+    // movement is three different numbers depending on what you pick up.
+    expect(implementsFor('bicep_curl')).toEqual(['dumbbell', 'barbell', 'pin_stack']);
+    expect(implementsFor('incline_chest_press')).toEqual(['dumbbell', 'barbell', 'pin_stack']);
+    expect(defaultImplementFor('bicep_curl')).toBe('dumbbell');
+  });
+
+  it('marks the assist stack as inverted, and nothing else', () => {
+    const inverted = (['dumbbell', 'pin_stack', 'plate_loaded', 'barbell', 'assist_stack'] as const)
+      .filter((id) => getImplement(id).inverted)
+      .map(String);
+
+    expect(inverted).toEqual(['assist_stack']);
+  });
+});
+
+describe('dumbbell ladder — 2.5s to 20kg, then 5s', () => {
+  // The ladder is NOT uniform, which is why a single WEIGHT_STEP was always
+  // going to be wrong somewhere.
+  it('climbs in 2.5 up to 20', () => {
+    expect(nextRung('dumbbell', 2.5)).toBe(5);
+    expect(nextRung('dumbbell', 10)).toBe(12.5);
+    expect(nextRung('dumbbell', 17.5)).toBe(20);
+  });
+
+  it('climbs in 5 above 20', () => {
+    expect(nextRung('dumbbell', 20)).toBe(25);
+    expect(nextRung('dumbbell', 25)).toBe(30);
+    expect(nextRung('dumbbell', 40)).toBe(45);
+  });
+
+  it('comes back down through the same rungs', () => {
+    expect(prevRung('dumbbell', 25)).toBe(20);
+    expect(prevRung('dumbbell', 30)).toBe(25);
+    expect(prevRung('dumbbell', 20)).toBe(17.5);
+    expect(prevRung('dumbbell', 5)).toBe(2.5);
+  });
+
+  it('invents no ceiling — the rack is deeper than anyone has looked', () => {
+    expect(nextRung('dumbbell', 50)).toBe(55);
+    expect(nextRung('dumbbell', 95)).toBe(100);
+  });
+
+  it('never goes below the lightest dumbbell in the gym', () => {
+    expect(prevRung('dumbbell', 2.5)).toBe(2.5);
+    expect(snapToRung('dumbbell', 0)).toBe(2.5);
+  });
+
+  it('rejects the weights that made week 1 a lie', () => {
+    // Logged at 5.5kg — typed past a stepper that could not express it, on a rack
+    // whose lightest pair is 2.5. That weight does not exist here.
+    expect(snapToRung('dumbbell', 5.5)).toBe(5);
+    expect(snapToRung('dumbbell', 16)).toBe(15);
+    expect(snapToRung('dumbbell', 22.5)).toBe(20);
+  });
+});
+
+describe('pin stacks and plates — 5kg rungs everywhere', () => {
+  it('moves the pin in 5s', () => {
+    expect(nextRung('pin_stack', 25)).toBe(30);
+    expect(prevRung('pin_stack', 30)).toBe(25);
+  });
+
+  it('cannot select 27.5 on a stack that only makes 25 or 30', () => {
+    expect(snapToRung('pin_stack', 27.5)).toBe(25); // dead centre — see the tie rule
+    expect(snapToRung('pin_stack', 26)).toBe(25);
+    expect(snapToRung('pin_stack', 29)).toBe(30);
+  });
+
+  it('never selects less than the lightest pin setting', () => {
+    expect(prevRung('pin_stack', 5)).toBe(5);
+    expect(snapToRung('pin_stack', 1)).toBe(5);
+  });
+
+  it('moves plate-loaded totals in 5s, because the smallest plate is 2.5 a side', () => {
+    // Basis is TOTAL plate weight, both sides. The lightest change you can make
+    // to the machine is a 2.5 on each end, which is 5kg of total.
+    expect(nextRung('plate_loaded', 40)).toBe(45);
+    expect(snapToRung('plate_loaded', 44)).toBe(45);
+  });
+
+  it('treats a barbell the same — plates only, bar ignored', () => {
+    expect(nextRung('barbell', 20)).toBe(25);
+    expect(snapToRung('barbell', 7.5)).toBe(5);
+  });
+});
+
+describe('assist stack — the one ladder that runs backwards', () => {
+  it('is a normal 5kg ladder mechanically', () => {
+    expect(nextRung('assist_stack', 30)).toBe(35);
+    expect(prevRung('assist_stack', 30)).toBe(25);
+  });
+
+  it('is flagged inverted, so progress means going DOWN it', () => {
+    // Getting stronger on an assisted pull-up means needing LESS help. The
+    // progression rule ("easy -> add load") would otherwise ratchet the wrong way
+    // forever. See BUGS.md 0d.
+    expect(getImplement('assist_stack').inverted).toBe(true);
+  });
+});
+
+describe('snapToRung — the guardrail the app never had', () => {
+  it('rounds to the nearer rung, and DOWN when exactly between', () => {
+    // The tie rule is a safety choice, not a rounding convention. This function
+    // decides what goes onto a knee-sensitive leg press. Lighter is never
+    // dangerous; heavier can be.
+    expect(snapToRung('pin_stack', 12.4)).toBe(10);
+    expect(snapToRung('pin_stack', 12.5)).toBe(10);
+    expect(snapToRung('pin_stack', 12.6)).toBe(15);
+  });
+
+  it('leaves a weight that already exists alone', () => {
+    expect(snapToRung('dumbbell', 17.5)).toBe(17.5);
+    expect(snapToRung('plate_loaded', 60)).toBe(60);
+  });
+
+  it('handles the seam where the dumbbell ladder changes gear', () => {
+    expect(snapToRung('dumbbell', 21)).toBe(20);
+    expect(snapToRung('dumbbell', 23)).toBe(25);
+    expect(rungAtOrAbove('dumbbell', 21)).toBe(25);
+  });
+});

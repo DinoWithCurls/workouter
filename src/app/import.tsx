@@ -2,13 +2,12 @@ import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -19,13 +18,16 @@ import { Dialog } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
-import { useStore } from '@/store/store';
-import { useTheme } from '@/theme/use-theme';
+import { useStore, useStoreActions } from '@/store/store';
+import { makeStyles, useTheme } from '@/theme/use-theme';
 
 type Stage =
   | { kind: 'empty' }
   | { kind: 'invalid'; reason: ParseFailure; issues: ValidationIssue[] }
   | { kind: 'valid'; plan: Plan };
+
+/** Long enough that typing doesn't re-parse the whole document per character. */
+const PARSE_DEBOUNCE_MS = 200;
 
 const EXAMPLE = `{
   "week": 1,
@@ -52,41 +54,54 @@ const EXAMPLE = `{
 }`;
 
 export default function ImportScreen() {
-  const { colors, shape, spacing, type } = useTheme();
+  const styles = useStyles();
+  const { colors } = useTheme();
   const router = useRouter();
-  const { importPlan, weeks } = useStore();
+  const { weeks } = useStore();
+  const { importPlan } = useStoreActions();
 
   const [text, setText] = useState('');
-  const [stage, setStage] = useState<Stage>({ kind: 'empty' });
+  const [parsed, setParsed] = useState<Stage>({ kind: 'empty' });
   const [busy, setBusy] = useState(false);
   const [showFormat, setShowFormat] = useState(false);
 
+  // An empty box is empty — that's derived from the text, not a third thing to
+  // keep in sync with it.
+  const stage: Stage = text.trim() ? parsed : { kind: 'empty' };
+
   /**
    * Parsing is separate from importing. A plan is checked and shown back to you
-   * first — week, phase, days, exercise count — so you can see what you're about
-   * to overwrite instead of finding out afterwards.
+   * first — week, phase, days, exercise count — so you can see what you're about to
+   * overwrite instead of finding out afterwards.
+   *
+   * Debounced: a plan is a few thousand characters, and validating the whole
+   * document on every keystroke is work you can feel.
    */
-  const check = (raw: string) => {
-    setText(raw);
+  useEffect(() => {
+    if (!text.trim()) return;
 
-    if (!raw.trim()) {
-      setStage({ kind: 'empty' });
-      return;
-    }
+    const timer = setTimeout(() => {
+      const result = parsePlan(text);
+      if (result.ok) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setParsed({ kind: 'valid', plan: result.value });
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        setParsed({ kind: 'invalid', reason: result.reason, issues: result.issues });
+      }
+    }, PARSE_DEBOUNCE_MS);
 
-    const result = parsePlan(raw);
-    if (result.ok) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setStage({ kind: 'valid', plan: result.value });
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setStage({ kind: 'invalid', reason: result.reason, issues: result.issues });
-    }
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const clear = () => {
+    setText('');
+    setParsed({ kind: 'empty' });
   };
 
   const onPasteFromClipboard = async () => {
     const clip = await Clipboard.getStringAsync();
-    if (clip) check(clip);
+    if (clip) setText(clip);
   };
 
   const onPickFile = async () => {
@@ -98,9 +113,9 @@ export default function ImportScreen() {
         multiple: false,
       });
       if (result.canceled) return;
-      check(await readTextFile(result.assets[0].uri));
+      setText(await readTextFile(result.assets[0].uri));
     } catch (e) {
-      setStage({
+      setParsed({
         kind: 'invalid',
         reason: 'malformed',
         issues: [{ path: '(file)', message: `couldn't read that file — ${(e as Error).message}` }],
@@ -114,41 +129,31 @@ export default function ImportScreen() {
     if (stage.kind !== 'valid') return;
     await importPlan(stage.plan);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setText('');
-    setStage({ kind: 'empty' });
+    clear();
     router.push('/');
   };
 
-  const reset = () => {
-    setText('');
-    setStage({ kind: 'empty' });
-  };
+  const valid = stage.kind === 'valid';
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
       <KeyboardAvoidingView
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { gap: spacing.lg }]}
-          keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[type.headlineSmall, { color: colors.onSurface }]}>Import a plan</Text>
-              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
-                Paste the JSON Claude gave you, or open the file.
-              </Text>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>Import a plan</Text>
+              <Text style={styles.subtitle}>Paste the JSON Claude gave you, or open the file.</Text>
             </View>
 
             <Pressable
               onPress={() => setShowFormat(true)}
               hitSlop={8}
+              accessibilityRole="button"
               accessibilityLabel="What format does a plan need to be in?"
-              style={[
-                styles.info,
-                { borderColor: colors.outline, borderRadius: shape.full },
-              ]}>
-              <Text style={[type.titleMedium, { color: colors.primary }]}>i</Text>
+              style={styles.info}>
+              <Text style={styles.infoGlyph}>i</Text>
             </Pressable>
           </View>
 
@@ -157,13 +162,11 @@ export default function ImportScreen() {
             <SourceButton label="Open file" hint=".json" onPress={onPickFile} disabled={busy} />
           </View>
 
-          <View style={{ gap: spacing.sm }}>
-            <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>
-              OR PASTE THE JSON HERE
-            </Text>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>OR PASTE THE JSON HERE</Text>
             <TextInput
               value={text}
-              onChangeText={check}
+              onChangeText={setText}
               placeholder={'{\n  "week": 1,\n  "phase": "ease",\n  ...\n}'}
               placeholderTextColor={colors.outline}
               multiline
@@ -172,18 +175,8 @@ export default function ImportScreen() {
               spellCheck={false}
               style={[
                 styles.input,
-                type.bodySmall,
-                {
-                  color: colors.onSurface,
-                  backgroundColor: colors.surfaceContainer,
-                  borderRadius: shape.lg,
-                  borderColor:
-                    stage.kind === 'invalid'
-                      ? colors.error
-                      : stage.kind === 'valid'
-                        ? colors.primary
-                        : 'transparent',
-                },
+                stage.kind === 'invalid' && styles.inputInvalid,
+                valid && styles.inputValid,
               ]}
             />
           </View>
@@ -196,30 +189,20 @@ export default function ImportScreen() {
           <View style={styles.footer}>
             {stage.kind !== 'empty' ? (
               <Pressable
-                onPress={reset}
-                style={[styles.clear, { borderColor: colors.outline, borderRadius: shape.full }]}>
-                <Text style={[type.labelLarge, { color: colors.onSurfaceVariant }]}>Clear</Text>
+                onPress={clear}
+                accessibilityRole="button"
+                style={styles.clear}>
+                <Text style={styles.clearLabel}>Clear</Text>
               </Pressable>
             ) : null}
 
             <Pressable
               onPress={onImport}
-              disabled={stage.kind !== 'valid'}
-              style={[
-                styles.primaryButton,
-                {
-                  backgroundColor:
-                    stage.kind === 'valid' ? colors.primary : colors.surfaceContainerHighest,
-                },
-              ]}>
-              <Text
-                style={[
-                  type.labelLarge,
-                  {
-                    color: stage.kind === 'valid' ? colors.onPrimary : colors.outline,
-                  },
-                ]}>
-                {stage.kind === 'valid' ? `Import week ${stage.plan.week}` : 'Import plan'}
+              disabled={!valid}
+              accessibilityRole="button"
+              style={[styles.primaryButton, valid ? styles.primaryOn : styles.primaryOff]}>
+              <Text style={valid ? styles.primaryLabelOn : styles.primaryLabelOff}>
+                {valid ? `Import week ${stage.plan.week}` : 'Import plan'}
               </Text>
             </Pressable>
           </View>
@@ -233,19 +216,14 @@ export default function ImportScreen() {
         supportingText="A plan is JSON with exactly 5 days, numbered 1 to 5. Each exercise names a patternId from the movement library."
         actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
         <ScrollView
-          style={[
-            styles.exampleBox,
-            { backgroundColor: colors.surfaceContainerLowest, borderRadius: shape.md },
-          ]}
+          style={styles.exampleBox}
           nestedScrollEnabled
           showsVerticalScrollIndicator
-          contentContainerStyle={{ padding: 12 }}>
-          <Text style={[type.bodySmall, styles.path, { color: colors.onSurfaceVariant }]}>
-            {EXAMPLE}
-          </Text>
+          contentContainerStyle={styles.examplePad}>
+          <Text style={styles.example}>{EXAMPLE}</Text>
         </ScrollView>
 
-        <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+        <Text style={styles.formatNote}>
           targetWeightKg may be null for bodyweight and cardio work. targetReps is text, so
           &quot;12-15&quot;, &quot;10&quot; and &quot;45s&quot; are all fine.
         </Text>
@@ -265,30 +243,23 @@ function SourceButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { colors, shape, type } = useTheme();
+  const styles = useStyles();
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.source,
-        {
-          borderRadius: shape.lg,
-          borderColor: colors.outlineVariant,
-          backgroundColor: pressed ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
-          opacity: disabled ? 0.5 : 1,
-        },
-      ]}>
-      <Text style={[type.titleSmall, { color: colors.onSurface }]}>{label}</Text>
-      <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>{hint}</Text>
+      accessibilityRole="button"
+      style={[styles.source, disabled && styles.sourceDisabled]}>
+      <Text style={styles.sourceLabel}>{label}</Text>
+      <Text style={styles.sourceHint}>{hint}</Text>
     </Pressable>
   );
 }
 
 /** What you're about to import, before it overwrites anything. */
 function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
-  const { colors, shape, spacing, type } = useTheme();
+  const styles = useStyles();
 
   const totalExercises = plan.days.reduce((n, d) => n + d.exercises.length, 0);
   const kneeFlagged = plan.days
@@ -298,43 +269,35 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
   const overwrites = known.includes(plan.week);
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.surfaceContainer, borderRadius: shape.xl, gap: spacing.md },
-      ]}>
+    <View style={styles.card}>
       <View style={styles.previewHead}>
-        <Text style={[type.titleMedium, { color: colors.onSurface }]}>
+        <Text style={styles.previewTitle}>
           Week {plan.week} · {plan.phase}
         </Text>
-        <Text style={[type.labelSmall, { color: colors.primary }]}>✓ VALID</Text>
+        <Text style={styles.validBadge}>✓ VALID</Text>
       </View>
 
-      <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+      <Text style={styles.previewMeta}>
         {plan.days.length} days · {totalExercises} exercises · generated {plan.generatedAt}
       </Text>
 
-      <View style={{ gap: 2 }}>
+      <View style={styles.previewDays}>
         {plan.days.map((day) => (
           <View key={day.dayNumber} style={styles.previewRow}>
-            <Text style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]} numberOfLines={1}>
+            <Text style={styles.previewDay} numberOfLines={1}>
               Day {day.dayNumber} · {day.label}
             </Text>
-            <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
-              {day.exercises.length}
-            </Text>
+            <Text style={styles.previewCount}>{day.exercises.length}</Text>
           </View>
         ))}
       </View>
 
       {kneeFlagged.length ? (
-        <Text style={[type.bodySmall, { color: colors.tertiary }]}>
-          ⚠ Knee caution on {kneeFlagged.join(', ')}
-        </Text>
+        <Text style={styles.warning}>⚠ Knee caution on {kneeFlagged.join(', ')}</Text>
       ) : null}
 
       {overwrites ? (
-        <Text style={[type.bodySmall, { color: colors.tertiary }]}>
+        <Text style={styles.warning}>
           ⚠ You already have a week {plan.week}. Importing replaces its plan — anything you logged
           against it is kept.
         </Text>
@@ -344,28 +307,18 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
 }
 
 function IssueList({ reason, issues }: { reason: ParseFailure; issues: ValidationIssue[] }) {
-  const { colors, shape, spacing, type } = useTheme();
+  const styles = useStyles();
 
   // Malformed text isn't worth itemising — a JSON parser's complaint about a
-  // truncated paste ("Unexpected end of input") tells you nothing useful. A
-  // schema mismatch is different: there, naming the field is the whole point.
+  // truncated paste ("Unexpected end of input") tells you nothing useful. A schema
+  // mismatch is different: there, naming the field is the whole point.
   const shown = reason === 'malformed' ? [] : issues.slice(0, 8);
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surfaceContainer,
-          borderRadius: shape.xl,
-          gap: spacing.md,
-          borderLeftWidth: 4,
-          borderLeftColor: colors.error,
-        },
-      ]}>
-      <View style={{ gap: 2 }}>
-        <Text style={[type.titleMedium, { color: colors.onSurface }]}>Incorrect format</Text>
-        <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+    <View style={[styles.card, styles.errorCard]}>
+      <View style={styles.errorHead}>
+        <Text style={styles.previewTitle}>Incorrect format</Text>
+        <Text style={styles.previewMeta}>
           {reason === 'malformed'
             ? "That isn't valid JSON — the paste may have been cut short. Nothing was imported."
             : 'The JSON is valid, but these fields are wrong. Nothing was imported.'}
@@ -373,26 +326,18 @@ function IssueList({ reason, issues }: { reason: ParseFailure; issues: Validatio
       </View>
 
       {shown.length ? (
-        <View style={{ gap: spacing.sm }}>
+        <View style={styles.issues}>
           {shown.map((issue, i) => (
             <View key={i} style={styles.issue}>
-              <View
-                style={[
-                  styles.pathChip,
-                  { backgroundColor: colors.errorContainer, borderRadius: shape.xs },
-                ]}>
-                <Text style={[type.labelSmall, styles.path, { color: colors.onErrorContainer }]}>
-                  {issue.path}
-                </Text>
+              <View style={styles.pathChip}>
+                <Text style={styles.pathText}>{issue.path}</Text>
               </View>
-              <Text style={[type.bodyMedium, { color: colors.onSurface }]}>{issue.message}</Text>
+              <Text style={styles.issueMessage}>{issue.message}</Text>
             </View>
           ))}
 
           {issues.length > shown.length ? (
-            <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
-              …and {issues.length - shown.length} more.
-            </Text>
+            <Text style={styles.previewMeta}>…and {issues.length - shown.length} more.</Text>
           ) : null}
         </View>
       ) : null}
@@ -400,52 +345,114 @@ function IssueList({ reason, issues }: { reason: ParseFailure; issues: Validatio
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: 16, paddingBottom: 64 },
+const mono = Platform.select({ android: 'monospace', default: 'Menlo' });
+
+const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 16, paddingBottom: 64, gap: spacing.lg },
 
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  info: { width: 40, height: 40, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  exampleBox: { maxHeight: 240 },
-
-  sourceRow: { flexDirection: 'row', gap: 8 },
-  source: { flex: 1, padding: 16, gap: 2, borderWidth: 1 },
-
-  input: {
-    minHeight: 160,
-    padding: 16,
-    textAlignVertical: 'top',
-    fontFamily: Platform.select({ android: 'monospace', default: 'Menlo' }),
-    borderWidth: 2,
-  },
-
-  card: { padding: 16 },
-  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-
-  issue: { gap: 4 },
-  pathChip: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2 },
-  path: { fontFamily: Platform.select({ android: 'monospace', default: 'Menlo' }) },
-  copyErrors: {
-    height: 44,
+  headerText: { flex: 1, gap: 4 },
+  title: { ...type.headlineSmall, color: colors.onSurface },
+  subtitle: { ...type.bodyMedium, color: colors.onSurfaceVariant },
+  info: {
+    width: 40,
+    height: 40,
     borderWidth: 1,
+    borderColor: colors.outline,
+    borderRadius: shape.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  infoGlyph: { ...type.titleMedium, color: colors.primary },
+
+  sourceRow: { flexDirection: 'row', gap: 8 },
+  source: {
+    flex: 1,
+    padding: 16,
+    gap: 2,
+    borderWidth: 1,
+    borderRadius: shape.lg,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  sourceDisabled: { opacity: 0.5 },
+  sourceLabel: { ...type.titleSmall, color: colors.onSurface },
+  sourceHint: { ...type.bodySmall, color: colors.onSurfaceVariant },
+
+  inputGroup: { gap: spacing.sm },
+  inputLabel: { ...type.labelSmall, color: colors.onSurfaceVariant },
+  input: {
+    ...type.bodySmall,
+    minHeight: 160,
+    padding: 16,
+    textAlignVertical: 'top',
+    fontFamily: mono,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: shape.lg,
+    color: colors.onSurface,
+    backgroundColor: colors.surfaceContainer,
+  },
+  inputValid: { borderColor: colors.primary },
+  inputInvalid: { borderColor: colors.error },
+
+  card: {
+    padding: 16,
+    gap: spacing.md,
+    borderRadius: shape.xl,
+    backgroundColor: colors.surfaceContainer,
+  },
+  errorCard: { borderLeftWidth: 4, borderLeftColor: colors.error },
+  errorHead: { gap: 2 },
+
+  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  previewTitle: { ...type.titleMedium, color: colors.onSurface },
+  previewMeta: { ...type.bodySmall, color: colors.onSurfaceVariant },
+  validBadge: { ...type.labelSmall, color: colors.primary },
+  previewDays: { gap: 2 },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  previewDay: { ...type.bodyMedium, color: colors.onSurface, flex: 1 },
+  previewCount: { ...type.bodySmall, color: colors.onSurfaceVariant },
+  warning: { ...type.bodySmall, color: colors.tertiary },
+
+  issues: { gap: spacing.sm },
+  issue: { gap: 4 },
+  pathChip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: shape.xs,
+    backgroundColor: colors.errorContainer,
+  },
+  pathText: { ...type.labelSmall, fontFamily: mono, color: colors.onErrorContainer },
+  issueMessage: { ...type.bodyMedium, color: colors.onSurface },
+
+  exampleBox: { maxHeight: 240, borderRadius: shape.md, backgroundColor: colors.surfaceContainerLowest },
+  examplePad: { padding: 12 },
+  example: { ...type.bodySmall, fontFamily: mono, color: colors.onSurfaceVariant },
+  formatNote: { ...type.bodySmall, color: colors.onSurfaceVariant },
 
   footer: { flexDirection: 'row', gap: 8 },
   clear: {
     height: 56,
     paddingHorizontal: 24,
     borderWidth: 1,
+    borderColor: colors.outline,
+    borderRadius: shape.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  clearLabel: { ...type.labelLarge, color: colors.onSurfaceVariant },
   primaryButton: {
     flex: 1,
     height: 56,
-    borderRadius: 28,
+    borderRadius: shape.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+  primaryOn: { backgroundColor: colors.primary },
+  primaryOff: { backgroundColor: colors.surfaceContainerHighest },
+  primaryLabelOn: { ...type.labelLarge, color: colors.onPrimary },
+  primaryLabelOff: { ...type.labelLarge, color: colors.outline },
+}));

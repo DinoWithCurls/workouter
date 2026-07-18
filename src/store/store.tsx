@@ -1,22 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Difficulty, LoggedSet, Plan } from '@/schema';
-import {
-  emptyExerciseDraft,
-  emptyWeekDraft,
-  ExerciseDraft,
-  exerciseKey,
-  WeekDraft,
-} from './log';
+import { emptyExerciseDraft, emptyWeekDraft, ExerciseDraft, exerciseKey, WeekDraft } from './log';
 
 const K = {
   plan: (week: number) => `workouter:plan:${week}`,
@@ -25,23 +11,21 @@ const K = {
   currentWeek: 'workouter:currentWeek',
 };
 
-type StoreValue = {
+export type StoreState = {
   ready: boolean;
   /** null until a plan has been imported. */
   plan: Plan | null;
   draft: WeekDraft | null;
   weeks: number[];
+};
 
+export type StoreActions = {
   importPlan: (plan: Plan) => Promise<void>;
   loadWeek: (week: number) => Promise<{ plan: Plan | null; draft: WeekDraft | null }>;
   switchToWeek: (week: number) => Promise<void>;
   deleteWeek: (week: number) => Promise<void>;
 
-  updateExercise: (
-    dayNumber: number,
-    exerciseIndex: number,
-    patch: Partial<ExerciseDraft>,
-  ) => void;
+  updateExercise: (dayNumber: number, exerciseIndex: number, patch: Partial<ExerciseDraft>) => void;
   logSet: (dayNumber: number, exerciseIndex: number, set: LoggedSet) => void;
   updateSet: (dayNumber: number, exerciseIndex: number, setIndex: number, set: LoggedSet) => void;
   removeSet: (dayNumber: number, exerciseIndex: number, setIndex: number) => void;
@@ -49,7 +33,16 @@ type StoreValue = {
   setWeekMeta: (patch: Partial<Pick<WeekDraft, 'bodyweightKg' | 'generalNotes'>>) => void;
 };
 
-const StoreContext = createContext<StoreValue | null>(null);
+/**
+ * State and actions are separate contexts because they change at completely
+ * different rates. The actions never change; the draft changes on every stepper
+ * tap. Holding both in one value meant logging a single set produced a new context
+ * value and re-rendered every consumer in the app — every other exercise card, the
+ * day selector, the header. Now a component that only calls actions never
+ * re-renders when the draft moves.
+ */
+const StateContext = createContext<StoreState | null>(null);
+const ActionsContext = createContext<StoreActions | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -57,10 +50,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<WeekDraft | null>(null);
   const [weeks, setWeeks] = useState<number[]>([]);
 
-  // Auto-save: every draft edit schedules a write. Debounced so that holding a
-  // stepper doesn't hammer AsyncStorage, but short enough that closing the app
-  // straight after a set can't lose it.
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Actions read the current state through refs rather than closing over it, so
+  // their identity stays stable for the lifetime of the provider. Closing over
+  // `weeks` and `plan` directly would rebuild the actions on every change and
+  // reintroduce exactly the re-render cascade this split exists to prevent.
+  //
+  // Synced in an effect, not during render: a render may be discarded, and writing
+  // to a ref during one is how you end up acting on state that never committed.
+  // Actions only ever run from event handlers, which is strictly after commit.
+  const weeksRef = useRef(weeks);
+  const planRef = useRef(plan);
+
+  useEffect(() => {
+    weeksRef.current = weeks;
+    planRef.current = plan;
+  }, [weeks, plan]);
 
   useEffect(() => {
     (async () => {
@@ -86,110 +90,99 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
+  // short enough that closing the app straight after a set can't lose it.
   useEffect(() => {
     if (!draft) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
+    const timer = setTimeout(() => {
       AsyncStorage.setItem(K.draft(draft.week), JSON.stringify(draft));
     }, 250);
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    };
+    return () => clearTimeout(timer);
   }, [draft]);
 
-  const importPlan = useCallback(async (next: Plan) => {
-    const existingDraftRaw = await AsyncStorage.getItem(K.draft(next.week));
-
-    await AsyncStorage.setItem(K.plan(next.week), JSON.stringify(next));
-    await AsyncStorage.setItem(K.currentWeek, String(next.week));
-
-    setWeeks((prev) => {
-      const merged = Array.from(new Set([...prev, next.week])).sort((a, b) => a - b);
-      AsyncStorage.setItem(K.weeks, JSON.stringify(merged));
-      return merged;
-    });
-
-    setPlan(next);
-    // Re-importing a week you've already logged against keeps the log — losing a
-    // session because the plan was re-pasted would be unforgivable.
-    setDraft(existingDraftRaw ? JSON.parse(existingDraftRaw) : emptyWeekDraft(next.week));
-  }, []);
-
-  const loadWeek = useCallback(async (week: number) => {
-    const [planRaw, draftRaw] = await Promise.all([
-      AsyncStorage.getItem(K.plan(week)),
-      AsyncStorage.getItem(K.draft(week)),
-    ]);
-    return {
-      plan: planRaw ? (JSON.parse(planRaw) as Plan) : null,
-      draft: draftRaw ? (JSON.parse(draftRaw) as WeekDraft) : null,
-    };
-  }, []);
-
-  const switchToWeek = useCallback(
-    async (week: number) => {
-      const loaded = await loadWeek(week);
-      if (!loaded.plan) return;
-      await AsyncStorage.setItem(K.currentWeek, String(week));
-      setPlan(loaded.plan);
-      setDraft(loaded.draft ?? emptyWeekDraft(week));
-    },
-    [loadWeek],
-  );
-
-  /**
-   * Drops a week's plan and everything logged against it. Used to clear out a
-   * test import. If it was the active week, fall back to the newest week left,
-   * or to the empty state when nothing remains.
-   */
-  const deleteWeek = useCallback(
-    async (week: number) => {
-      await AsyncStorage.multiRemove([K.plan(week), K.draft(week)]);
-
-      const remaining = weeks.filter((w) => w !== week);
-      await AsyncStorage.setItem(K.weeks, JSON.stringify(remaining));
-      setWeeks(remaining);
-
-      if (plan?.week !== week) return;
-
-      const fallback = remaining[remaining.length - 1];
-      if (fallback == null) {
-        await AsyncStorage.removeItem(K.currentWeek);
-        setPlan(null);
-        setDraft(null);
-        return;
-      }
-
-      const loaded = await loadWeek(fallback);
-      await AsyncStorage.setItem(K.currentWeek, String(fallback));
-      setPlan(loaded.plan);
-      setDraft(loaded.draft ?? emptyWeekDraft(fallback));
-    },
-    [weeks, plan, loadWeek],
-  );
-
-  const mutateExercise = useCallback(
-    (dayNumber: number, exerciseIndex: number, fn: (d: ExerciseDraft) => ExerciseDraft) => {
+  const actions = useMemo<StoreActions>(() => {
+    const mutateExercise = (
+      dayNumber: number,
+      exerciseIndex: number,
+      fn: (d: ExerciseDraft) => ExerciseDraft,
+    ) => {
       setDraft((prev) => {
         if (!prev) return prev;
         const key = exerciseKey(dayNumber, exerciseIndex);
         const current = prev.exercises[key] ?? emptyExerciseDraft();
         return { ...prev, exercises: { ...prev.exercises, [key]: fn(current) } };
       });
-    },
-    [],
-  );
+    };
 
-  const value = useMemo<StoreValue>(
-    () => ({
-      ready,
-      plan,
-      draft,
-      weeks,
-      importPlan,
+    const loadWeek = async (week: number) => {
+      const [planRaw, draftRaw] = await Promise.all([
+        AsyncStorage.getItem(K.plan(week)),
+        AsyncStorage.getItem(K.draft(week)),
+      ]);
+      return {
+        plan: planRaw ? (JSON.parse(planRaw) as Plan) : null,
+        draft: draftRaw ? (JSON.parse(draftRaw) as WeekDraft) : null,
+      };
+    };
+
+    return {
       loadWeek,
-      switchToWeek,
-      deleteWeek,
+
+      importPlan: async (next: Plan) => {
+        const existingDraftRaw = await AsyncStorage.getItem(K.draft(next.week));
+
+        // Computed and persisted here rather than inside a setWeeks updater.
+        // Updaters must be pure — React is free to invoke them twice, which would
+        // write to storage twice.
+        const merged = Array.from(new Set([...weeksRef.current, next.week])).sort((a, b) => a - b);
+
+        await AsyncStorage.multiSet([
+          [K.plan(next.week), JSON.stringify(next)],
+          [K.currentWeek, String(next.week)],
+          [K.weeks, JSON.stringify(merged)],
+        ]);
+
+        setWeeks(merged);
+        setPlan(next);
+        // Re-importing a week you've already logged against keeps the log — losing
+        // a session because the plan was re-pasted would be unforgivable.
+        setDraft(existingDraftRaw ? JSON.parse(existingDraftRaw) : emptyWeekDraft(next.week));
+      },
+
+      switchToWeek: async (week: number) => {
+        const loaded = await loadWeek(week);
+        if (!loaded.plan) return;
+        await AsyncStorage.setItem(K.currentWeek, String(week));
+        setPlan(loaded.plan);
+        setDraft(loaded.draft ?? emptyWeekDraft(week));
+      },
+
+      /**
+       * Drops a week's plan and everything logged against it. If it was the active
+       * week, fall back to the newest week left, or to the empty state.
+       */
+      deleteWeek: async (week: number) => {
+        await AsyncStorage.multiRemove([K.plan(week), K.draft(week)]);
+
+        const remaining = weeksRef.current.filter((w) => w !== week);
+        await AsyncStorage.setItem(K.weeks, JSON.stringify(remaining));
+        setWeeks(remaining);
+
+        if (planRef.current?.week !== week) return;
+
+        const fallback = remaining[remaining.length - 1];
+        if (fallback == null) {
+          await AsyncStorage.removeItem(K.currentWeek);
+          setPlan(null);
+          setDraft(null);
+          return;
+        }
+
+        const loaded = await loadWeek(fallback);
+        await AsyncStorage.setItem(K.currentWeek, String(fallback));
+        setPlan(loaded.plan);
+        setDraft(loaded.draft ?? emptyWeekDraft(fallback));
+      },
 
       updateExercise: (day, i, patch) => mutateExercise(day, i, (d) => ({ ...d, ...patch })),
 
@@ -210,15 +203,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setDifficulty: (day, i, difficulty) => mutateExercise(day, i, (d) => ({ ...d, difficulty })),
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
-    }),
-    [ready, plan, draft, weeks, importPlan, loadWeek, switchToWeek, deleteWeek, mutateExercise],
+    };
+  }, []);
+
+  const state = useMemo<StoreState>(
+    () => ({ ready, plan, draft, weeks }),
+    [ready, plan, draft, weeks],
   );
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return (
+    <ActionsContext.Provider value={actions}>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
+    </ActionsContext.Provider>
+  );
 }
 
-export function useStore(): StoreValue {
-  const ctx = useContext(StoreContext);
+/** The data. Re-renders when it changes. */
+export function useStore(): StoreState {
+  const ctx = useContext(StateContext);
   if (!ctx) throw new Error('useStore must be used inside <StoreProvider>');
+  return ctx;
+}
+
+/** The verbs. Stable for the life of the provider, so subscribing costs nothing. */
+export function useStoreActions(): StoreActions {
+  const ctx = useContext(ActionsContext);
+  if (!ctx) throw new Error('useStoreActions must be used inside <StoreProvider>');
   return ctx;
 }

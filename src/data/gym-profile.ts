@@ -1,0 +1,127 @@
+import raw from './gym-profile.json';
+
+/**
+ * How a movement can be loaded *in this gym*.
+ *
+ * Deliberately not on the Movement. `bicep_curl` is done here three ways —
+ * dumbbell, barbell, and a pin-stack machine — with three different bases and
+ * three different ladders. So loading cannot be a property of the movement; it is
+ * a property of the movement *as prescribed*. The Plan names the implement, the
+ * Log records the one actually used, and a swap at the rack becomes data instead
+ * of a mysterious change in the numbers.
+ */
+export type ImplementId =
+  | 'dumbbell'
+  | 'pin_stack'
+  | 'plate_loaded'
+  | 'barbell'
+  | 'assist_stack'
+  | 'bodyweight'
+  | 'cardio';
+
+export type Implement = {
+  /** Column header over the weight stepper. Says what the number *means*. */
+  label: string;
+  basis: string;
+  /**
+   * The weights that exist, lowest first.
+   *
+   * A gym has a ladder, not a step size — dumbbells go up in 2.5 to 20kg and in 5s
+   * above that, so any single `WEIGHT_STEP` constant is wrong somewhere. `rungs`
+   * lists the irregular part; above the last one the ladder continues forever by
+   * `beyondStep`. There is deliberately **no ceiling**: nobody has looked at the
+   * top of the rack, and a guessed ceiling would silently cap progression while
+   * looking like a safety rule.
+   */
+  rungs: number[];
+  beyondStep: number;
+  /** True when a bigger number makes the movement *easier* — an assistance stack. */
+  inverted?: boolean;
+};
+
+const IMPLEMENTS = raw.implements as Record<ImplementId, Implement>;
+const MOVEMENTS = raw.movements as Record<string, ImplementId[]>;
+
+/** Every implement this gym has, for schema validation and pickers. */
+export const IMPLEMENT_IDS = Object.keys(IMPLEMENTS) as ImplementId[];
+
+export const getImplement = (id: ImplementId): Implement => IMPLEMENTS[id];
+
+/** Every way this movement can be loaded here. First is the default. */
+export function implementsFor(movementId: string): ImplementId[] {
+  return MOVEMENTS[movementId] ?? [];
+}
+
+export function defaultImplementFor(movementId: string): ImplementId | undefined {
+  return MOVEMENTS[movementId]?.[0];
+}
+
+export const isLoaded = (id: ImplementId) => id !== 'cardio';
+
+/* ------------------------------------------------------------------ ladders */
+
+const lastRung = (i: Implement) => i.rungs[i.rungs.length - 1];
+
+/** The rung at or immediately above `value`. Unbounded above. */
+export function rungAtOrAbove(implement: ImplementId, value: number): number {
+  const i = getImplement(implement);
+  const listed = i.rungs.find((r) => r >= value);
+  if (listed != null) return listed;
+  if (i.beyondStep <= 0) return lastRung(i);
+
+  const top = lastRung(i);
+  const steps = Math.ceil((value - top) / i.beyondStep);
+  return round(top + steps * i.beyondStep);
+}
+
+/** The next rung strictly above `value` — what "+" does. */
+export function nextRung(implement: ImplementId, value: number): number {
+  const i = getImplement(implement);
+  const listed = i.rungs.find((r) => r > value);
+  if (listed != null) return listed;
+  if (i.beyondStep <= 0) return lastRung(i);
+
+  const top = lastRung(i);
+  const steps = Math.floor((value - top) / i.beyondStep) + 1;
+  return round(top + Math.max(1, steps) * i.beyondStep);
+}
+
+/** The next rung strictly below `value` — what "−" does. Never below the rack. */
+export function prevRung(implement: ImplementId, value: number): number {
+  const i = getImplement(implement);
+  const below = [...i.rungs].reverse().find((r) => r < value);
+  const top = lastRung(i);
+
+  if (value > top && i.beyondStep > 0) {
+    const steps = Math.ceil((value - top) / i.beyondStep) - 1;
+    if (steps >= 1) return round(top + steps * i.beyondStep);
+    return top;
+  }
+
+  return below ?? i.rungs[0];
+}
+
+/**
+ * The nearest weight that actually exists.
+ *
+ * This is the guardrail the app never had: the stepper's step was a global 2.5 and
+ * the number was freely typeable, so week 1 recorded a 5.5 kg dumbbell — a weight
+ * this gym does not own. A plan asking for one is the coach guessing; a log
+ * containing one is fiction.
+ *
+ * **Ties round down**, and that is a safety decision rather than a rounding
+ * convention: this function decides what gets loaded onto a knee-sensitive leg
+ * press. Lighter is never dangerous. Heavier can be.
+ */
+export function snapToRung(implement: ImplementId, value: number): number {
+  const i = getImplement(implement);
+  if (value <= i.rungs[0]) return i.rungs[0];
+
+  const above = rungAtOrAbove(implement, value);
+  if (above === value) return value;
+
+  const below = prevRung(implement, above);
+  return value - below <= above - value ? below : above;
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;

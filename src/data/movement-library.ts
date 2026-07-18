@@ -1,5 +1,12 @@
 import raw from './movement-library.json';
 
+export type RomVariant = {
+  /** Chip label — not the plan/log id, which is the map key. */
+  label: string;
+  /** Cues specific to this variant, appended to the movement's shared cues. */
+  cues: string[];
+};
+
 export type MovementPattern = {
   id: string;
   muscle: string;
@@ -14,6 +21,14 @@ export type MovementPattern = {
   cues: string[];
   youtube: string;
   kneeSensitive?: boolean;
+  /**
+   * A genuine second axis, distinct from implement — e.g. calf_raise's
+   * toes-on-a-platform vs flat-footed range of motion. Only present on
+   * movements that actually have more than one variant; folding this into
+   * implement ids would repeat the patternId-conflates-equipment bug.
+   */
+  romVariants?: Record<string, RomVariant>;
+  defaultRomVariant?: string;
 };
 
 export const MOVEMENT_LIBRARY: MovementPattern[] = raw.patterns;
@@ -22,6 +37,14 @@ const byId = new Map(MOVEMENT_LIBRARY.map((p) => [p.id, p]));
 
 export function getPattern(patternId: string): MovementPattern | undefined {
   return byId.get(patternId);
+}
+
+export function romVariantsFor(patternId: string): Record<string, RomVariant> | undefined {
+  return byId.get(patternId)?.romVariants;
+}
+
+export function defaultRomVariantFor(patternId: string): string | undefined {
+  return byId.get(patternId)?.defaultRomVariant;
 }
 
 /**

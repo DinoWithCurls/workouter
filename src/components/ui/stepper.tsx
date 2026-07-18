@@ -1,15 +1,15 @@
 import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { useTheme } from '@/theme/use-theme';
+import { makeStyles } from '@/theme/use-theme';
 
 /**
  * A number field you drive with your thumb.
  *
  * Steppers rather than a keyboard: the soft keyboard covers half the screen and
- * would hide the very rows you're editing. The number itself is still tappable
- * for the odd value a stepper would take too long to reach.
+ * would hide the very rows you're editing. The number itself is still tappable for
+ * the odd value a stepper would take too long to reach.
  */
 export function Stepper({
   value,
@@ -18,6 +18,7 @@ export function Stepper({
   min = 0,
   label,
   disabled,
+  ladder,
 }: {
   value: number;
   onChange: (next: number) => void;
@@ -26,20 +27,32 @@ export function Stepper({
   /** Accessibility label only — units are shown once as a column header. */
   label?: string;
   disabled?: boolean;
+  /**
+   * When present, +/- and a free-typed value snap to the rungs a real gym
+   * actually has (see `src/data/gym-profile.ts`) instead of a flat `step`.
+   * Omitted for anything not weight — reps has no such ladder.
+   */
+  ladder?: {
+    next: (value: number) => number;
+    prev: (value: number) => number;
+    snap: (value: number) => number;
+  };
 }) {
-  const { colors, shape, type } = useTheme();
+  const styles = useStyles();
 
   // `text` only exists while you're typing an odd value by hand. The rest of the
-  // time the displayed number is derived straight from `value`, so there's
-  // nothing to keep in sync.
+  // time the displayed number is derived straight from `value`, so there's nothing
+  // to keep in sync.
   const [text, setText] = useState<string | null>(null);
   const editing = text !== null;
 
-  const beginEditing = () => setText(String(value));
-
-  const bump = (delta: number) => {
+  const bump = (dir: 1 | -1) => {
     if (disabled) return;
-    const next = Math.max(min, Math.round((value + delta) * 100) / 100);
+    const next = ladder
+      ? dir === 1
+        ? ladder.next(value)
+        : ladder.prev(value)
+      : Math.max(min, Math.round((value + dir * step) * 100) / 100);
     if (next === value) return;
     Haptics.selectionAsync();
     onChange(next);
@@ -48,30 +61,21 @@ export function Stepper({
   const commit = () => {
     const parsed = Number((text ?? '').replace(',', '.'));
     setText(null);
-    if (Number.isFinite(parsed) && parsed >= min) onChange(parsed);
+    if (!Number.isFinite(parsed) || parsed < min) return;
+    onChange(ladder ? ladder.snap(parsed) : parsed);
   };
 
   return (
     <View style={styles.wrap}>
-      <View
-        style={[
-          styles.row,
-          {
-            backgroundColor: colors.surfaceContainerHigh,
-            borderRadius: shape.full,
-            opacity: disabled ? 0.4 : 1,
-          },
-        ]}>
+      <View style={[styles.row, disabled && styles.disabled]}>
         <Pressable
-          onPress={() => bump(-step)}
+          onPress={() => bump(-1)}
           disabled={disabled}
           hitSlop={6}
-          style={({ pressed }) => [
-            styles.button,
-            { borderRadius: shape.full, backgroundColor: pressed ? colors.surfaceContainerHighest : 'transparent' },
-          ]}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          accessibilityRole="button"
           accessibilityLabel={`decrease ${label ?? 'value'}`}>
-          <Text style={[styles.buttonGlyph, { color: colors.onSurfaceVariant }]}>−</Text>
+          <Text style={styles.buttonGlyph}>−</Text>
         </Pressable>
 
         {editing ? (
@@ -83,15 +87,15 @@ export function Stepper({
             keyboardType="decimal-pad"
             autoFocus
             selectTextOnFocus
-            style={[type.numeral, styles.value, styles.input, { color: colors.onSurface }]}
+            style={[styles.value, styles.input]}
           />
         ) : (
           <Pressable
-            onPress={() => !disabled && beginEditing()}
+            onPress={() => !disabled && setText(String(value))}
             disabled={disabled}
             style={styles.valueWrap}>
             <Text
-              style={[type.numeral, styles.value, { color: colors.onSurface }]}
+              style={styles.value}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}>
@@ -101,32 +105,35 @@ export function Stepper({
         )}
 
         <Pressable
-          onPress={() => bump(step)}
+          onPress={() => bump(1)}
           disabled={disabled}
           hitSlop={6}
-          style={({ pressed }) => [
-            styles.button,
-            { borderRadius: shape.full, backgroundColor: pressed ? colors.surfaceContainerHighest : 'transparent' },
-          ]}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          accessibilityRole="button"
           accessibilityLabel={`increase ${label ?? 'value'}`}>
-          <Text style={[styles.buttonGlyph, { color: colors.onSurfaceVariant }]}>+</Text>
+          <Text style={styles.buttonGlyph}>+</Text>
         </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  // The stepper flexes to whatever width the row can spare. It used to be a
-  // fixed 178dp, which pushed the check button — the one control that matters —
-  // off the right edge of the screen.
+const useStyles = makeStyles(({ colors, shape, type }) => ({
+  // The stepper flexes to whatever width the row can spare. A fixed width pushed
+  // the check button — the one control that matters — off the right edge.
   wrap: { flex: 1, gap: 4 },
-  label: { marginLeft: 12 },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: shape.full,
+  },
+  disabled: { opacity: 0.4 },
+
   // 48dp is the MD3 minimum touch target, so the −/+ keys hold that height
-  // absolutely. Width is allowed to shrink on a narrow phone (RN defaults
-  // flexShrink to 0, which is what let the row overflow in the first place),
-  // and the numeral scales down rather than pushing anything off screen.
+  // absolutely. Width may shrink on a narrow phone (RN defaults flexShrink to 0,
+  // which is what let the row overflow), and the numeral scales down rather than
+  // pushing anything off screen.
   button: {
     width: 44,
     minWidth: 40,
@@ -134,14 +141,23 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: shape.full,
+    backgroundColor: 'transparent',
   },
-  buttonGlyph: { fontSize: 24, fontWeight: '500' },
+  buttonPressed: { backgroundColor: colors.surfaceContainerHighest },
+  buttonGlyph: { fontSize: 24, fontWeight: '500', color: colors.onSurfaceVariant },
+
   // The value centres inside the pill. It must not take flex:1 — that stretches
-  // the Text to the full 48dp and renders the digits along its top edge, which
-  // is what left the number sitting high above the −/+ keys.
+  // the Text to the full 48dp and renders the digits along its top edge.
   valueWrap: { flex: 1, minWidth: 24, alignItems: 'center', justifyContent: 'center' },
-  value: { width: '100%', textAlign: 'center', includeFontPadding: false },
+  value: {
+    ...type.numeral,
+    width: '100%',
+    textAlign: 'center',
+    includeFontPadding: false,
+    color: colors.onSurface,
+  },
   // TextInput carries its own vertical padding on Android, which would shift the
   // digits the moment you tap to type an odd value.
   input: { paddingVertical: 0, height: 48, textAlignVertical: 'center' },
-});
+}));

@@ -1,23 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { Plan } from '@/schema';
 import { WeekDraft, buildLogJson, exerciseKey } from '@/store/log';
-import { useStore } from '@/store/store';
-import { useTheme } from '@/theme/use-theme';
+import { useStore, useStoreActions } from '@/store/store';
+import { makeStyles } from '@/theme/use-theme';
 
 type LoadedWeek = { week: number; plan: Plan | null; draft: WeekDraft | null };
 
 export default function HistoryScreen() {
-  const { colors, shape, spacing, type } = useTheme();
-  const { weeks, loadWeek, switchToWeek, deleteWeek } = useStore();
+  const styles = useStyles();
+  const { weeks } = useStore();
+  const { loadWeek, switchToWeek, deleteWeek } = useStoreActions();
 
   const [loaded, setLoaded] = useState<LoadedWeek[]>([]);
   const [open, setOpen] = useState<number | null>(null);
-
   const [pendingDelete, setPendingDelete] = useState<{ week: number; sets: number } | null>(null);
 
   useEffect(() => {
@@ -37,9 +37,9 @@ export default function HistoryScreen() {
 
   if (weeks.length === 0) {
     return (
-      <SafeAreaView style={[styles.screen, styles.empty, { backgroundColor: colors.background }]}>
-        <Text style={[type.headlineSmall, { color: colors.onSurface }]}>No history yet</Text>
-        <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+      <SafeAreaView style={[styles.screen, styles.empty]}>
+        <Text style={styles.emptyTitle}>No history yet</Text>
+        <Text style={styles.emptyBody}>
           Weeks you import will show up here once you&apos;ve trained them.
         </Text>
       </SafeAreaView>
@@ -47,10 +47,10 @@ export default function HistoryScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
-      <Text style={[type.headlineSmall, styles.title, { color: colors.onSurface }]}>History</Text>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <Text style={styles.title}>History</Text>
 
-      <ScrollView contentContainerStyle={[styles.list, { gap: spacing.md }]}>
+      <ScrollView contentContainerStyle={styles.list}>
         {loaded.map(({ week, plan, draft }) => {
           const isOpen = open === week;
           const log = plan && draft ? buildLogJson(plan, draft) : null;
@@ -62,41 +62,31 @@ export default function HistoryScreen() {
             ) ?? 0;
 
           return (
-            <View
-              key={week}
-              style={[
-                styles.card,
-                { backgroundColor: colors.surfaceContainer, borderRadius: shape.xl },
-              ]}>
+            <View key={week} style={styles.card}>
               <Pressable
                 onPress={() => {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                   setOpen(isOpen ? null : week);
                 }}
+                accessibilityRole="button"
                 style={styles.cardHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[type.titleMedium, { color: colors.onSurface }]}>Week {week}</Text>
-                  <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+                <View style={styles.cardHeaderText}>
+                  <Text style={styles.weekTitle}>Week {week}</Text>
+                  <Text style={styles.weekMeta}>
                     {plan ? `${plan.phase} · ` : ''}
                     {daysTrained} of 5 days · {setsLogged} set{setsLogged === 1 ? '' : 's'}
                   </Text>
                 </View>
-                <Text style={[type.labelLarge, { color: colors.onSurfaceVariant }]}>
-                  {isOpen ? '−' : '+'}
-                </Text>
+                <Text style={styles.chevron}>{isOpen ? '−' : '+'}</Text>
               </Pressable>
 
               {isOpen && plan ? (
-                <View style={[styles.cardBody, { gap: spacing.md }]}>
-                  {plan.coachNotes ? (
-                    <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
-                      {plan.coachNotes}
-                    </Text>
-                  ) : null}
+                <View style={styles.cardBody}>
+                  {plan.coachNotes ? <Text style={styles.coachNotes}>{plan.coachNotes}</Text> : null}
 
                   {plan.days.map((day) => (
-                    <View key={day.dayNumber} style={{ gap: 4 }}>
-                      <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>
+                    <View key={day.dayNumber} style={styles.day}>
+                      <Text style={styles.dayLabel}>
                         DAY {day.dayNumber} · {day.label.toUpperCase()}
                       </Text>
 
@@ -107,25 +97,15 @@ export default function HistoryScreen() {
 
                         return (
                           <View key={i} style={styles.row}>
-                            <Text
-                              style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}
-                              numberOfLines={1}>
+                            <Text style={styles.movementName} numberOfLines={1}>
                               {name}
                             </Text>
-                            <Text
-                              style={[
-                                type.bodySmall,
-                                {
-                                  color: sets.length ? colors.primary : colors.onSurfaceVariant,
-                                },
-                              ]}>
+                            <Text style={sets.length ? styles.setsLogged : styles.setsMissing}>
                               {sets.length
                                 ? sets.map((s) => `${s.weightKg}×${s.reps}`).join('  ')
                                 : 'not logged'}
                             </Text>
-                            {d?.kneePain ? (
-                              <Text style={[type.labelSmall, { color: colors.tertiary }]}>knee</Text>
-                            ) : null}
+                            {d?.kneePain ? <Text style={styles.kneeFlag}>knee</Text> : null}
                           </View>
                         );
                       })}
@@ -135,22 +115,16 @@ export default function HistoryScreen() {
                   <View style={styles.actions}>
                     <Pressable
                       onPress={() => switchToWeek(week)}
-                      style={[
-                        styles.action,
-                        { borderColor: colors.outline, borderRadius: shape.full },
-                      ]}>
-                      <Text style={[type.labelLarge, { color: colors.primary }]}>
-                        Make active
-                      </Text>
+                      accessibilityRole="button"
+                      style={[styles.action, styles.actionNeutral]}>
+                      <Text style={styles.actionLabel}>Make active</Text>
                     </Pressable>
 
                     <Pressable
                       onPress={() => setPendingDelete({ week, sets: setsLogged })}
-                      style={[
-                        styles.action,
-                        { borderColor: colors.error, borderRadius: shape.full },
-                      ]}>
-                      <Text style={[type.labelLarge, { color: colors.error }]}>Delete</Text>
+                      accessibilityRole="button"
+                      style={[styles.action, styles.actionDanger]}>
+                      <Text style={styles.actionDangerLabel}>Delete</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -188,23 +162,53 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
+const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
+  screen: { flex: 1, backgroundColor: colors.background },
   empty: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 32 },
-  title: { paddingHorizontal: 16, paddingVertical: 8 },
-  list: { padding: 16, paddingBottom: 64 },
+  emptyTitle: { ...type.headlineSmall, color: colors.onSurface },
+  emptyBody: { ...type.bodyMedium, color: colors.onSurfaceVariant, textAlign: 'center' },
 
-  card: { overflow: 'hidden' },
+  title: {
+    ...type.headlineSmall,
+    color: colors.onSurface,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  list: { padding: 16, paddingBottom: 64, gap: spacing.md },
+
+  card: {
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceContainer,
+    borderRadius: shape.xl,
+  },
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
-  cardBody: { paddingHorizontal: 16, paddingBottom: 16 },
+  cardHeaderText: { flex: 1 },
+  cardBody: { paddingHorizontal: 16, paddingBottom: 16, gap: spacing.md },
 
+  weekTitle: { ...type.titleMedium, color: colors.onSurface },
+  weekMeta: { ...type.bodySmall, color: colors.onSurfaceVariant },
+  chevron: { ...type.labelLarge, color: colors.onSurfaceVariant },
+  coachNotes: { ...type.bodySmall, color: colors.onSurfaceVariant },
+
+  day: { gap: 4 },
+  dayLabel: { ...type.labelSmall, color: colors.onSurfaceVariant },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  movementName: { ...type.bodyMedium, color: colors.onSurface, flex: 1 },
+  setsLogged: { ...type.bodySmall, color: colors.primary },
+  setsMissing: { ...type.bodySmall, color: colors.onSurfaceVariant },
+  kneeFlag: { ...type.labelSmall, color: colors.tertiary },
+
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   action: {
     flex: 1,
     height: 44,
     borderWidth: 1,
+    borderRadius: shape.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+  actionNeutral: { borderColor: colors.outline },
+  actionDanger: { borderColor: colors.error },
+  actionLabel: { ...type.labelLarge, color: colors.primary },
+  actionDangerLabel: { ...type.labelLarge, color: colors.error },
+}));

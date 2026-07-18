@@ -22,6 +22,40 @@ describe('parsePlan — accepting a good plan', () => {
       expect(plank.targetWeightKg).toBeNull();
     }
   });
+
+  it('accepts an exercise with no implement or romVariant field at all', () => {
+    // The critical backward-compat case: plans the skill wrote before these
+    // fields existed must keep parsing, with both left undefined.
+    const result = parsePlan(JSON.stringify(validPlanJson));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      const exercise = result.value.days[0].exercises[0];
+      expect(exercise.implement).toBeUndefined();
+      expect(exercise.romVariant).toBeUndefined();
+    }
+  });
+
+  it('accepts an exercise naming an implement and a romVariant', () => {
+    const plan = clone();
+    plan.days[0].exercises[0].implement = 'barbell';
+    plan.days[0].exercises[0].romVariant = 'flat';
+
+    const result = parsePlan(JSON.stringify(plan));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.days[0].exercises[0].implement).toBe('barbell');
+      expect(result.value.days[0].exercises[0].romVariant).toBe('flat');
+    }
+  });
+
+  it('rejects an implement that is not one this gym has', () => {
+    const plan = clone();
+    plan.days[0].exercises[0].implement = 'kettlebell';
+
+    const result = parsePlan(JSON.stringify(plan));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toBe('schema');
+  });
 });
 
 describe('parsePlan — tolerating how the JSON actually arrives', () => {
@@ -137,6 +171,32 @@ describe('LogSchema', () => {
       ],
     });
     expect(result.success).toBe(true);
+  });
+
+  it('accepts a logged exercise naming the implement and romVariant actually used', () => {
+    const result = LogSchema.safeParse({
+      week: 3,
+      loggedAt: '2026-08-02',
+      days: [
+        {
+          dayNumber: 3,
+          exercises: [
+            {
+              patternId: 'calf_raise',
+              setsLogged: [{ weightKg: 20, reps: 15 }],
+              implement: 'dumbbell',
+              romVariant: 'flat',
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      const exercise = result.data.days[0].exercises[0];
+      expect(exercise.implement).toBe('dumbbell');
+      expect(exercise.romVariant).toBe('flat');
+    }
   });
 
   it("accepts the couldn't-complete difficulty exactly as the skill spells it", () => {

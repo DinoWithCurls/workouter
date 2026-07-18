@@ -70,6 +70,10 @@ instruction for one Movement, this week.
 **Rest Day** — a calendar day with no Session. Rest Days are not Sessions, are
 not numbered, and are not skipped Sessions.
 
+**Warmup** — not yet a concept either half of the system has. Raised as an idea
+(suggesting a warmup ahead of a Session) but never built — listed here only so
+future work names it consistently rather than inventing a second word for it.
+
 ---
 
 ## What actually happened
@@ -102,6 +106,37 @@ and did nothing", which is a different and untrue story.
 
 **Load** — how much resistance. Some Movements have none (a plank, a treadmill
 walk); their Load is *absent*, not zero.
+
+**Implement** — how a Movement is loaded *in this gym*: dumbbell, pin-stack
+machine, plate-loaded machine, barbell, or an assist stack. Not a property of
+the Movement — the same Movement can be loaded three different ways here
+(Bicep Curl: dumbbell, barbell, or machine), each with its own Basis and Rung
+ladder. The Plan names the Implement it intends; the Log records the one
+actually used, since a swap at the rack is data, not a mysterious change in the
+numbers.
+
+> **Code says** `ImplementId` / `implement`, in `src/data/gym-profile.ts`.
+
+**Rung** — one of the weights that actually exist for an Implement. A gym has a
+ladder of weights, not a step size: dumbbells here climb in 2.5kg increments up
+to 20kg and in 5kg increments above it. Rungs list the irregular part of the
+ladder; above the top rung it continues forever by a fixed step. No ceiling is
+ever recorded — nobody has looked at the top of the rack, and a guessed
+ceiling would silently cap progression while looking like a safety rule.
+
+> **Code says** `rungs` / `beyondStep`, and `nextRung` / `prevRung` /
+> `snapToRung` in `gym-profile.ts`. `snapToRung` ties round DOWN — a safety
+> decision, since it decides what lands on a knee-sensitive Leg Press.
+
+**Basis** — what an Implement's number actually means. A plate-loaded
+machine's number is every plate on it, both sides, added together; a
+barbell's is the plates only, the bar itself uncounted (bars here run 5–20kg
+and are unreliably marked); a pin stack's is the pin setting. Comparing two
+Sets only makes sense when their Basis is the same.
+
+> **Code says** `basis`, currently a label string only — nothing yet stops two
+> Sets logged on different Implements from being compared as if they shared a
+> Basis. Flagged, not fixed.
 
 **Effort** — how much of the Movement was done in one Set. Its unit depends on
 the Movement, and this is the distinction the current model is missing entirely:
