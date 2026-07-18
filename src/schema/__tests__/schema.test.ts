@@ -103,25 +103,36 @@ describe('parsePlan — rejecting a bad plan without crashing', () => {
     }
   });
 
-  it('rejects a plan that is not five days', () => {
+  it('rejects a plan with no days at all', () => {
     const bad = clone();
-    bad.days.pop();
+    bad.days = [];
 
     const result = parsePlan(JSON.stringify(bad));
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.issues.some((i) => /exactly 5 days/.test(i.message))).toBe(true);
+      expect(result.issues.some((i) => /at least one day/.test(i.message))).toBe(true);
     }
   });
 
-  it('rejects five days that are misnumbered', () => {
+  it('accepts a plan with a different day count, not just five', () => {
+    // Day count is the Coach's call (a 6-day PPL split, say) — the schema
+    // shouldn't special-case exactly five.
+    const sixDays = clone();
+    sixDays.days.push({ ...sixDays.days[4], dayNumber: 6, label: 'Legs' });
+
+    const result = parsePlan(JSON.stringify(sixDays));
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.days).toHaveLength(6);
+  });
+
+  it('rejects days that are misnumbered', () => {
     const bad = clone();
     bad.days[4].dayNumber = 4;
 
     const result = parsePlan(JSON.stringify(bad));
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.issues.some((i) => /numbered 1 through 5/.test(i.message))).toBe(true);
+      expect(result.issues.some((i) => /numbered 1 through N/.test(i.message))).toBe(true);
     }
   });
 

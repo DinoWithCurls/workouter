@@ -104,3 +104,28 @@ export const validPlanJson = {
 };
 
 export const validPlan = validPlanJson as unknown as Plan;
+
+/** A minimal 6-day PPL-shaped plan, to prove day count isn't special-cased at 5. */
+export const sixDayPlanJson = {
+  week: 1,
+  phase: 'build',
+  generatedAt: '2026-07-27',
+  coachNotes: '',
+  days: [1, 2, 3, 4, 5, 6].map((dayNumber) => ({
+    dayNumber,
+    label: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs'][dayNumber - 1],
+    exercises: [
+      {
+        patternId: 'lateral_raise',
+        targetSets: 3,
+        targetReps: '12-15',
+        targetWeightKg: 5,
+        restSeconds: 60,
+        kneeCaution: false,
+        notes: '',
+      },
+    ],
+  })),
+};
+
+export const sixDayPlan = sixDayPlanJson as unknown as Plan;

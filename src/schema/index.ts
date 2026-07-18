@@ -43,7 +43,7 @@ export const PlanExerciseSchema = z.object({
 });
 
 export const PlanDaySchema = z.object({
-  dayNumber: z.number().int().min(1).max(5),
+  dayNumber: z.number().int().positive(),
   label: z.string(),
   exercises: z.array(PlanExerciseSchema).min(1),
 });
@@ -53,12 +53,19 @@ export const PlanSchema = z.object({
   phase: z.string(),
   generatedAt: z.string(),
   coachNotes: z.string().optional().default(''),
+  // Day count is whatever the Coach decides to prescribe — not a fixed
+  // number. The check below is self-referential against the array's own
+  // length rather than any hardcoded count, so a 5-day, 6-day (PPL) or any
+  // other split all validate the same way.
   days: z
     .array(PlanDaySchema)
-    .length(5, 'a plan must contain exactly 5 days')
+    .min(1, 'a plan must contain at least one day')
     .refine(
-      (days) => [1, 2, 3, 4, 5].every((n) => days.some((d) => d.dayNumber === n)),
-      { message: 'days must be numbered 1 through 5, with no duplicates or gaps' },
+      (days) => {
+        const numbers = [...days.map((d) => d.dayNumber)].sort((a, b) => a - b);
+        return numbers.every((n, i) => n === i + 1);
+      },
+      { message: 'days must be numbered 1 through N with no duplicates or gaps' },
     ),
 });
 
@@ -87,7 +94,9 @@ export const LogExerciseSchema = z.object({
 });
 
 export const LogDaySchema = z.object({
-  dayNumber: z.number().int().min(1).max(5),
+  // Not cross-validated against a specific Plan's day count here — a Log is
+  // parsed on its own, so there's no "N" to check against.
+  dayNumber: z.number().int().positive(),
   exercises: z.array(LogExerciseSchema).default([]),
 });
 

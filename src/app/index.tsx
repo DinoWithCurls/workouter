@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import { DaySelector } from '@/components/day-selector';
 import { ExerciseCard } from '@/components/exercise-card';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
-import { initialDayNumber, isRestDay } from '@/store/days';
+import { initialDayNumber } from '@/store/days';
 import { buildLogJson, exerciseKey, isDayComplete, NO_DRAFT } from '@/store/log';
 import { useStore } from '@/store/store';
 import { makeStyles } from '@/theme/use-theme';
@@ -18,7 +18,18 @@ export default function ThisWeekScreen() {
   const router = useRouter();
   const { ready, plan, draft } = useStore();
 
-  const [selectedDay, setSelectedDay] = useState(() => initialDayNumber());
+  // Seeded once, the first time the plan/draft are available, from the first
+  // day not yet complete — not a calendar lookup, since day count and shape
+  // are the Coach's call now. Deliberately does not recompute afterward:
+  // completing the day you're viewing shouldn't yank you to the next one
+  // mid-interaction, same as the old calendar-seeded-once behavior.
+  const [selectedDayOverride, setSelectedDayOverride] = useState<number | null>(null);
+  useEffect(() => {
+    if (selectedDayOverride === null && plan && draft) {
+      setSelectedDayOverride(initialDayNumber(plan, draft));
+    }
+  }, [plan, draft, selectedDayOverride]);
+  const selectedDay = selectedDayOverride ?? 1;
   const [expanded, setExpanded] = useState<number | null>(0);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -75,7 +86,6 @@ export default function ThisWeekScreen() {
         <View style={styles.headerText}>
           <Text style={styles.eyebrow}>
             WEEK {plan.week} · {plan.phase.toUpperCase()}
-            {isRestDay() ? ' · REST DAY' : ''}
           </Text>
           <Text style={styles.title}>{day?.label ?? `Day ${selectedDay}`}</Text>
         </View>
@@ -129,7 +139,12 @@ export default function ThisWeekScreen() {
         actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
       />
 
-      <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
+      <DaySelector
+        plan={plan}
+        draft={draft}
+        selected={selectedDay}
+        onSelect={setSelectedDayOverride}
+      />
 
       <KeyboardAvoidingView
         style={styles.screen}

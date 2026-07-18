@@ -74,7 +74,8 @@ export default function HistoryScreen() {
                   <Text style={styles.weekTitle}>Week {week}</Text>
                   <Text style={styles.weekMeta}>
                     {plan ? `${plan.phase} · ` : ''}
-                    {daysTrained} of 5 days · {setsLogged} set{setsLogged === 1 ? '' : 's'}
+                    {daysTrained} of {plan?.days.length ?? daysTrained} days ·{' '}
+                    {setsLogged} set{setsLogged === 1 ? '' : 's'}
                   </Text>
                 </View>
                 <Text style={styles.chevron}>{isOpen ? '−' : '+'}</Text>
