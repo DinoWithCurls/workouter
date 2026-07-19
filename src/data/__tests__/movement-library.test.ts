@@ -3,7 +3,7 @@ import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern, isKneeSensitive } from '../m
 
 describe('movement library', () => {
   it('bundles every pattern the skill is allowed to reference', () => {
-    expect(MOVEMENT_LIBRARY.length).toBe(27);
+    expect(MOVEMENT_LIBRARY.length).toBe(34);
   });
 
   it('has a diagram for every single pattern', () => {
@@ -44,12 +44,13 @@ describe('movement library', () => {
   });
 
   it('models romVariants only for movements that genuinely have more than one', () => {
-    // Not over-generalizing this into every movement — platform-vs-flat-footed
-    // calf raise is a real second axis; nothing else needed one.
+    // calf_raise used to carry a platform-vs-flat-footed split, but he confirmed
+    // he never actually alternates — it's always platform, so the axis was a
+    // constant that cancels. Modelling it would have been over-building.
+    // The mechanism (romVariants/defaultRomVariant) stays available on the type
+    // for the next movement that has a genuine second axis.
     const withVariants = MOVEMENT_LIBRARY.filter((p) => p.romVariants);
-    expect(withVariants.map((p) => p.id)).toEqual(['calf_raise']);
-    expect(Object.keys(getPattern('calf_raise')!.romVariants!)).toEqual(['platform', 'flat']);
-    expect(getPattern('calf_raise')!.defaultRomVariant).toBe('platform');
+    expect(withVariants.map((p) => p.id)).toEqual([]);
   });
 
   it('warns off the dangerous variant where the movement has one', () => {

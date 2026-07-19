@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "note": "Fixed set of movement patterns. The app bundles one diagram, description and set of form cues per patternId, generated once. The weekly plan JSON only ever references a patternId plus numbers (sets/reps/weight) — never a gym-specific machine name. Do not invent new patternIds unless the app has been updated to support them; stick to this list.",
+  "note": "Fixed set of movement patterns. The app bundles one diagram, description and set of form cues per patternId, generated once. The weekly plan JSON only ever references a patternId plus numbers (sets/reps/weight) — never a gym-specific machine name. Do not invent new patternIds unless the app has been updated to support them; stick to this list. This file is canonical — the Claude skill's copy is a mirror. After editing, run `npm run sync-skill-data`.",
   "patterns": [
     {
       "id": "shoulder_press_machine",
@@ -111,6 +111,18 @@
       ]
     },
     {
+      "id": "single_arm_dumbbell_row",
+      "muscle": "back",
+      "name": "Single-Arm Dumbbell Row",
+      "spotIt": "One knee and hand on a bench for support, other foot on the floor, row a dumbbell up to your hip with the free arm.",
+      "youtube": "https://www.youtube.com/results?search_query=single+arm+dumbbell+row+form",
+      "cues": [
+        "Flat back the whole rep — don't add momentum by rotating the spine",
+        "Pull the elbow up and back past your ribs, not straight up toward the ceiling",
+        "Full stretch at the bottom before the next pull"
+      ]
+    },
+    {
       "id": "bicep_curl",
       "muscle": "arms",
       "name": "Bicep Curl",
@@ -132,6 +144,30 @@
         "Palms face each other the whole rep, like holding a hammer",
         "Elbows stay pinned at your sides",
         "Don't let the wrists roll over at the top"
+      ]
+    },
+    {
+      "id": "incline_dumbbell_curl",
+      "muscle": "arms",
+      "name": "Incline Dumbbell Curl",
+      "spotIt": "Seated back on an incline bench, arms hanging straight down, curl the dumbbells up without swinging.",
+      "youtube": "https://www.youtube.com/results?search_query=incline+dumbbell+curl+form",
+      "cues": [
+        "Let the arms hang straight down from the shoulder the whole set — the incline is what makes this variant work",
+        "No swinging the shoulders forward to help; if you need to swing, the weight is too heavy",
+        "Full stretch at the bottom is the point of this one — don't cut it short"
+      ]
+    },
+    {
+      "id": "lying_triceps_extension",
+      "muscle": "arms",
+      "name": "Lying Triceps Extension",
+      "spotIt": "Lying on a bench, dumbbells or a bar held above your chest, lower toward your forehead by bending only the elbows.",
+      "youtube": "https://www.youtube.com/results?search_query=skull+crusher+lying+triceps+extension+form",
+      "cues": [
+        "Upper arms stay vertical and still — only the forearms move",
+        "Lower under control to just above your forehead, not onto it",
+        "Keep elbows tucked; if they flare out, the load drifts off the triceps"
       ]
     },
     {
@@ -261,23 +297,37 @@
       "id": "calf_raise",
       "muscle": "legs",
       "name": "Calf Raise",
-      "spotIt": "Standing or seated, rise up onto your toes.",
+      "spotIt": "Standing, balls of the feet on a raised platform, rise up onto your toes.",
       "youtube": "https://www.youtube.com/results?search_query=calf+raise+machine+form",
       "cues": [
-        "Full stretch at the bottom, all the way up onto the toes",
-        "Pause at the top — bouncing does nothing"
-      ],
-      "romVariants": {
-        "platform": {
-          "label": "Toes on platform",
-          "cues": ["Balls of the feet on the platform, heels free to drop below it"]
-        },
-        "flat": {
-          "label": "Flat-footed",
-          "cues": ["Whole foot on the floor — shorter range, no platform to drop below"]
-        }
-      },
-      "defaultRomVariant": "platform"
+        "Balls of the feet on a platform, heels free to drop below it for a full stretch",
+        "All the way up onto the toes, pause at the top — bouncing does nothing",
+        "Keep the knees straight — that's what puts the load on the calves, not the knees"
+      ]
+    },
+    {
+      "id": "dumbbell_romanian_deadlift",
+      "muscle": "legs",
+      "name": "Dumbbell Romanian Deadlift",
+      "spotIt": "Two dumbbells held in front of your thighs, hinge at the hips and lower them down your shins, then drive back up.",
+      "youtube": "https://www.youtube.com/results?search_query=dumbbell+romanian+deadlift+form",
+      "cues": [
+        "This is a hip hinge, not a squat — the knees stay soft and barely bend, so it loads the legs without knee flexion",
+        "Push the hips back like closing a car door with them; chest stays up, back stays flat",
+        "Lower only as far as your back stays flat — usually mid-shin, not the floor"
+      ]
+    },
+    {
+      "id": "hip_thrust",
+      "muscle": "legs",
+      "name": "Hip Thrust / Glute Bridge",
+      "spotIt": "Shoulders on a bench, feet flat on the floor, a dumbbell resting on your hips — drive your hips up until your torso is a straight line, then lower.",
+      "youtube": "https://www.youtube.com/results?search_query=dumbbell+hip+thrust+form",
+      "cues": [
+        "Knees stay where they are; this moves at the hip, not the knee",
+        "Drive through the heels, squeeze the glutes hard at the top",
+        "Chin tucked, ribs down — don't hyperextend the lower back at the top"
+      ]
     },
     {
       "id": "goblet_squat",
@@ -290,6 +340,30 @@
         "Dumbbell held vertically against the chest, elbows tucked in",
         "Sit back and down, chest up — knees track over the toes, never inward",
         "Only go as deep as feels good on the knee; depth is not the goal here"
+      ]
+    },
+    {
+      "id": "dead_bug",
+      "muscle": "core",
+      "name": "Dead Bug",
+      "spotIt": "Lying on your back, arms reaching up and knees bent at 90°, slowly extend one arm and the opposite leg out, then return.",
+      "youtube": "https://www.youtube.com/results?search_query=dead+bug+exercise+form",
+      "cues": [
+        "Press your lower back into the floor and keep it pinned there the whole set — that's the actual rep",
+        "Move slow enough that your back never lifts off the floor",
+        "Opposite arm and leg move together, then switch sides"
+      ]
+    },
+    {
+      "id": "pallof_press",
+      "muscle": "core",
+      "name": "Pallof Press",
+      "spotIt": "Stand sideways to a low or chest-height cable, press the handle straight out from your chest and back, resisting the pull to rotate.",
+      "youtube": "https://www.youtube.com/results?search_query=pallof+press+form",
+      "cues": [
+        "The goal is to NOT rotate — brace the core so the cable can't turn your torso",
+        "Press straight out and pull straight back; the hands travel in a level line",
+        "Do both sides — the side facing away from the stack is the harder one"
       ]
     },
     {

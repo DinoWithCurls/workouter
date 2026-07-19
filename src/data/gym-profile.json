@@ -1,7 +1,7 @@
 {
   "id": "default",
   "name": "Home gym (Bengaluru)",
-  "note": "What THIS gym has. The movement library says what a movement is; this says how it can be loaded here. A different gym swaps this file and keeps the library. Every load must land on a rung — a gym has a ladder of weights that exist, not a step size.",
+  "note": "What THIS gym has. The movement library says what a movement is; this says how it can be loaded here. A different gym swaps this file and keeps the library. Every load must land on a rung — a gym has a ladder of weights that exist, not a step size. This file is canonical — the Claude skill's copy is a mirror. After editing, run `npm run sync-skill-data`.",
 
   "implements": {
     "dumbbell": {
@@ -77,6 +77,9 @@
     "hammer_curl": ["dumbbell"],
     "shrug": ["dumbbell"],
     "goblet_squat": ["dumbbell"],
+    "dumbbell_romanian_deadlift": ["dumbbell"],
+    "single_arm_dumbbell_row": ["dumbbell"],
+    "incline_dumbbell_curl": ["dumbbell"],
 
     "chest_supported_row": ["plate_loaded"],
     "leg_press": ["plate_loaded"],
@@ -84,9 +87,14 @@
 
     "bicep_curl": ["dumbbell", "barbell", "pin_stack"],
     "incline_chest_press": ["dumbbell", "barbell", "pin_stack"],
+    "lying_triceps_extension": ["dumbbell", "barbell"],
 
+    "hip_thrust": ["bodyweight", "dumbbell"],
     "plank": ["bodyweight"],
     "side_plank": ["bodyweight"],
+    "dead_bug": ["bodyweight"],
+
+    "pallof_press": ["pin_stack"],
 
     "incline_walk_cycle": ["cardio"]
   }
