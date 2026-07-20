@@ -1,0 +1,215 @@
+# The in-app AI connection — what it could actually buy
+
+**Status: thinking document, 2026-07-20. Nothing here is decided or built.**
+
+The app is currently the dumb logging half; the Claude skill is the brain, and JSON
+is the contract between them, ferried by hand. Connecting a model directly to the
+app changes what is *possible*, not just what is convenient. This is an attempt to
+separate those two things honestly, and to work out what order to build in.
+
+---
+
+## 1. What it replaces (table stakes)
+
+Plan generation in-app; the log read back without an export-paste round trip.
+
+Real quality-of-life gain: it removes a zip upload, a copy, a paste, and an import
+screen. But it is **the same product with less friction**. Worth having, not worth
+architecting around, and easy to overvalue because it is the most *visible* change.
+
+The interesting question is what becomes possible that a static plan cannot do at
+all.
+
+---
+
+## 2. What only works with a live model
+
+### 2.1 Mid-session swap — the highest-value item
+
+The plan is frozen JSON. A machine is taken, and there is no help available: the
+lifter improvises or skips. A live coach can substitute a movement on the spot,
+knowing the gym profile, what has already been trained that day, and what the swap
+does to the session's balance.
+
+**This is the one that compounds**, because a swap is not just a rescue — it is the
+lifter *telling the app what the gym has*. That is precisely the data the movement
+library has never had a reliable source for, and it arrives as a by-product of
+training rather than as an enumeration exercise or a photo expedition. It attacks
+the structural problem behind `library-coverage-gap` rather than a symptom.
+
+### 2.2 The library could grow itself
+
+Extension of the above. When an unfamiliar machine is used, the model can draft the
+pattern entry — name, muscle, cues, plausible implement — instead of it silently
+never existing. Absence stops being the invisible failure mode.
+
+**Caveat that matters:** diagrams are hand-authored SVG components in
+`src/components/diagrams/`. A generated pattern has no diagram, so either the card
+degrades gracefully, or diagrams stop being hand-drawn. This is a real design
+decision, not a detail — the diagrams are one of the better parts of the app.
+
+### 2.3 Load selection at the machine, not a week in advance
+
+`targetWeightKg` is chosen days ahead from data that was already stale when the
+plan was written. A live coach picks the load knowing how the previous set went
+ninety seconds ago.
+
+**But this is dangerous, and it cuts against a rule that was written deliberately.**
+Progression currently damps noise on purpose: one bad session moves nothing, two
+consecutive exposures move a load. That rule exists because acting on a single bad
+session already produced a wrong diagnosis once. A model reacting set-by-set would
+be *more* responsive and *less* correct — it would reintroduce exactly the
+over-reaction the rule was designed to prevent.
+
+If live load selection happens, the damping has to move with it, not be forgotten
+because the model now "knows more".
+
+### 2.4 Real-time order awareness
+
+Week 1's rows looked like a regression; the real cause was curls performed first.
+That was diagnosable only in hindsight and only because it was remembered.
+
+`performedOrder` now records order after the fact. A live coach sees it *as it
+happens* and can say "rows before curls" while the session can still be saved.
+Prevention rather than post-mortem — and order is load-bearing enough to justify it.
+
+### 2.5 Conversational debrief instead of a notes field
+
+The design law is: never add a field, harvest what is already flowing. A notes box
+goes unfilled. Answering "how did the leg press feel?" in one line costs nothing.
+
+Same data, collected the way the person actually behaves rather than the way the
+schema wishes they would.
+
+**Signal-independent** — this happens at home, after training. See §4.
+
+### 2.6 Constraints as conversation instead of schema
+
+`kneeCaution` and `kneePain` were removed because a boolean named for one joint
+cannot express a shoulder, a wrist, or a bad back. The replacement was going to be a
+structured constraint model: a profile of stated problems, referenced per exercise.
+
+**A live model may make that schema unnecessary.** "My shoulder is off today" is
+richer than any enum, needs no UI, and needs no migration when the next body part
+complains. The structured model would be built to serve a coach that cannot read
+prose — and that constraint may be about to disappear.
+
+This is a strong argument for **not** building the constraint schema yet.
+
+### 2.7 Mid-week replanning
+
+Missed Tuesday. Right now the week is a fixed artifact and the remaining days do not
+know. A live coach reshuffles what is left.
+
+### 2.8 Progress narration
+
+The single fuel source is visible progress; when it stops being visible, adherence
+stops. A coach that says "rows are up 15% in three weeks" at the right moment is not
+a chatbot flourish — it is the retention mechanism, delivered at the point of doubt
+rather than buried in a history screen.
+
+### 2.9 The avoidance conversation — highest value, highest risk
+
+Leg press and squats get silently deferred. The KNEE CAUTION chip was meant to help
+and made it worse: it labelled a feared movement as dangerous, which is permission
+to skip.
+
+A live coach could notice three weeks of deferral and *ask*. A question is not a
+warning label, and it might work where the badge actively backfired.
+
+**But it could equally read as nagging**, and nagging an anxious lifter about the
+exact thing they are anxious about is how people quit. This one needs the lifter's
+own judgement before it is built, not a designer's guess. **Do not ship this
+speculatively.**
+
+### 2.10 Explicitly out of scope: camera form checks
+
+Filming in a gym is slow and socially awkward — the same reason photographing
+equipment was rejected. Ruled out, recorded here so it does not get proposed again.
+
+---
+
+## 3. What it does *not* fix
+
+Worth being blunt, because "add AI" tends to absorb unrelated problems:
+
+- **Diagrams** are hand-drawn and stay hand-drawn (§2.2).
+- **Load basis ambiguity** — "20kg" while loading two 20kg plates is a *declaration*
+  problem. A model guesses no better than a schema does.
+- **Adherence.** Nothing here makes anyone train.
+- **The log's structure.** History still needs to be queryable and comparable across
+  months. Conversation is an input surface, not a storage format — the schema stays.
+
+---
+
+## 4. The architectural fork: connectivity
+
+Mobile data at the gym is reported as fine, but untested under load and unverified
+mid-set. Design for graceful degradation regardless: the failure mode of a live-only
+coach is that it dies exactly where it is most valuable, standing at a machine.
+
+Four options, roughly in increasing ambition:
+
+| approach | works offline | gets swap value | cost |
+|---|---|---|---|
+| **(a) Pre-baked alternates in the plan** | ✅ fully | ~80% | none — plan JSON only |
+| (b) Cached plan + live enhancement | ✅ degrades | full | moderate |
+| (c) Live-only | ❌ | full | moderate |
+| (d) On-device model | ✅ | partial | high, quality risk |
+
+**(a) deserves attention because it needs no AI connection at all.** If the plan
+carries two or three ranked alternates per exercise — generated at plan time, when
+there is a model and a keyboard and no time pressure — then "machine is taken"
+resolves offline, instantly, with zero latency and zero cost. It captures most of
+§2.1's *rescue* value.
+
+What it does **not** capture is §2.1's *learning* value: a pre-baked alternate
+cannot discover a machine nobody knew about. That still needs a live model, or at
+minimum an "I used something else" capture.
+
+**This makes (a) the obvious first move** — it is cheap, it is useful immediately,
+and it is not wasted work if the live connection arrives later.
+
+---
+
+## 5. Ordering, by connectivity dependence rather than by value
+
+The instinct is to build the most valuable thing first. Better here to build by how
+much can go wrong on a gym floor.
+
+**Stage 0 — pre-baked alternates.** No AI connection. Pure plan-schema change.
+Solves the most common real problem immediately.
+
+**Stage 1 — post-session conversational debrief.** Happens at home, on wifi, with
+no time pressure and no consequence if it is slow. All of §2.5's value with none of
+the connectivity risk. **This is the right place to learn what a live coach even
+feels like**, at the lowest possible stakes.
+
+**Stage 2 — in-app plan generation.** Replaces the copy-paste loop (§1). Also at
+home; a failed call means retry, not a ruined session.
+
+**Stage 3 — live mid-session swap.** First feature that genuinely needs signal at
+the rack. By now there is real evidence about whether the connection is reliable
+there, instead of "I guess".
+
+**Stage 4 — constraints as conversation** (§2.6), replacing the structured model
+that was deliberately never built.
+
+**Never, unless explicitly asked for — the avoidance conversation** (§2.9).
+
+Note that stages 0–2 need no gym connectivity at all, and stage 3 is the first to
+put weight on the assumption. That is deliberate: the assumption gets tested by
+then, not bet on now.
+
+---
+
+## 6. Open questions
+
+- Does the live coach see the whole history, or a summary? Full history grows
+  without bound; a summary means deciding what matters, which is itself a design.
+- Where does the gym profile live once there is a live model? It is currently
+  bundled config, and it should be runtime user data regardless — that finding
+  stands independent of this document.
+- What is the cost per session, and does that change what is worth asking?
+- Does the model pick loads (§2.3), or does it keep proposing and the damping rules
+  keep deciding? **Current recommendation: the rules keep deciding.**
