@@ -260,14 +260,17 @@ describe('buildLogJson', () => {
     expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
   });
 
-  it('carries the knee-pain flag through, since the skill keys deloads off it', () => {
+  // Pain used to ride out on a dedicated `kneePain` boolean. It now travels as
+  // difficulty + notes, which is what the skill keys deloads off — and unlike a
+  // knee-shaped field, it works for a shoulder or a lower back too.
+  it('carries a bad exposure through as difficulty plus notes', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
       exercises: {
         [exerciseKey(3, 0)]: draftWith({
           sets: [{ weightKg: 60, reps: 8 }],
-          kneePain: true,
           difficulty: "couldn't complete",
+          notes: 'knee hurt on the way down, stopped early',
         }),
       },
     };
@@ -276,8 +279,8 @@ describe('buildLogJson', () => {
     const legPress = log.days[0].exercises[0];
 
     expect(legPress.patternId).toBe('leg_press');
-    expect(legPress.kneePain).toBe(true);
     expect(legPress.difficulty).toBe("couldn't complete");
+    expect(legPress.notes).toBe('knee hurt on the way down, stopped early');
   });
 
   it('includes an exercise you only left a note on, with no sets', () => {

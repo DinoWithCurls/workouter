@@ -130,7 +130,6 @@ export const ExerciseCard = memo(function ExerciseCard({
           <Text style={styles.name}>{pattern?.name ?? exercise.patternId}</Text>
           <View style={styles.headerMeta}>
             <Text style={styles.muscle}>{(pattern?.muscle ?? '').toUpperCase()}</Text>
-            {exercise.kneeCaution ? <Text style={styles.kneeFlag}>· KNEE CAUTION</Text> : null}
           </View>
         </View>
 
@@ -152,7 +151,6 @@ export const ExerciseCard = memo(function ExerciseCard({
         <View style={styles.body}>
           <View style={styles.chipRow}>
             <Chip label={`Rest ${exercise.restSeconds}s`} />
-            {exercise.kneeCaution ? <Chip label="Knee caution" tone="caution" /> : null}
           </View>
 
           {/* Only movements loaded more than one way here get a picker — e.g.
@@ -360,12 +358,6 @@ export const ExerciseCard = memo(function ExerciseCard({
                 patch({ completed });
               }}
             />
-            <Toggle
-              label="Knee pain"
-              tone="caution"
-              value={draft.kneePain}
-              onChange={(kneePain) => patch({ kneePain })}
-            />
           </View>
 
           <TextInput
@@ -443,7 +435,6 @@ const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
 
   name: { ...type.titleMedium, color: colors.onSurface },
   muscle: { ...type.labelSmall, color: colors.onSurfaceVariant },
-  kneeFlag: { ...type.labelSmall, color: colors.tertiary },
   targetSets: { ...type.titleSmall, color: colors.onSurface },
   targetWeight: { ...type.bodySmall, color: colors.onSurfaceVariant },
 

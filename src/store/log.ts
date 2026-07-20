@@ -15,7 +15,6 @@ import {
 export type ExerciseDraft = {
   sets: LoggedSet[];
   completed: boolean;
-  kneePain: boolean;
   difficulty?: Difficulty;
   notes: string;
   /** The implement actually used this session — may differ from the plan's. */
@@ -38,7 +37,6 @@ export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
 export const emptyExerciseDraft = (): ExerciseDraft => ({
   sets: [],
   completed: false,
-  kneePain: false,
   notes: '',
 });
 
@@ -52,7 +50,6 @@ export const emptyExerciseDraft = (): ExerciseDraft => ({
 export const NO_DRAFT: ExerciseDraft = Object.freeze({
   sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
   completed: false,
-  kneePain: false,
   notes: '',
 });
 
@@ -150,7 +147,7 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
 /* -------------------------------------------------------------- log export */
 
 const hasAnyData = (d: ExerciseDraft) =>
-  d.sets.length > 0 || d.completed || d.kneePain || !!d.difficulty || d.notes.trim() !== '';
+  d.sets.length > 0 || d.completed || !!d.difficulty || d.notes.trim() !== '';
 
 export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
 
@@ -199,7 +196,6 @@ export function buildLogJson(
           patternId: exercise.patternId,
           setsLogged: d.sets,
           completed: d.completed,
-          kneePain: d.kneePain,
           ...(d.difficulty ? { difficulty: d.difficulty } : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
           ...(d.implement ? { implement: d.implement } : {}),

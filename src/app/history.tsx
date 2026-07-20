@@ -106,7 +106,6 @@ export default function HistoryScreen() {
                                 ? sets.map((s) => `${s.weightKg}×${s.reps}`).join('  ')
                                 : 'not logged'}
                             </Text>
-                            {d?.kneePain ? <Text style={styles.kneeFlag}>knee</Text> : null}
                           </View>
                         );
                       })}
@@ -197,7 +196,6 @@ const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
   movementName: { ...type.bodyMedium, color: colors.onSurface, flex: 1 },
   setsLogged: { ...type.bodySmall, color: colors.primary },
   setsMissing: { ...type.bodySmall, color: colors.onSurfaceVariant },
-  kneeFlag: { ...type.labelSmall, color: colors.tertiary },
 
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   action: {

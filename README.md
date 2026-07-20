@@ -178,7 +178,6 @@ enforced by zod in `src/schema/index.ts`.
           "targetReps": "12-15",
           "targetWeightKg": 5,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         }
       ]
@@ -206,7 +205,6 @@ bodyweight and cardio work. `targetReps` is a string, so `"12-15"`, `"10"` and
           "patternId": "lateral_raise",
           "setsLogged": [{ "weightKg": 5, "reps": 13 }],
           "completed": true,
-          "kneePain": false,
           "difficulty": "moderate",
           "notes": ""
         }

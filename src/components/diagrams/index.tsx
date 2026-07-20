@@ -443,6 +443,21 @@ const CalfRaise = ({ stroke, accent }: Props) => (
   </>
 );
 
+/** Seated: the giveaway is the bent knee and the pad across the thigh. */
+const SeatedCalfRaise = ({ stroke, accent }: Props) => (
+  <>
+    <Head cx={44} cy={30} stroke={stroke} />
+    <Path d="M44 37 L44 66" stroke={stroke} {...BODY} />
+    <Path d="M44 50 L62 56" stroke={stroke} {...BODY} />
+    <Path d="M44 66 L78 66 L78 88" stroke={stroke} {...BODY} />
+    <Path d="M78 88 L88 92" stroke={stroke} {...BODY} />
+    <Path d="M26 66 L26 96 L44 96" stroke={accent} {...GEAR} />
+    <Path d="M60 56 L84 56 L84 62 L60 62 Z" stroke={accent} {...GEAR} />
+    <Path d="M70 96 L96 96" stroke={accent} {...GEAR} />
+    <Path d="M104 86 L104 62 M98 68 L104 62 L110 68" stroke={accent} {...ARROW} />
+  </>
+);
+
 const GobletSquat = ({ stroke, accent }: Props) => (
   <>
     <Head cx={54} cy={26} stroke={stroke} />
@@ -591,6 +606,7 @@ const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   leg_curl: LegCurl,
   hip_adductor_abductor: HipAdductorAbductor,
   calf_raise: CalfRaise,
+  seated_calf_raise: SeatedCalfRaise,
   goblet_squat: GobletSquat,
   dumbbell_romanian_deadlift: DumbbellRomanianDeadlift,
   hip_thrust: HipThrust,

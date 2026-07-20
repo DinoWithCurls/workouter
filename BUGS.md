@@ -234,7 +234,7 @@ This has not fired yet only because Day 5 has never been trained.
 `targetReps` were hit across all sets."*
 
 `LogExerciseSchema` (`src/schema/index.ts`) contains: `patternId`, `setsLogged`,
-`completed`, `kneePain`, `difficulty`, `notes`.
+`completed`, `difficulty`, `notes`.
 
 **There are no targets in it.** No `targetReps`, no `targetWeightKg`, no reference
 to the plan it came from. The coach's central progression rule depends on data the
@@ -324,9 +324,14 @@ deviation ratchets the plan downward, invisibly, forever.
 
 ## 2. Hardcoded person
 
-- **The knee is in the type system.** `kneePain: z.boolean()`, `kneeCaution:
-  z.boolean()`, `kneeSensitive` in the library. Not "an injury flag" — *the knee*. A
-  user with a bad shoulder, back, or wrist cannot say so.
+- ~~**The knee is in the type system.**~~ *Half fixed, 2026-07-20.* `kneeCaution`
+  is gone from `PlanExercise` and `kneePain` from `LogExercise`, along with the
+  KNEE CAUTION chip — which was doing active harm, making a feared movement
+  easier to skip. Caution now travels as prose in `notes`, and a bad exposure as
+  `difficulty` + `notes`, both of which work for a shoulder or a back too.
+  `kneeSensitive` stays in the *library*, where it is a fact about a movement
+  rather than a fact about one user. **Still open:** there is no way for a user
+  to *state* their own constraint — that model is unbuilt.
 
 - **The profile lives in the skill's prose, not in any data contract.** 91 kg,
   189 cm, the knee, the goal ordering, the 5-day split — all markdown in `SKILL.md`.

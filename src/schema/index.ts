@@ -29,15 +29,22 @@ export const PlanExerciseSchema = z.object({
   /** null for bodyweight and cardio movements. */
   targetWeightKg: z.number().nonnegative().nullable(),
   restSeconds: z.number().int().nonnegative(),
-  kneeCaution: z.boolean().optional().default(false),
+  /**
+   * Anything the lifter needs to know before starting the set — including how
+   * to bail out of a movement that hurts. There is deliberately no structured
+   * caution flag: a `kneeCaution` boolean hardcoded one person's body into the
+   * contract, and rendering it as a warning chip made a feared movement easier
+   * to silently skip. Procedure in prose beats a red badge. A general,
+   * user-stated constraint model is still to be designed.
+   */
   notes: z.string().optional().default(''),
   implement: implementId,
   /**
    * Which range-of-motion variant this exercise means, for movements with more
-   * than one (currently only calf_raise: platform vs flat-footed). Optional —
-   * absent for movements without variants, or for plans predating this field.
-   * Kept as a loose string rather than an enum: unlike implement (a fixed set
-   * of 7 across the whole gym), variant ids are per-movement and open-ended.
+   * than one. Optional — absent for movements without variants, or for plans
+   * predating this field. Kept as a loose string rather than an enum: unlike
+   * implement (a fixed set of 7 across the whole gym), variant ids are
+   * per-movement and open-ended.
    */
   romVariant: z.string().optional(),
 });
@@ -85,7 +92,6 @@ export const LogExerciseSchema = z.object({
   patternId,
   setsLogged: z.array(LoggedSetSchema).default([]),
   completed: z.boolean().optional(),
-  kneePain: z.boolean().optional(),
   difficulty: z.enum(DIFFICULTIES).optional(),
   notes: z.string().optional(),
   /** The implement actually used — may differ from the plan's if a swap happened at the rack. */
