@@ -15,7 +15,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
-import { getPattern } from '@/data/movement-library';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
 import { useStore, useStoreActions } from '@/store/store';
@@ -45,7 +44,6 @@ const EXAMPLE = `{
           "targetReps": "12-15",
           "targetWeightKg": 5,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         }
       ]
@@ -213,7 +211,7 @@ export default function ImportScreen() {
         visible={showFormat}
         onDismiss={() => setShowFormat(false)}
         title="Expected format"
-        supportingText="A plan is JSON with exactly 5 days, numbered 1 to 5. Each exercise names a patternId from the movement library."
+        supportingText="A plan is JSON with one or more days, numbered 1 to N with no gaps. Each exercise names a patternId from the movement library."
         actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
         <ScrollView
           style={styles.exampleBox}
@@ -262,10 +260,6 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
   const styles = useStyles();
 
   const totalExercises = plan.days.reduce((n, d) => n + d.exercises.length, 0);
-  const kneeFlagged = plan.days
-    .flatMap((d) => d.exercises)
-    .filter((e) => e.kneeCaution)
-    .map((e) => getPattern(e.patternId)?.name ?? e.patternId);
   const overwrites = known.includes(plan.week);
 
   return (
@@ -291,10 +285,6 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
           </View>
         ))}
       </View>
-
-      {kneeFlagged.length ? (
-        <Text style={styles.warning}>⚠ Knee caution on {kneeFlagged.join(', ')}</Text>
-      ) : null}
 
       {overwrites ? (
         <Text style={styles.warning}>

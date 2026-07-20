@@ -320,13 +320,26 @@
     {
       "id": "calf_raise",
       "muscle": "legs",
-      "name": "Calf Raise",
-      "spotIt": "Standing, balls of the feet on a raised platform, rise up onto your toes.",
-      "youtube": "https://www.youtube.com/results?search_query=calf+raise+machine+form",
+      "name": "Standing Calf Raise",
+      "spotIt": "Standing, balls of the feet on a raised platform, rise up onto your toes. Bodyweight, or under a Smith machine bar across the shoulders.",
+      "youtube": "https://www.youtube.com/results?search_query=standing+calf+raise+form",
       "cues": [
         "Balls of the feet on a platform, heels free to drop below it for a full stretch",
         "All the way up onto the toes, pause at the top — bouncing does nothing",
         "Keep the knees straight — that's what puts the load on the calves, not the knees"
+      ]
+    },
+    {
+      "id": "seated_calf_raise",
+      "muscle": "legs",
+      "name": "Seated Calf Raise",
+      "spotIt": "Sitting, pads locked across the thighs just above the knees, balls of the feet on the platform.",
+      "youtube": "https://www.youtube.com/results?search_query=seated+calf+raise+machine+form",
+      "cues": [
+        "Pad across the lower thigh, not the knee cap",
+        "Balls of the feet on the platform, heels dropping below for a full stretch",
+        "Knees stay bent the whole time — that bend is the point, it shifts the work off the calf's upper head onto the soleus underneath",
+        "Slower than it feels like it needs to be — pause at the top and the bottom"
       ]
     },
     {

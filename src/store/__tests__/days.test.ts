@@ -6,7 +6,6 @@ import { initialDayNumber } from '../days';
 const draftWith = (patch: Partial<ExerciseDraft>): ExerciseDraft => ({
   sets: [],
   completed: false,
-  kneePain: false,
   notes: '',
   ...patch,
 });

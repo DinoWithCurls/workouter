@@ -186,7 +186,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       updateExercise: (day, i, patch) => mutateExercise(day, i, (d) => ({ ...d, ...patch })),
 
-      logSet: (day, i, set) => mutateExercise(day, i, (d) => ({ ...d, sets: [...d.sets, set] })),
+      // The first set stamps the clock — that's what recovers the order the day
+      // was actually trained in. Later sets must not re-stamp it.
+      logSet: (day, i, set) =>
+        mutateExercise(day, i, (d) => ({
+          ...d,
+          sets: [...d.sets, set],
+          firstLoggedAt: d.firstLoggedAt ?? Date.now(),
+        })),
 
       updateSet: (day, i, setIndex, set) =>
         mutateExercise(day, i, (d) => ({

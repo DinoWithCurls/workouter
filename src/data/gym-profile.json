@@ -90,7 +90,8 @@
     "barbell_back_squat": ["barbell"],
     "machine_crunch": ["pin_stack"],
     "stability_ball_crunch": ["bodyweight"],
-    "calf_raise": ["plate_loaded", "bodyweight", "dumbbell"],
+    "calf_raise": ["bodyweight", "barbell"],
+    "seated_calf_raise": ["pin_stack", "plate_loaded"],
 
     "bicep_curl": ["dumbbell", "barbell", "pin_stack"],
     "incline_chest_press": ["dumbbell", "barbell", "pin_stack"],

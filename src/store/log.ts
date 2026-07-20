@@ -15,7 +15,16 @@ import {
 export type ExerciseDraft = {
   sets: LoggedSet[];
   completed: boolean;
-  kneePain: boolean;
+  /**
+   * When the first set landed, epoch ms. Stamped by `logSet`, never entered.
+   *
+   * This exists to recover the order a day was actually *trained* in, which the
+   * plan's array order does not tell you — he once did curls before rows and the
+   * rows collapsed, and nothing in the log could explain why. Order is
+   * load-bearing for diagnosing a regression, so it has to be recoverable, but
+   * asking him to record it would never survive contact with a real session.
+   */
+  firstLoggedAt?: number;
   difficulty?: Difficulty;
   notes: string;
   /** The implement actually used this session — may differ from the plan's. */
@@ -38,7 +47,6 @@ export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
 export const emptyExerciseDraft = (): ExerciseDraft => ({
   sets: [],
   completed: false,
-  kneePain: false,
   notes: '',
 });
 
@@ -52,7 +60,6 @@ export const emptyExerciseDraft = (): ExerciseDraft => ({
 export const NO_DRAFT: ExerciseDraft = Object.freeze({
   sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
   completed: false,
-  kneePain: false,
   notes: '',
 });
 
@@ -150,7 +157,7 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
 /* -------------------------------------------------------------- log export */
 
 const hasAnyData = (d: ExerciseDraft) =>
-  d.sets.length > 0 || d.completed || d.kneePain || !!d.difficulty || d.notes.trim() !== '';
+  d.sets.length > 0 || d.completed || !!d.difficulty || d.notes.trim() !== '';
 
 export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
 
@@ -190,16 +197,39 @@ export function buildLogJson(
 ): WorkoutLog {
   const days = plan.days
     .map((day) => {
-      const exercises = day.exercises
+      const kept = day.exercises
         .map((exercise, i) => ({ exercise, draft: draft.exercises[exerciseKey(day.dayNumber, i)] }))
         .filter((e): e is { exercise: PlanExercise; draft: ExerciseDraft } =>
           e.draft != null && hasAnyData(e.draft),
-        )
-        .map(({ exercise, draft: d }) => ({
+        );
+
+      /**
+       * Rank by when the first set landed. Exercises with no logged set have no
+       * time and so get no rank — they were noted, not performed, and inventing
+       * a position for them would be fabricating the very thing this recovers.
+       * The array itself stays in plan order; the rank is what carries "actually
+       * trained third", so a reader isn't forced to infer order from position.
+       */
+      const rank = new Map<number, number>();
+      kept
+        .map((e, index) => ({ index, at: e.draft.firstLoggedAt }))
+        .filter((e): e is { index: number; at: number } => e.at != null)
+        // Keyed by position in `kept`, not by the timestamp: two exercises can
+        // land in the same millisecond, and a timestamp key would silently
+        // collapse them onto one rank.
+        .sort((a, b) => a.at - b.at)
+        .forEach((e, i) => rank.set(e.index, i + 1));
+
+      const exercises = kept.map(({ exercise, draft: d }, index) => ({
           patternId: exercise.patternId,
           setsLogged: d.sets,
+          // What was asked for, alongside what happened — the coach compares the
+          // two, and can't if the Log only carries one of them.
+          targetSets: exercise.targetSets,
+          targetReps: exercise.targetReps,
+          targetWeightKg: exercise.targetWeightKg,
           completed: d.completed,
-          kneePain: d.kneePain,
+          ...(rank.has(index) ? { performedOrder: rank.get(index) } : {}),
           ...(d.difficulty ? { difficulty: d.difficulty } : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
           ...(d.implement ? { implement: d.implement } : {}),

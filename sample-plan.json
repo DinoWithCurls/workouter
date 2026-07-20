@@ -14,7 +14,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 15,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": "Start light. You should finish each set feeling you had 3-4 more in you."
         },
         {
@@ -23,7 +22,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 5,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Lead with the elbows, stop at shoulder height."
         },
         {
@@ -32,7 +30,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 10,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -41,7 +38,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 16,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Straight up toward the ears, no rolling."
         },
         {
@@ -50,7 +46,6 @@
           "targetReps": "15",
           "targetWeightKg": 15,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         }
       ]
@@ -65,7 +60,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 30,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": "Pull to the upper chest, not behind the neck."
         },
         {
@@ -74,7 +68,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 30,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -83,7 +76,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 20,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": "Chest stays on the pad — this one keeps the lower back out of it."
         },
         {
@@ -92,7 +84,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 8,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -101,7 +92,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 8,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Palms facing each other throughout."
         }
       ]
@@ -116,7 +106,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 20,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": "Hamstrings first — they're knee-friendly and usually the weak link."
         },
         {
@@ -125,7 +114,6 @@
           "targetReps": "15",
           "targetWeightKg": 15,
           "restSeconds": 90,
-          "kneeCaution": true,
           "notes": "Deliberately light. Slow, controlled, stop well short of failure. Any knee pain, stop the set and flag it."
         },
         {
@@ -134,7 +122,6 @@
           "targetReps": "15",
           "targetWeightKg": 25,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Both directions if the gym has both machines."
         },
         {
@@ -143,7 +130,6 @@
           "targetReps": "15",
           "targetWeightKg": 30,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -152,7 +138,6 @@
           "targetReps": "30s",
           "targetWeightKg": null,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Log reps as seconds held."
         }
       ]
@@ -167,7 +152,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 25,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -176,7 +160,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 20,
           "restSeconds": 90,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -185,7 +168,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 20,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": "Facing out, forearms on the pads."
         },
         {
@@ -194,7 +176,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 15,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -203,7 +184,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 12,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         }
       ]
@@ -218,7 +198,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 30,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -227,7 +206,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 25,
           "restSeconds": 60,
-          "kneeCaution": false,
           "notes": ""
         },
         {
@@ -236,7 +214,6 @@
           "targetReps": "12-15",
           "targetWeightKg": 50,
           "restSeconds": 90,
-          "kneeCaution": true,
           "notes": "Light. Feet high on the platform, never lock out, never let the knees collapse inward."
         },
         {
@@ -245,7 +222,6 @@
           "targetReps": "20s",
           "targetWeightKg": null,
           "restSeconds": 45,
-          "kneeCaution": false,
           "notes": "Each side. Log reps as seconds held."
         },
         {
@@ -254,7 +230,6 @@
           "targetReps": "20min",
           "targetWeightKg": null,
           "restSeconds": 0,
-          "kneeCaution": false,
           "notes": "Brisk incline walk or steady bike — conversational pace, not a sprint. This is a fat-loss add-on, not a workout in itself."
         }
       ]

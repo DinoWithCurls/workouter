@@ -245,6 +245,95 @@ describe('buildLogJson', () => {
     expect(log.days[0].dayNumber).toBe(3);
   });
 
+  // Without the targets, `[{60,8},{60,7}]` is unreadable: strong against a target
+  // of 6, a miss against 10. The coach's whole progression rule turns on the
+  // comparison, so the Log has to carry both halves of it.
+  it('carries what the plan asked for alongside what was done', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 0)]: draftWith({
+          sets: [
+            { weightKg: 60, reps: 8 },
+            { weightKg: 60, reps: 7 },
+          ],
+          difficulty: 'hard',
+        }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    const legPress = log.days[0].exercises[0];
+
+    expect(LogSchema.safeParse(log).success).toBe(true);
+    expect(legPress.patternId).toBe('leg_press');
+    expect(legPress.targetSets).toBe(3);
+    expect(legPress.targetReps).toBe('10-12');
+    expect(legPress.targetWeightKg).toBe(60);
+    // he did 2 of 3 sets, and missed the bottom of the rep range on both
+    expect(legPress.setsLogged).toHaveLength(2);
+  });
+
+  it('keeps a null target weight null, rather than coercing bodyweight to 0kg', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 1)]: draftWith({ sets: [{ weightKg: 0, reps: 45 }] }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    const plank = log.days[0].exercises[0];
+
+    expect(plank.patternId).toBe('plank');
+    expect(plank.targetWeightKg).toBeNull();
+  });
+
+  // The lesson this encodes: curls done before rows made the rows look weak, and
+  // nothing in the log could say so. Plan order is the suggestion; this is what
+  // happened.
+  it('ranks exercises by when they were actually started, not by plan order', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        // second in the plan, but trained first — the machine was free
+        [exerciseKey(3, 1)]: draftWith({
+          sets: [{ weightKg: 0, reps: 45 }],
+          firstLoggedAt: 1_000,
+        }),
+        [exerciseKey(3, 0)]: draftWith({
+          sets: [{ weightKg: 60, reps: 10 }],
+          firstLoggedAt: 2_000,
+        }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+    const byPattern = Object.fromEntries(
+      log.days[0].exercises.map((e) => [e.patternId, e.performedOrder]),
+    );
+
+    expect(LogSchema.safeParse(log).success).toBe(true);
+    expect(byPattern.plank).toBe(1);
+    expect(byPattern.leg_press).toBe(2);
+    // the array itself stays in plan order, so nothing downstream shifts
+    expect(log.days[0].exercises.map((e) => e.patternId)).toEqual(['leg_press', 'plank']);
+  });
+
+  it('leaves performedOrder off an exercise that was noted but never performed', () => {
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(3),
+      exercises: {
+        [exerciseKey(3, 0)]: draftWith({ sets: [], notes: 'machine was taken all session' }),
+      },
+    };
+
+    const log = buildLogJson(validPlan, draft, '2026-08-02');
+
+    expect(log.days[0].exercises[0].performedOrder).toBeUndefined();
+    expect(log.days[0].exercises[0].notes).toBe('machine was taken all session');
+  });
+
   it('exports a partial week mid-training', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
@@ -260,14 +349,17 @@ describe('buildLogJson', () => {
     expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
   });
 
-  it('carries the knee-pain flag through, since the skill keys deloads off it', () => {
+  // Pain used to ride out on a dedicated `kneePain` boolean. It now travels as
+  // difficulty + notes, which is what the skill keys deloads off — and unlike a
+  // knee-shaped field, it works for a shoulder or a lower back too.
+  it('carries a bad exposure through as difficulty plus notes', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
       exercises: {
         [exerciseKey(3, 0)]: draftWith({
           sets: [{ weightKg: 60, reps: 8 }],
-          kneePain: true,
           difficulty: "couldn't complete",
+          notes: 'knee hurt on the way down, stopped early',
         }),
       },
     };
@@ -276,8 +368,8 @@ describe('buildLogJson', () => {
     const legPress = log.days[0].exercises[0];
 
     expect(legPress.patternId).toBe('leg_press');
-    expect(legPress.kneePain).toBe(true);
     expect(legPress.difficulty).toBe("couldn't complete");
+    expect(legPress.notes).toBe('knee hurt on the way down, stopped early');
   });
 
   it('includes an exercise you only left a note on, with no sets', () => {
