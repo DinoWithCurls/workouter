@@ -542,11 +542,15 @@ and in §0c of this file. Delete on sight.
 
 ---
 
-## 8. The APK is ~100 MB, and the cause is delivery, not code
+## 8. The APK is large, and the cause is delivery, not code
+
+**Down to 44 MB** (confirmed 2026-07-20), from ~100 MB when this was written —
+the architecture split in `expo-build-properties` did most of that. Still larger
+than it should be, but no longer the headline problem it was.
 
 **Measured, not guessed:** `assets/` is **1 MB** — all images, icons and splash
-screens together. The JS bundle is small. So essentially all of the ~100 MB is
-native code and runtime.
+screens together. The JS bundle is small. So essentially all of the remaining
+size is native code and runtime.
 
 **Two dead ends, so nobody walks down them again.**
 
