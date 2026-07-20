@@ -367,6 +367,73 @@
       ]
     },
     {
+      "id": "hack_squat",
+      "muscle": "legs",
+      "name": "Hack Squat",
+      "spotIt": "Angled sled machine, shoulders under the pads, back flat against the sloped backrest, squat down and drive up.",
+      "youtube": "https://www.youtube.com/results?search_query=hack+squat+machine+form",
+      "kneeSensitive": true,
+      "cues": [
+        "Back stays flat against the pad the whole rep — the pad is doing the balancing so you don't have to",
+        "Feet a little higher on the platform takes load off the knee and puts it on the glutes and hamstrings",
+        "Only go as deep as feels good; stop the rep the moment the knee complains, not after",
+        "The escape: the handles release the catches — know where they are before you start, and if it goes wrong you re-rack, you don't fight it"
+      ]
+    },
+    {
+      "id": "smith_machine_squat",
+      "muscle": "legs",
+      "name": "Smith Machine Squat",
+      "spotIt": "Barbell fixed on vertical rails, bar across your upper back, squat down and stand up — the bar can only travel straight.",
+      "youtube": "https://www.youtube.com/results?search_query=smith+machine+squat+form",
+      "kneeSensitive": true,
+      "cues": [
+        "The rails hold the bar's path, so you only manage depth and effort — this is the safest way to learn a squat",
+        "Feet slightly in front of the bar, not underneath it, so your knees aren't forced forward",
+        "The escape: twist the bar to hook it back on the rails — practise that once, unloaded, before your first working set",
+        "Depth is not the goal while you're learning; a clean half rep beats a deep one you can't control"
+      ]
+    },
+    {
+      "id": "barbell_back_squat",
+      "muscle": "legs",
+      "name": "Barbell Back Squat",
+      "spotIt": "Free barbell from a rack, across your upper back, squat down and stand up with nothing guiding the bar.",
+      "youtube": "https://www.youtube.com/results?search_query=barbell+back+squat+form",
+      "kneeSensitive": true,
+      "cues": [
+        "Nothing is guiding the bar here — this is the version to earn after the Smith machine feels boring, not before",
+        "Set the rack's safety pins to just below your bottom position every single time",
+        "The escape: if you can't stand it up, sit back and let the bar land on the pins — that is what they are for",
+        "Start far lighter than your Smith machine numbers; the balancing itself is the new work",
+        "Knees track out over the toes and never cave inward — that inward collapse is the one to bail on immediately"
+      ]
+    },
+    {
+      "id": "machine_crunch",
+      "muscle": "core",
+      "name": "Machine Crunch",
+      "spotIt": "Seated ab machine, chest against the pad or handles held at your shoulders, crunch your torso forward against the stack.",
+      "youtube": "https://www.youtube.com/results?search_query=ab+crunch+machine+form",
+      "cues": [
+        "Curl your ribs toward your hips — it's a short movement, not a big bend at the waist",
+        "Let the weight back slowly; the way down is where most of the work is",
+        "Don't pull with your arms, they're only holding on"
+      ]
+    },
+    {
+      "id": "stability_ball_crunch",
+      "muscle": "core",
+      "name": "Stability Ball Crunch",
+      "spotIt": "Lying back over a large exercise ball, feet planted, curl your torso up off the ball.",
+      "youtube": "https://www.youtube.com/results?search_query=stability+ball+crunch+form",
+      "cues": [
+        "The ball lets you start from a slight backward stretch, which a floor crunch can't do",
+        "Feet wider on the floor makes the ball steadier — go wide while you're learning it",
+        "Move slowly; if the ball is rolling around, you're using momentum instead of your abs"
+      ]
+    },
+    {
       "id": "dead_bug",
       "muscle": "core",
       "name": "Dead Bug",

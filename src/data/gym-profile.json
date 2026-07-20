@@ -85,6 +85,11 @@
 
     "chest_supported_row": ["plate_loaded"],
     "leg_press": ["plate_loaded"],
+    "hack_squat": ["plate_loaded"],
+    "smith_machine_squat": ["barbell"],
+    "barbell_back_squat": ["barbell"],
+    "machine_crunch": ["pin_stack"],
+    "stability_ball_crunch": ["bodyweight"],
     "calf_raise": ["plate_loaded", "bodyweight", "dumbbell"],
 
     "bicep_curl": ["dumbbell", "barbell", "pin_stack"],

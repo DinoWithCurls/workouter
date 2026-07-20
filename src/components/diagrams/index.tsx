@@ -258,6 +258,70 @@ const PreacherCurl = ({ stroke, accent }: Props) => (
   </>
 );
 
+/* ------------------------------------------------------------------ legs */
+
+const HackSquat = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M14 100 L96 100" stroke={accent} {...GEAR} />
+    <Path d="M26 96 L72 34" stroke={accent} {...GEAR} />
+    <Path d="M34 92 L78 40" stroke={accent} {...GEAR} />
+    <Head cx={66} cy={38} stroke={stroke} />
+    <Path d="M62 45 L46 66 L46 84" stroke={stroke} {...BODY} />
+    <Path d="M46 84 L30 90" stroke={stroke} {...BODY} />
+    <Rect x={56} y={28} width={26} height={8} rx={2} stroke={accent} {...GEAR} />
+    <Path d="M92 74 L92 50 M86 56 L92 50 L98 56" stroke={accent} {...ARROW} />
+  </>
+);
+
+const SmithMachineSquat = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M28 14 L28 104 M84 14 L84 104" stroke={accent} {...GEAR} />
+    <Path d="M22 44 L90 44" stroke={accent} {...GEAR} />
+    <Head cx={56} cy={30} stroke={stroke} />
+    <Path d="M56 44 L56 66 L48 84 L48 100" stroke={stroke} {...BODY} />
+    <Path d="M48 84 L66 84 L66 100" stroke={stroke} {...BODY} />
+    <Path d="M100 38 L100 62 M94 56 L100 62 L106 56" stroke={accent} {...ARROW} />
+  </>
+);
+
+const BarbellBackSquat = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M18 40 L94 40" stroke={accent} {...GEAR} />
+    <Path d="M24 32 L24 48 M88 32 L88 48" stroke={accent} {...GEAR} />
+    <Head cx={56} cy={26} stroke={stroke} />
+    <Path d="M56 40 L56 64 L48 82 L48 100" stroke={stroke} {...BODY} />
+    <Path d="M48 82 L66 82 L66 100" stroke={stroke} {...BODY} />
+    <Path d="M14 74 L34 74" stroke={accent} {...GEAR} />
+    <Path d="M78 74 L98 74" stroke={accent} {...GEAR} />
+  </>
+);
+
+/* ------------------------------------------------------------------ core */
+
+const MachineCrunch = ({ stroke, accent }: Props) => (
+  <>
+    <Rect x={30} y={78} width={44} height={9} rx={2} stroke={accent} {...GEAR} />
+    <Path d="M78 86 L78 40" stroke={accent} {...GEAR} />
+    <Head cx={48} cy={40} stroke={stroke} />
+    <Path d="M48 47 L56 66 L52 78" stroke={stroke} {...BODY} />
+    <Path d="M52 50 L70 44" stroke={stroke} {...BODY} />
+    <Path d="M56 66 L34 74" stroke={stroke} {...BODY} />
+    <Path d="M88 44 A 22 22 0 0 1 82 66" stroke={accent} {...ARROW} />
+    <Path d="M76 62 L82 66 L80 72" stroke={accent} {...ARROW} />
+  </>
+);
+
+const StabilityBallCrunch = ({ stroke, accent }: Props) => (
+  <>
+    <Circle cx={54} cy={70} r={24} stroke={accent} {...GEAR} />
+    <Head cx={40} cy={38} stroke={stroke} />
+    <Path d="M46 42 L64 52 L74 72 L74 96" stroke={stroke} {...BODY} />
+    <Path d="M74 96 L92 96" stroke={stroke} {...BODY} />
+    <Path d="M26 52 A 20 20 0 0 1 44 34" stroke={accent} {...ARROW} />
+    <Path d="M38 30 L44 34 L42 40" stroke={accent} {...ARROW} />
+  </>
+);
+
 /* ----------------------------------------------------------------- chest */
 
 const ChestPressMachine = ({ stroke, accent }: Props) => (
@@ -511,6 +575,11 @@ const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   concentration_curl: ConcentrationCurl,
   preacher_curl: PreacherCurl,
   lying_triceps_extension: LyingTricepsExtension,
+  hack_squat: HackSquat,
+  smith_machine_squat: SmithMachineSquat,
+  barbell_back_squat: BarbellBackSquat,
+  machine_crunch: MachineCrunch,
+  stability_ball_crunch: StabilityBallCrunch,
   chest_press_machine: ChestPressMachine,
   incline_chest_press: InclineChestPress,
   pec_deck_fly: PecDeckFly,

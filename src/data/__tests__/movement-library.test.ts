@@ -1,9 +1,38 @@
 import { DIAGRAM_PATTERN_IDS, hasDiagram } from '@/components/diagrams';
+import { implementsFor } from '../gym-profile';
 import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern, isKneeSensitive } from '../movement-library';
 
 describe('movement library', () => {
-  it('bundles every pattern the skill is allowed to reference', () => {
-    expect(MOVEMENT_LIBRARY.length).toBe(36);
+  // A bare `length === N` assertion is a change-detector, not a coverage check:
+  // it passes just as happily for a library that is missing an entire muscle
+  // group as for a complete one, and the only thing it ever prompts is bumping
+  // the number. The library grew reactively for months — eight ways to curl a
+  // bicep, one cardio entry, no forearm movement at all — and that assertion
+  // never once objected. These floors encode what a plan actually needs to be
+  // able to build, so a gap fails here instead of quietly never being prescribed.
+  const MIN_PER_MUSCLE: Record<string, number> = {
+    arms: 4,
+    back: 4,
+    chest: 4,
+    core: 4,
+    legs: 6,
+    shoulders: 3,
+    cardio: 1,
+  };
+
+  it.each(Object.entries(MIN_PER_MUSCLE))(
+    'has enough %s movements to draw a varied week from (at least %i)',
+    (muscle, min) => {
+      const found = MOVEMENT_LIBRARY.filter((m) => m.muscle === muscle);
+      expect(found.length).toBeGreaterThanOrEqual(min as number);
+    },
+  );
+
+  it('can load every movement with an implement the gym actually has', () => {
+    // A movement the gym profile can't load is one the coach can't put a real
+    // weight on, so it may as well not be in the library.
+    const unloadable = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
+    expect(unloadable).toEqual([]);
   });
 
   it('has a diagram for every single pattern', () => {
