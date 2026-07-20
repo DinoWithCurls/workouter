@@ -3,7 +3,7 @@ import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern, isKneeSensitive } from '../m
 
 describe('movement library', () => {
   it('bundles every pattern the skill is allowed to reference', () => {
-    expect(MOVEMENT_LIBRARY.length).toBe(34);
+    expect(MOVEMENT_LIBRARY.length).toBe(36);
   });
 
   it('has a diagram for every single pattern', () => {

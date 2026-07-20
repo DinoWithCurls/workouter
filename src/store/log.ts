@@ -152,6 +152,28 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
 const hasAnyData = (d: ExerciseDraft) =>
   d.sets.length > 0 || d.completed || d.kneePain || !!d.difficulty || d.notes.trim() !== '';
 
+export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
+
+/**
+ * Any exercise with at least one logged set but no "how did it feel" rating.
+ * `difficulty` drives next week's progression more than the raw numbers do
+ * (see the skill's progression rule), so a set logged without it is a set the
+ * coach can't act on — this is what the export gate checks before letting the
+ * week out the door.
+ */
+export function findMissingDifficulty(plan: Plan, draft: WeekDraft): MissingDifficulty[] {
+  const missing: MissingDifficulty[] = [];
+  for (const day of plan.days) {
+    day.exercises.forEach((exercise, i) => {
+      const d = draft.exercises[exerciseKey(day.dayNumber, i)];
+      if (d && d.sets.length > 0 && !d.difficulty) {
+        missing.push({ dayNumber: day.dayNumber, exerciseIndex: i, patternId: exercise.patternId });
+      }
+    });
+  }
+  return missing;
+}
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 /**

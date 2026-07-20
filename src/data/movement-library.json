@@ -171,6 +171,30 @@
       ]
     },
     {
+      "id": "concentration_curl",
+      "muscle": "arms",
+      "name": "Concentration Curl",
+      "spotIt": "Seated, elbow braced against the inside of your thigh, one dumbbell hanging straight down, curl it up.",
+      "youtube": "https://www.youtube.com/results?search_query=concentration+curl+form",
+      "cues": [
+        "The elbow is anchored on the thigh and does not move for the whole set — that's what makes this one strict",
+        "Squeeze hard for a full second at the top before lowering",
+        "Full stretch at the bottom every rep; don't shortchange the last inch"
+      ]
+    },
+    {
+      "id": "preacher_curl",
+      "muscle": "arms",
+      "name": "Preacher Curl",
+      "spotIt": "Seated at the preacher bench, upper arms resting on the angled pad, curl the bar up from a dead hang.",
+      "youtube": "https://www.youtube.com/results?search_query=preacher+curl+short+bar+form",
+      "cues": [
+        "Upper arms stay flat on the pad the whole rep — the pad is what removes the cheat, not your discipline",
+        "Don't fully lock the elbows out at the bottom; stop just short and stay tight",
+        "This hits the lower/inner part of the bicep harder than a standing curl does — expect it to feel different, not weaker"
+      ]
+    },
+    {
       "id": "chest_press_machine",
       "muscle": "chest",
       "name": "Chest Press",

@@ -7,9 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DaySelector } from '@/components/day-selector';
 import { ExerciseCard } from '@/components/exercise-card';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
+import { getPattern } from '@/data/movement-library';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import { initialDayNumber } from '@/store/days';
-import { buildLogJson, exerciseKey, isDayComplete, NO_DRAFT } from '@/store/log';
+import { buildLogJson, exerciseKey, findMissingDifficulty, isDayComplete, NO_DRAFT } from '@/store/log';
 import { useStore } from '@/store/store';
 import { makeStyles } from '@/theme/use-theme';
 
@@ -65,6 +66,8 @@ export default function ThisWeekScreen() {
   const log = buildLogJson(plan, draft);
   const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
   const empty = loggedExercises === 0;
+  const missingDifficulty = findMissingDifficulty(plan, draft);
+  const blocked = !empty && missingDifficulty.length > 0;
 
   const onCopy = async () => {
     await copyLogToClipboard(log);
@@ -76,6 +79,14 @@ export default function ThisWeekScreen() {
   const onShare = async () => {
     setExporting(false);
     await shareLog(log);
+  };
+
+  const jumpToMissing = () => {
+    const first = missingDifficulty[0];
+    if (!first) return;
+    setExporting(false);
+    setSelectedDayOverride(first.dayNumber);
+    setExpanded(first.exerciseIndex);
   };
 
   const dayComplete = isDayComplete(plan, draft, selectedDay);
@@ -102,20 +113,34 @@ export default function ThisWeekScreen() {
       <Dialog
         visible={exporting}
         onDismiss={() => setExporting(false)}
-        title={empty ? 'Nothing logged yet' : `Export week ${plan.week}`}
+        title={
+          empty
+            ? 'Nothing logged yet'
+            : blocked
+              ? 'Rate how it felt first'
+              : `Export week ${plan.week}`
+        }
         supportingText={
           empty
             ? 'Log at least one set before exporting this week.'
-            : `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} across ${log.days.length} day${
-                log.days.length === 1 ? '' : 's'
-              }. Hand this back to Claude to get next week's plan.`
+            : blocked
+              ? `${missingDifficulty.length} exercise${missingDifficulty.length === 1 ? '' : 's'} ${
+                  missingDifficulty.length === 1 ? 'has' : 'have'
+                } sets logged but no difficulty rating: ${missingDifficulty
+                  .map((m) => getPattern(m.patternId)?.name ?? m.patternId)
+                  .join(', ')}. That rating is what next week's plan is built on.`
+              : `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} across ${log.days.length} day${
+                  log.days.length === 1 ? '' : 's'
+                }. Hand this back to Claude to get next week's plan.`
         }
         actions={[
           empty
             ? { label: 'OK', onPress: () => setExporting(false) }
-            : { label: 'Cancel', onPress: () => setExporting(false) },
+            : blocked
+              ? { label: 'Take me there', onPress: jumpToMissing }
+              : { label: 'Cancel', onPress: () => setExporting(false) },
         ]}>
-        {empty ? null : (
+        {empty || blocked ? null : (
           <>
             <DialogOption
               label="Copy JSON"

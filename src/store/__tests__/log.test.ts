@@ -6,6 +6,7 @@ import {
   emptyWeekDraft,
   ExerciseDraft,
   exerciseKey,
+  findMissingDifficulty,
   isDayComplete,
   parseTargetReps,
   setRowsFor,
@@ -158,6 +159,35 @@ describe('isDayComplete', () => {
 
   it('is false for a day with nothing logged at all', () => {
     expect(isDayComplete(validPlan, emptyWeekDraft(3), 2)).toBe(false);
+  });
+});
+
+describe('findMissingDifficulty', () => {
+  const draft = (exercises: WeekDraft['exercises']): WeekDraft => ({
+    ...emptyWeekDraft(3),
+    exercises,
+  });
+
+  it('flags an exercise with logged sets but no difficulty rating', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 15 }] }),
+    });
+    const missing = findMissingDifficulty(validPlan, d);
+    expect(missing).toEqual([
+      { dayNumber: 1, exerciseIndex: 0, patternId: validPlan.days[0].exercises[0].patternId },
+    ]);
+  });
+
+  it('is clean once a difficulty is set', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 15 }], difficulty: 'moderate' }),
+    });
+    expect(findMissingDifficulty(validPlan, d)).toEqual([]);
+  });
+
+  it('does not flag an exercise with no sets logged at all', () => {
+    const d = draft({ [exerciseKey(1, 0)]: draftWith({ notes: 'skipped, sore' }) });
+    expect(findMissingDifficulty(validPlan, d)).toEqual([]);
   });
 });
 

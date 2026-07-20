@@ -233,6 +233,31 @@ const LyingTricepsExtension = ({ stroke, accent }: Props) => (
   </>
 );
 
+const ConcentrationCurl = ({ stroke, accent }: Props) => (
+  <>
+    <Rect x={20} y={90} width={40} height={9} rx={2} stroke={accent} {...GEAR} />
+    <Head cx={50} cy={30} stroke={stroke} />
+    <Path d="M50 37 L50 72 M50 72 L38 96 M50 72 L58 96" stroke={stroke} {...BODY} />
+    <Path d="M50 46 L46 66 L52 92" stroke={stroke} {...BODY} />
+    <Rect x={46} y={86} width={9} height={16} rx={2} stroke={accent} {...GEAR} />
+    <Path d="M76 78 A 26 26 0 0 1 64 52" stroke={accent} {...ARROW} />
+    <Path d="M58 56 L64 52 L66 58" stroke={accent} {...ARROW} />
+  </>
+);
+
+const PreacherCurl = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M18 100 L98 100" stroke={accent} {...GEAR} />
+    <Path d="M30 96 L66 60" stroke={accent} {...GEAR} />
+    <Head cx={26} cy={44} stroke={stroke} />
+    <Path d="M33 50 L64 78 L84 96" stroke={stroke} {...BODY} />
+    <Path d="M46 63 L60 70 L74 62" stroke={stroke} {...BODY} />
+    <Rect x={68} y={56} width={16} height={9} rx={2} stroke={accent} {...GEAR} />
+    <Path d="M90 66 A 22 22 0 0 1 80 46" stroke={accent} {...ARROW} />
+    <Path d="M74 50 L80 46 L82 52" stroke={accent} {...ARROW} />
+  </>
+);
+
 /* ----------------------------------------------------------------- chest */
 
 const ChestPressMachine = ({ stroke, accent }: Props) => (
@@ -483,6 +508,8 @@ const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   bicep_curl: BicepCurl,
   hammer_curl: HammerCurl,
   incline_dumbbell_curl: InclineDumbbellCurl,
+  concentration_curl: ConcentrationCurl,
+  preacher_curl: PreacherCurl,
   lying_triceps_extension: LyingTricepsExtension,
   chest_press_machine: ChestPressMachine,
   incline_chest_press: InclineChestPress,

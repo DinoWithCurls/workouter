@@ -80,6 +80,8 @@
     "dumbbell_romanian_deadlift": ["dumbbell"],
     "single_arm_dumbbell_row": ["dumbbell"],
     "incline_dumbbell_curl": ["dumbbell"],
+    "concentration_curl": ["dumbbell"],
+    "preacher_curl": ["barbell"],
 
     "chest_supported_row": ["plate_loaded"],
     "leg_press": ["plate_loaded"],
