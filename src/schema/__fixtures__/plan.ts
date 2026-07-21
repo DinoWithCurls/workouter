@@ -70,7 +70,7 @@ export const validPlanJson = {
       label: 'Chest & Triceps',
       exercises: [
         {
-          patternId: 'chest_press_machine',
+          patternId: 'seated_chest_press',
           targetSets: 3,
           targetReps: '10-12',
           targetWeightKg: 30,
@@ -84,7 +84,7 @@ export const validPlanJson = {
       label: 'Full Body + Conditioning',
       exercises: [
         {
-          patternId: 'incline_walk_cycle',
+          patternId: 'treadmill_incline_walk',
           targetSets: 1,
           targetReps: '20min',
           targetWeightKg: null,
