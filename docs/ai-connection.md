@@ -96,6 +96,23 @@ prose — and that constraint may be about to disappear.
 
 This is a strong argument for **not** building the constraint schema yet.
 
+**Loose end, noted 2026-07-21: `kneeSensitive` is now dead data.** It survives on
+14 patterns in `movement-library.json` and on the `MovementPattern` type, and
+`isKneeSensitive()` is exported from `src/data/movement-library.ts` — but nothing
+reads it. It was the KNEE CAUTION chip's data source, and the chip was removed at
+his request ("that whole day will be a fight for me"). What is left is a field that
+still *looks* authoritative to anything reading the library: the skill, a future
+in-app model, or the next person to open the file.
+
+Deliberately not deleted, because it is the same decision as this section. It is
+either the last survivor of the per-joint boolean model that 2.6 argues against, or
+the seed of the movement half of a real constraint model — a stated problem has to
+resolve against *something* about a movement, and "this one loads the knee" is that
+something. **Decide it as part of 2.6, not before**, and whichever way it goes it is
+a one-line change plus a library pass. The expansion of 2026-07-21 set it on the
+three new single-leg movements to keep the data internally consistent in the
+meantime; that was consistency, not endorsement.
+
 ### 2.7 Mid-week replanning
 
 Missed Tuesday. Right now the week is a fixed artifact and the remaining days do not
