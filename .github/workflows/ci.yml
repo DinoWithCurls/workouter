@@ -1,0 +1,27 @@
+name: CI
+
+# Item 1: every PR into main runs the test suite so nothing merges broken.
+# The pull_request event re-runs automatically on each new commit pushed to
+# the PR, so this doubles as the branch tester.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test

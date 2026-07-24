@@ -1,0 +1,38 @@
+name: EAS Build
+
+# Item 2: every merge to main auto-submits a preview APK build to EAS.
+# The build runs on Expo's servers; --no-wait means this job only submits it
+# and returns, so it costs a few CI seconds, not a full build slot.
+#
+# Requires an EXPO_TOKEN repo secret (Settings > Secrets and variables >
+# Actions). Mint it at https://expo.dev/settings/access-tokens.
+#
+# NOTE: this only *builds* the artifact. Installing it on the phone stays a
+# deliberate manual step, gated to a week boundary — CI never touches a device.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: eas-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: eas build --platform android --profile preview --non-interactive --no-wait
