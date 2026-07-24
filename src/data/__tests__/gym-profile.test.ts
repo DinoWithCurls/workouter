@@ -10,7 +10,7 @@ import {
 } from '../gym-profile';
 
 describe('gym profile — every movement can be loaded', () => {
-  it('says how each of the 27 movements is loaded', () => {
+  it('says how every movement in the library is loaded', () => {
     const missing = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
     expect(missing).toEqual([]);
   });

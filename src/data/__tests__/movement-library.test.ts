@@ -10,14 +10,22 @@ describe('movement library', () => {
   // bicep, one cardio entry, no forearm movement at all — and that assertion
   // never once objected. These floors encode what a plan actually needs to be
   // able to build, so a gap fails here instead of quietly never being prescribed.
+  //
+  // `forearms` is the sharpest case: he owns the machine, and because there was
+  // no forearms key here, a library with zero forearm movements was indistinguishable
+  // from a complete one. A category with no floor can never fail. `cardio` rises
+  // from 1 because one entry was only ever "enough" while that entry was secretly
+  // a treadmill and a bike sharing a row; `shoulders` rises because `shrug` was
+  // filed under "shoulders/traps" and counted toward nothing at all.
   const MIN_PER_MUSCLE: Record<string, number> = {
     arms: 4,
     back: 4,
     chest: 4,
     core: 4,
     legs: 6,
-    shoulders: 3,
-    cardio: 1,
+    shoulders: 4,
+    cardio: 3,
+    forearms: 2,
   };
 
   it.each(Object.entries(MIN_PER_MUSCLE))(
@@ -76,10 +84,22 @@ describe('movement library', () => {
     // calf_raise used to carry a platform-vs-flat-footed split, but he confirmed
     // he never actually alternates — it's always platform, so the axis was a
     // constant that cancels. Modelling it would have been over-building.
-    // The mechanism (romVariants/defaultRomVariant) stays available on the type
-    // for the next movement that has a genuine second axis.
+    //
+    // These two earn it. A dip is a different exercise upright (triceps) than
+    // leaning (chest) on the same handles, and the bike is upright or recumbent
+    // on two different frames — but cardio is logged in time, not load, so a
+    // second pattern would buy no separate progression. Both are a genuine
+    // second axis that is NOT the implement.
     const withVariants = MOVEMENT_LIBRARY.filter((p) => p.romVariants);
-    expect(withVariants.map((p) => p.id)).toEqual([]);
+    expect(withVariants.map((p) => p.id)).toEqual(['dip', 'stationary_cycle']);
+
+    // A variant map with a default that isn't in it renders a chip pointing at
+    // nothing.
+    for (const p of withVariants) {
+      expect(Object.keys(p.romVariants!).length).toBeGreaterThanOrEqual(2);
+      expect(p.defaultRomVariant).toBeTruthy();
+      expect(p.romVariants![p.defaultRomVariant!]).toBeTruthy();
+    }
   });
 
   it('warns off the dangerous variant where the movement has one', () => {

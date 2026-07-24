@@ -1,6 +1,17 @@
 # Library expansion — implementation plan
 
-**Status: plan, 2026-07-21. Not started.**
+**Status: Phases A, B and C BUILT 2026-07-21 on `feat/library-expansion`.**
+42 → 72 patterns, 31 new diagrams, all tests green, all three new coverage floors
+proven by deliberate failure. Both open decisions were answered by him the same
+day: **Smith bench is the prescribable one**, and **`machine_crunch` →
+`seated_crunch`** is confirmed.
+
+**Phase D (ship) is deliberately not started** — it needs a week boundary, an EAS
+build and a phone install. §9 below is the paste-ready `SKILL.md` text for that step.
+
+*(Original plan text follows, unedited.)*
+
+---
 Executes steps 2–3 of `docs/library-research.md`, which is the source of truth for
 *what* and *why*. This document is only *how* and *in what order*.
 
@@ -208,3 +219,76 @@ Steps 2–3 before 4 is the whole rule. Skill *prose* can be edited any time; it
 - App and skill libraries byte-identical, verified after sync.
 - Build installed and opened on the phone.
 - Week 3's plan generated from the new library, new movements flagged.
+
+---
+
+## 8. Why `SKILL.md` was NOT edited when Phases A–C were built
+
+The skill is what *writes* plans. The moment its prose names `barbell_bench_press`,
+it can put that id into week 3's JSON — and the phone still runs a build whose
+library has 42 patterns, so that plan fails import **while he is standing in the
+gym**. §5's ordering exists for exactly this, and prose is only "safe to edit any
+time" in the sense that it breaks nothing *on disk*.
+
+So the replacement text lives here instead, and gets pasted in at step 5.
+
+## 9. Paste-ready replacement for `SKILL.md` § "Only prescribe what is known to exist"
+
+Replace the Confirmed / deferred / unverified block with the following. The old
+block references six ids this branch renamed (`chest_press_machine`, `leg_curl`,
+`hip_adductor_abductor`, `incline_walk_cycle`, `machine_crunch`,
+`dumbbell_romanian_deadlift`) and will name movements that no longer exist if it
+is left as-is.
+
+> **Confirmed** — he has logged sets for it, named the machine himself, or
+> confirmed it in the 2026-07-21 equipment pass:
+>
+> `lat_pulldown`, `seated_cable_row`, `chest_supported_row`, `straight_arm_pulldown`,
+> `bicep_curl`, `hammer_curl`, `concentration_curl`, `preacher_curl`,
+> `seated_chest_press`, `incline_chest_press`, `pec_deck_fly`, `cable_crossover`,
+> `triceps_pushdown`, `overhead_triceps_extension`, `seated_leg_curl`, `leg_press`,
+> `leg_extension`, `hack_squat`, `smith_machine_squat`, `hip_abduction`,
+> `hip_adduction`, `calf_raise`, `seated_calf_raise`, `cable_crunch`, `seated_crunch`,
+> `stability_ball_crunch`, plus anything on the floor with no equipment (`plank`,
+> `side_plank`, `dead_bug`, `push_up`) and anything using only dumbbells.
+>
+> **Confirmed 2026-07-21 — he answered a full equipment questionnaire.** Adjustable
+> cables with a complete attachment set (straight bar, EZ bar, single grips, lat bar,
+> rope): `face_pull`, `front_raise`, `upright_row`, cable `lateral_raise`,
+> `single_arm_row`. A flat bench free for barbell *and* dumbbell pressing, an
+> adjustable/decline bench, and floor space for rows: `barbell_bench_press`,
+> `smith_machine_bench_press`, `dumbbell_bench_press`, `machine_bench_press`,
+> `dumbbell_fly`, `barbell_overhead_press`, `dumbbell_shoulder_press`,
+> `romanian_deadlift`, `barbell_bent_over_row`, `t_bar_row`, `back_extension`.
+> A pin-stack forearm machine: `wrist_curl_machine` (plus `wrist_curl`,
+> `reverse_curl`, `farmers_walk`). The assisted frame does dips as well as chins:
+> `dip`. A captain's chair: `hanging_knee_raise`. Cardio: `treadmill_incline_walk`,
+> `stationary_cycle`, `elliptical`, `rower`, `curved_runner`.
+>
+> **Available but DELIBERATELY NOT PRESCRIBED.** These are in the library so the app
+> can render them if he ever asks. Availability and prescribability are different
+> questions, and these four are answered by him, not by the tool:
+>
+> - `barbell_back_squat` — unchanged. Free-bar squats come only once the Smith
+>   machine is comfortable. He is [[training-fear-and-avoidance]] frightened of
+>   squatting; introducing it early costs the whole leg day.
+> - `barbell_bench_press` — **he trains alone, and this is the only movement in the
+>   catalog where a failed rep pins him under the bar.** He chose Smith-first on
+>   2026-07-21. Prescribe `smith_machine_bench_press` — the fixed rails and the
+>   catch hooks remove that failure mode entirely, and it is the exact analogue of
+>   the squat on-ramp already working for him. Barbell bench on his word only.
+> - `barbell_bent_over_row` — a loaded spinal hinge held for every rep, and
+>   `chest_supported_row` already covers the pattern with the lower back removed.
+> - `deadlift` — same reasoning, more so.
+>
+> **No probe budget is needed for the movements above** — the 2026-07-21 pass
+> converted the whole inventory in one sitting, so the one-unverified-movement-per-week
+> rule now applies only to something genuinely new that comes up later.
+>
+> **Ruled out, do not suggest:** pullover machine, belt squat, stair climber, lying
+> leg curl (his gym is seated-only), separate dip/parallel bars. He answered no to
+> each. Note the belt squat specifically: it was the only machine that loads the legs
+> heavily with nothing on the spine, so **the Smith remains the sole squat on-ramp.**
+
+Also delete the line *"Still missing from the library: a forearm movement"* — it is
+now four movements, and `forearms` is a real muscle category with a test floor of 2.

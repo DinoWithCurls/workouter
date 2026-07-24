@@ -40,7 +40,7 @@
     },
     {
       "id": "shrug",
-      "muscle": "shoulders/traps",
+      "muscle": "shoulders",
       "name": "Shrug",
       "spotIt": "Dumbbells or a bar held at your sides, shoulders lifted straight up toward ears.",
       "youtube": "https://www.youtube.com/results?search_query=dumbbell+shrug+form",
@@ -48,6 +48,68 @@
         "Straight up toward the ears, then straight back down",
         "Don't roll the shoulders — rolling loads the joint, not the traps",
         "Let the weight hang; the arms just carry it"
+      ]
+    },
+    {
+      "id": "face_pull",
+      "muscle": "shoulders",
+      "name": "Face Pull",
+      "spotIt": "Rope on a cable set at about face height — you pull it toward your face, hands splitting apart as it arrives.",
+      "youtube": "https://www.youtube.com/results?search_query=face+pull+form",
+      "cues": [
+        "Rope at face height or a touch above, never down at your waist",
+        "Pull to your FACE and let the hands travel apart, ending with the knuckles beside your ears",
+        "Light weight. This one is for the back of the shoulder, and it stops working the moment you have to heave it"
+      ]
+    },
+    {
+      "id": "barbell_overhead_press",
+      "muscle": "shoulders",
+      "name": "Overhead Press",
+      "spotIt": "Standing, barbell racked across the front of your shoulders, pressed straight up overhead.",
+      "youtube": "https://www.youtube.com/results?search_query=barbell+overhead+press+form",
+      "cues": [
+        "Squeeze the glutes and brace hard — standing means your spine carries the press, not a seat back",
+        "Move your head back out of the way, press up, then bring it back under at the top",
+        "Ribs stay down; leaning back to get the bar up turns this into a bad incline press",
+        "Start light. This is the one movement where a stall means the bar is over your head"
+      ]
+    },
+    {
+      "id": "dumbbell_shoulder_press",
+      "muscle": "shoulders",
+      "name": "Dumbbell Shoulder Press",
+      "spotIt": "Seated or standing, a dumbbell in each hand at shoulder height, pressed straight up overhead.",
+      "youtube": "https://www.youtube.com/results?search_query=dumbbell+shoulder+press+form",
+      "cues": [
+        "Elbows slightly in front of the body, not flared straight out to the sides",
+        "Press up and slightly together; the dumbbells should nearly meet overhead",
+        "Stop just short of locking the elbows",
+        "Getting them into position is the hard part — bring the knees up and kick them to the shoulder one at a time"
+      ]
+    },
+    {
+      "id": "front_raise",
+      "muscle": "shoulders",
+      "name": "Front Raise",
+      "spotIt": "Standing, weight hanging in front of your thighs, lifted straight forward and up to shoulder height with straight arms.",
+      "youtube": "https://www.youtube.com/results?search_query=front+raise+form",
+      "cues": [
+        "Arms stay straight — this is a raise, not a curl",
+        "Stop at shoulder height; going higher hands the work to the traps",
+        "No swinging from the hips. If you have to rock, the weight is too heavy"
+      ]
+    },
+    {
+      "id": "upright_row",
+      "muscle": "shoulders",
+      "name": "Upright Row",
+      "spotIt": "Standing, a bar or cable held in front of your thighs, pulled straight up the body with the elbows leading.",
+      "youtube": "https://www.youtube.com/results?search_query=upright+row+form",
+      "cues": [
+        "Stop when the hands reach the bottom of your chest — pulling to the chin is the version that grinds the shoulder joint",
+        "Take a wider grip than feels natural; a narrow grip is what makes this one hurt",
+        "Elbows lead the whole way, staying above the hands"
       ]
     },
     {
@@ -111,15 +173,78 @@
       ]
     },
     {
-      "id": "single_arm_dumbbell_row",
+      "id": "single_arm_row",
       "muscle": "back",
-      "name": "Single-Arm Dumbbell Row",
-      "spotIt": "One knee and hand on a bench for support, other foot on the floor, row a dumbbell up to your hip with the free arm.",
-      "youtube": "https://www.youtube.com/results?search_query=single+arm+dumbbell+row+form",
+      "name": "Single-Arm Row",
+      "spotIt": "One knee and hand on a bench for support, other foot on the floor, row a dumbbell — or a single cable handle — up to your hip with the free arm.",
+      "youtube": "https://www.youtube.com/results?search_query=single+arm+row+form",
       "cues": [
         "Flat back the whole rep — don't add momentum by rotating the spine",
         "Pull the elbow up and back past your ribs, not straight up toward the ceiling",
         "Full stretch at the bottom before the next pull"
+      ]
+    },
+    {
+      "id": "pull_up",
+      "muscle": "back",
+      "name": "Pull-up",
+      "spotIt": "A fixed overhead bar. You hang from it and pull your chin above it with nothing helping you.",
+      "youtube": "https://www.youtube.com/results?search_query=pull+up+form",
+      "cues": [
+        "This is the graduation from the assisted machine — the same movement with the counterweight gone",
+        "Start from a dead hang every rep, shoulders pulled down away from your ears before you pull",
+        "Chest toward the bar, elbows driving down and back",
+        "Lower under control. If you can only do one clean rep, do singles — swinging up is not a rep"
+      ]
+    },
+    {
+      "id": "barbell_bent_over_row",
+      "muscle": "back",
+      "name": "Bent-Over Row",
+      "spotIt": "Standing, hinged forward at the hips with a barbell hanging at arm's length, rowed up to your stomach.",
+      "youtube": "https://www.youtube.com/results?search_query=barbell+bent+over+row+form",
+      "cues": [
+        "Your lower back holds the whole position for every rep — this is the one row that asks that of you",
+        "Hinge to about 45°, flat back, and do not let it round even on the last rep",
+        "Pull to the bottom of your ribs, elbows back past your sides",
+        "If the back rounds or the torso starts rising to help, the set is over — put it down"
+      ]
+    },
+    {
+      "id": "t_bar_row",
+      "muscle": "back",
+      "name": "T-Bar Row",
+      "spotIt": "A bar hinged to the floor at one end with plates on the other, handles at the loaded end, and usually a chest pad to lean into.",
+      "youtube": "https://www.youtube.com/results?search_query=t+bar+row+form",
+      "cues": [
+        "Use the chest pad if the machine has one — it takes your lower back out of the movement entirely",
+        "Pull the handles to your stomach and squeeze the shoulder blades together",
+        "Let the weight stretch the lats out fully at the bottom before the next pull"
+      ]
+    },
+    {
+      "id": "back_extension",
+      "muscle": "back",
+      "name": "Back Extension",
+      "spotIt": "Angled or flat frame with pads under your hips and rollers behind your ankles — you hinge forward at the hips and come back up.",
+      "youtube": "https://www.youtube.com/results?search_query=back+extension+hyperextension+form",
+      "cues": [
+        "Pad sits just below the hip bones, so the hinge happens at the hip and not in your spine",
+        "Come up until your body is a straight line and STOP — arching back past straight is where this one goes wrong",
+        "Bodyweight first for several weeks; hold a plate across the chest only once that is easy"
+      ]
+    },
+    {
+      "id": "deadlift",
+      "muscle": "back",
+      "name": "Deadlift",
+      "spotIt": "Barbell on the floor, loaded with plates. You hinge down, grip it, and stand up with it.",
+      "youtube": "https://www.youtube.com/results?search_query=conventional+deadlift+form",
+      "cues": [
+        "Bar stays touching your legs the whole way up and the whole way down",
+        "Flat back from the first inch — the rep is over the moment it rounds, no matter how much is left",
+        "Push the floor away rather than yanking the bar up; hips and shoulders rise together",
+        "Set it down between reps and reset. Bouncing it off the floor is how people get hurt"
       ]
     },
     {
@@ -147,11 +272,11 @@
       ]
     },
     {
-      "id": "incline_dumbbell_curl",
+      "id": "incline_curl",
       "muscle": "arms",
-      "name": "Incline Dumbbell Curl",
-      "spotIt": "Seated back on an incline bench, arms hanging straight down, curl the dumbbells up without swinging.",
-      "youtube": "https://www.youtube.com/results?search_query=incline+dumbbell+curl+form",
+      "name": "Incline Curl",
+      "spotIt": "Seated back on an incline bench, arms hanging straight down, curl the weight up without swinging.",
+      "youtube": "https://www.youtube.com/results?search_query=incline+curl+form",
       "cues": [
         "Let the arms hang straight down from the shoulder the whole set — the incline is what makes this variant work",
         "No swinging the shoulders forward to help; if you need to swing, the weight is too heavy",
@@ -195,11 +320,82 @@
       ]
     },
     {
-      "id": "chest_press_machine",
+      "id": "dip",
+      "muscle": "arms",
+      "name": "Dip",
+      "spotIt": "The assisted pull-up frame has a second set of low parallel handles — same knee pad, same counterweight, facing the other way.",
+      "youtube": "https://www.youtube.com/results?search_query=assisted+dip+machine+form",
+      "cues": [
+        "Same machine as the assisted pull-up, and the same rule: more assist weight makes it easier",
+        "Shoulders stay pulled down away from your ears at the top of every rep",
+        "Go down until the upper arms are roughly parallel to the floor and no further — the bottom is where shoulders get hurt"
+      ],
+      "romVariants": {
+        "upright": {
+          "label": "Upright (triceps)",
+          "cues": ["Torso stays vertical and the elbows stay tucked close to your sides — this is the triceps version"]
+        },
+        "leaning": {
+          "label": "Leaning (chest)",
+          "cues": ["Lean the chest forward over the hands and let the elbows drift out a little — this is the chest version"]
+        }
+      },
+      "defaultRomVariant": "upright"
+    },
+    {
+      "id": "wrist_curl_machine",
+      "muscle": "forearms",
+      "name": "Wrist Curl Machine",
+      "spotIt": "Small pin-stack station with a padded shelf for your forearms and a roller or handle your hands curl up and down.",
+      "youtube": "https://www.youtube.com/results?search_query=forearm+wrist+curl+machine+form",
+      "cues": [
+        "Forearms stay flat on the pad — the only joint moving is the wrist",
+        "Let the hand drop all the way down for a full stretch before curling back up",
+        "Go light and go slow; the wrist has no room to cheat and nothing to spare"
+      ]
+    },
+    {
+      "id": "wrist_curl",
+      "muscle": "forearms",
+      "name": "Wrist Curl",
+      "spotIt": "Seated, forearms resting along your thighs or a bench, hands hanging off the end holding dumbbells or a bar, palms up.",
+      "youtube": "https://www.youtube.com/results?search_query=wrist+curl+form",
+      "cues": [
+        "Forearms stay pinned to the thighs or the bench; only the hands move",
+        "Palms up, and let the weight roll to the fingertips at the bottom before curling it back",
+        "High reps and light weight — this is a small muscle with a small range"
+      ]
+    },
+    {
+      "id": "reverse_curl",
+      "muscle": "forearms",
+      "name": "Reverse Curl",
+      "spotIt": "Standing, a bar or dumbbells held with palms facing DOWN, curled up like a bicep curl.",
+      "youtube": "https://www.youtube.com/results?search_query=reverse+curl+form",
+      "cues": [
+        "Palms face down the whole rep — that overhand grip is what moves the work to the top of the forearm",
+        "Expect to use much less weight than a normal curl. That is correct, not a step backwards",
+        "Elbows pinned at your sides; wrists stay straight and firm, not flopping back"
+      ]
+    },
+    {
+      "id": "farmers_walk",
+      "muscle": "forearms",
+      "name": "Farmer's Walk",
+      "spotIt": "A heavy dumbbell in each hand, held at your sides, and you simply walk.",
+      "youtube": "https://www.youtube.com/results?search_query=farmers+walk+form",
+      "cues": [
+        "Stand tall, shoulders back, ribs down — don't let the weight round you forward",
+        "Short controlled steps, and know where you are putting them down before you pick them up",
+        "The set ends when your grip goes, and that is the point. Log reps as seconds carried"
+      ]
+    },
+    {
+      "id": "seated_chest_press",
       "muscle": "chest",
-      "name": "Chest Press",
-      "spotIt": "Seated machine, handles at chest height, press straight forward away from you.",
-      "youtube": "https://www.youtube.com/results?search_query=chest+press+machine+form",
+      "name": "Seated Chest Press",
+      "spotIt": "Seated machine, handles at chest height, press straight forward away from you. You are upright — this is the seated one, not a bench press you lie down for.",
+      "youtube": "https://www.youtube.com/results?search_query=seated+chest+press+machine+form",
       "cues": [
         "Set the seat so the handles sit at mid-chest, not up at your throat",
         "Press forward; don't shrug the shoulders up toward your ears",
@@ -240,6 +436,84 @@
         "Step forward far enough that there is tension before the first rep",
         "Slight forward lean, soft elbows",
         "Bring the handles together in front of you; don't let them snap back"
+      ]
+    },
+    {
+      "id": "smith_machine_bench_press",
+      "muscle": "chest",
+      "name": "Smith Machine Bench Press",
+      "spotIt": "Flat bench rolled under the Smith machine, bar fixed on the vertical rails, lowered to your chest and pressed back up.",
+      "youtube": "https://www.youtube.com/results?search_query=smith+machine+bench+press+form",
+      "cues": [
+        "The rails hold the bar's path and the hooks catch it at any height, so a failed rep here cannot pin you — this is the version to press alone on",
+        "Set the bench so the bar comes down to your LOWER chest, not your throat",
+        "The escape: twist the bar to hook it back on the rails — practise that once, unloaded, before your first working set",
+        "Shoulder blades pinned back and down against the bench the whole set"
+      ]
+    },
+    {
+      "id": "barbell_bench_press",
+      "muscle": "chest",
+      "name": "Barbell Bench Press",
+      "spotIt": "Flat bench inside a rack, free barbell lifted off the hooks, lowered to the chest and pressed back up with nothing guiding it.",
+      "youtube": "https://www.youtube.com/results?search_query=barbell+bench+press+form",
+      "cues": [
+        "A failed rep here traps you under the bar. Alone, only press this inside a rack with the safety pins set just above your chest — every single set, no exceptions",
+        "The escape if it does stall: lower it onto the pins and slide out from under. That is what they are for",
+        "Bar comes down to the LOWER chest, elbows tucked to about 45°, not flared straight out",
+        "Shoulder blades pinned back and down; feet flat and driving into the floor",
+        "Never use collars when pressing alone — the last resort is tipping the plates off one end"
+      ]
+    },
+    {
+      "id": "dumbbell_bench_press",
+      "muscle": "chest",
+      "name": "Dumbbell Bench Press",
+      "spotIt": "Lying flat on a bench, a dumbbell in each hand at chest height, pressed straight up.",
+      "youtube": "https://www.youtube.com/results?search_query=dumbbell+bench+press+form",
+      "cues": [
+        "Nothing can pin you here — if a rep fails you just let them go out to the sides, which is why this beats the barbell when training alone",
+        "Sit on the bench with the dumbbells on your thighs, then kick them back one at a time as you lie down",
+        "Lower until the elbows are level with your ribs; going deeper strains the shoulder",
+        "Press up and slightly together, stopping just short of locking the elbows"
+      ]
+    },
+    {
+      "id": "machine_bench_press",
+      "muscle": "chest",
+      "name": "Machine Bench Press",
+      "spotIt": "Plate-loaded frame you lie back on with handles at chest level — a bench press on rails, loaded with plates on each side.",
+      "youtube": "https://www.youtube.com/results?search_query=plate+loaded+chest+press+machine+form",
+      "cues": [
+        "Log the TOTAL of the plates on both sides — a 20 on each end is 40, not 20",
+        "Set the seat so the handles start level with your mid-chest",
+        "Press without shrugging the shoulders up; blades stay flat against the pad",
+        "Stop just short of locking the elbows"
+      ]
+    },
+    {
+      "id": "dumbbell_fly",
+      "muscle": "chest",
+      "name": "Dumbbell Fly",
+      "spotIt": "Lying on a bench, a dumbbell in each hand, arms opening out wide in an arc and coming back together above the chest.",
+      "youtube": "https://www.youtube.com/results?search_query=dumbbell+fly+form",
+      "cues": [
+        "Soft bend in the elbows, held fixed for the whole rep — if the elbows open and close, you are pressing, not flying",
+        "Open only until the upper arms are level with the bench. Deeper is not a better stretch, it is a shoulder problem",
+        "Much lighter than you would press. This one punishes ego immediately"
+      ]
+    },
+    {
+      "id": "push_up",
+      "muscle": "chest",
+      "name": "Push-up",
+      "spotIt": "Bodyweight, hands under the shoulders and toes on the floor, body in one straight line.",
+      "youtube": "https://www.youtube.com/results?search_query=push+up+form",
+      "cues": [
+        "Straight line from head to heels — hips neither sagging nor piked up, exactly like a plank",
+        "Hands under the shoulders, elbows going back at about 45°, not flaring straight out",
+        "Chest to within a fist of the floor and back up",
+        "Needs no equipment and no queue — this is the fallback when every bench is taken"
       ]
     },
     {
@@ -294,26 +568,39 @@
       ]
     },
     {
-      "id": "leg_curl",
+      "id": "seated_leg_curl",
       "muscle": "legs",
-      "name": "Seated/Lying Leg Curl",
-      "spotIt": "Pad rests behind your ankle(s), you curl your heel toward your glutes.",
-      "youtube": "https://www.youtube.com/results?search_query=leg+curl+machine+form",
+      "name": "Seated Leg Curl",
+      "spotIt": "Sitting upright, legs out in front, a pad locked across your thighs and a roller behind your ankles — you curl your heels down and back underneath the seat.",
+      "youtube": "https://www.youtube.com/results?search_query=seated+leg+curl+machine+form",
       "cues": [
-        "Pad sits just above the heel, not digging into your calf",
-        "Curl the heel toward your glutes and squeeze",
-        "Lower slowly; don't let the stack drop"
+        "Thigh pad clamped down before you start — if the thighs lift, the machine is doing the rep",
+        "Ankle roller sits just above the heel, not digging into your calf",
+        "Curl the heels down and back under the seat, pause at the bottom of the arc",
+        "Return slowly to straight legs; don't let the stack yank them back"
       ]
     },
     {
-      "id": "hip_adductor_abductor",
+      "id": "hip_abduction",
       "muscle": "legs",
-      "name": "Hip Adductor/Abductor",
-      "spotIt": "Seated machine, pads press against the outside or inside of your knees, you squeeze in or push out.",
-      "youtube": "https://www.youtube.com/results?search_query=hip+abductor+adductor+machine+form",
+      "name": "Hip Abduction",
+      "spotIt": "Seated machine with the pads on the OUTSIDE of your knees — you push your knees apart against them.",
+      "youtube": "https://www.youtube.com/results?search_query=hip+abduction+machine+form",
       "cues": [
-        "Sit tall with your back against the pad",
-        "Squeeze in (adductor) or push out (abductor) under control",
+        "Pads outside the knees, and you push OUT — this is the away-from-each-other direction",
+        "Sit tall with your back against the pad; leaning forward changes which part of the glute works",
+        "Don't let it snap back — the return is half the work"
+      ]
+    },
+    {
+      "id": "hip_adduction",
+      "muscle": "legs",
+      "name": "Hip Adduction",
+      "spotIt": "Same frame with the pads realigned to the INSIDE of your knees, legs starting apart — you squeeze your knees together.",
+      "youtube": "https://www.youtube.com/results?search_query=hip+adduction+machine+form",
+      "cues": [
+        "Pads inside the knees, and you squeeze IN — same station as abduction, pads moved over",
+        "Start only as wide as the groin is comfortable with; this one gets over-stretched easily",
         "Don't let it snap back — the return is half the work"
       ]
     },
@@ -343,11 +630,11 @@
       ]
     },
     {
-      "id": "dumbbell_romanian_deadlift",
+      "id": "romanian_deadlift",
       "muscle": "legs",
-      "name": "Dumbbell Romanian Deadlift",
-      "spotIt": "Two dumbbells held in front of your thighs, hinge at the hips and lower them down your shins, then drive back up.",
-      "youtube": "https://www.youtube.com/results?search_query=dumbbell+romanian+deadlift+form",
+      "name": "Romanian Deadlift",
+      "spotIt": "Dumbbells or a barbell held in front of your thighs, hinge at the hips and lower the weight down your shins, then drive back up.",
+      "youtube": "https://www.youtube.com/results?search_query=romanian+deadlift+form",
       "cues": [
         "This is a hip hinge, not a squat — the knees stay soft and barely bend, so it loads the legs without knee flexion",
         "Push the hips back like closing a car door with them; chest stays up, back stays flat",
@@ -423,11 +710,53 @@
       ]
     },
     {
-      "id": "machine_crunch",
+      "id": "bulgarian_split_squat",
+      "muscle": "legs",
+      "name": "Bulgarian Split Squat",
+      "spotIt": "Standing a stride in front of a bench with your rear foot resting on it, you lower straight down on the front leg.",
+      "youtube": "https://www.youtube.com/results?search_query=bulgarian+split+squat+form",
+      "kneeSensitive": true,
+      "cues": [
+        "Bodyweight alone is a real set here — nothing to unrack, nothing to bail out of, and you can stand up out of it at any moment",
+        "Stand far enough forward that the front shin stays close to vertical; too close to the bench is what makes the knee complain",
+        "Drop straight down, not forward, and drive up through the front heel",
+        "Hold the bench or a rail with one hand while you are learning the balance — that is not cheating, the legs still do the work"
+      ]
+    },
+    {
+      "id": "walking_lunge",
+      "muscle": "legs",
+      "name": "Walking Lunge",
+      "spotIt": "Open floor space. You step forward into a lunge, stand up out of it, and step through onto the other leg.",
+      "youtube": "https://www.youtube.com/results?search_query=walking+lunge+form",
+      "kneeSensitive": true,
+      "cues": [
+        "Take a long step — a short one drives the knee out over the toes, which is what makes lunges hurt",
+        "Drop the back knee toward the floor rather than pushing the front knee forward",
+        "Torso stays upright; look ahead, not down at your feet",
+        "Count one rep per leg. Bodyweight until it feels boring, then hold dumbbells at your sides"
+      ]
+    },
+    {
+      "id": "step_up",
+      "muscle": "legs",
+      "name": "Step-Up",
+      "spotIt": "A bench or sturdy box about knee height. You step up onto it with one leg and lower back down under control.",
+      "youtube": "https://www.youtube.com/results?search_query=step+up+exercise+form",
+      "kneeSensitive": true,
+      "cues": [
+        "Start with a low box. Knee height is the target, not the starting point — a high box is what puts the knee in a deep loaded bend",
+        "Drive through the heel of the foot on the box; don't push off the floor with the back leg to help",
+        "Lower yourself back down slowly instead of dropping — the way down is most of the work",
+        "Whole foot on the box every rep, and check the box does not slide before you load it"
+      ]
+    },
+    {
+      "id": "seated_crunch",
       "muscle": "core",
-      "name": "Machine Crunch",
+      "name": "Seated Crunch",
       "spotIt": "Seated ab machine, chest against the pad or handles held at your shoulders, crunch your torso forward against the stack.",
-      "youtube": "https://www.youtube.com/results?search_query=ab+crunch+machine+form",
+      "youtube": "https://www.youtube.com/results?search_query=seated+ab+crunch+machine+form",
       "cues": [
         "Curl your ribs toward your hips — it's a short movement, not a big bend at the waist",
         "Let the weight back slowly; the way down is where most of the work is",
@@ -507,15 +836,90 @@
       ]
     },
     {
-      "id": "incline_walk_cycle",
+      "id": "hanging_knee_raise",
+      "muscle": "core",
+      "name": "Hanging Knee Raise",
+      "spotIt": "The captain's chair — a padded upright frame with forearm rests and a back pad. You hang from the elbows and lift your knees.",
+      "youtube": "https://www.youtube.com/results?search_query=captains+chair+hanging+knee+raise+form",
+      "cues": [
+        "Push down into the arm pads and keep the shoulders away from your ears before the first rep",
+        "Curl the hips up underneath you as the knees rise — that little curl at the top is the abs; just lifting the knees is mostly hip flexor",
+        "Lower slowly. If your body starts swinging, you are using the swing, so stop and reset",
+        "Knees bent first. Straight legs are a much harder version to earn later"
+      ]
+    },
+    {
+      "id": "treadmill_incline_walk",
       "muscle": "cardio",
-      "name": "Incline Treadmill Walk / Stationary Bike",
-      "spotIt": "Treadmill set to an incline, brisk walk — or a stationary bike, moderate steady pace.",
+      "name": "Incline Treadmill Walk",
+      "spotIt": "Treadmill set to an incline, brisk steady walk — not a run.",
       "youtube": "https://www.youtube.com/results?search_query=incline+treadmill+walking+fat+loss",
       "cues": [
         "Brisk but conversational — you should still be able to talk",
-        "On a treadmill: hands off the handrails, holding on defeats the incline",
+        "Hands OFF the handrails; holding on defeats the incline entirely",
+        "Raise the incline before the speed — that is the whole point of this one",
         "This is a fat-loss add-on, not a workout to grind into the ground"
+      ]
+    },
+    {
+      "id": "stationary_cycle",
+      "muscle": "cardio",
+      "name": "Stationary Cycle",
+      "spotIt": "An exercise bike — either the upright kind you sit on top of, or the recumbent kind with a backrest and the pedals out in front.",
+      "youtube": "https://www.youtube.com/results?search_query=stationary+bike+workout+form",
+      "cues": [
+        "Set the seat so your knee stays slightly bent at the bottom of the stroke — a fully straight leg down there is what makes bikes ache",
+        "Steady resistance you can hold for the whole block; grinding a huge gear is not the goal",
+        "Conversational pace. This is a fat-loss add-on, not a workout to grind into the ground"
+      ],
+      "romVariants": {
+        "upright": {
+          "label": "Upright",
+          "cues": ["Sit tall, light grip on the bars — don't hang your weight on your wrists"]
+        },
+        "recumbent": {
+          "label": "Recumbent",
+          "cues": ["Back against the rest, and it is easier on the knee than the upright — a fine default on a leg day"]
+        }
+      },
+      "defaultRomVariant": "upright"
+    },
+    {
+      "id": "elliptical",
+      "muscle": "cardio",
+      "name": "Elliptical",
+      "spotIt": "Standing on two long foot platforms that swing in an oval, usually with moving handles you push and pull.",
+      "youtube": "https://www.youtube.com/results?search_query=elliptical+trainer+form",
+      "cues": [
+        "Feet stay flat on the platforms — no rocking up onto the toes",
+        "Use the moving handles; letting the arms idle turns it into a worse version of walking",
+        "No impact through the knee at all here, which is why it is the safe default when the legs are beaten up"
+      ]
+    },
+    {
+      "id": "rower",
+      "muscle": "cardio",
+      "name": "Rowing Machine",
+      "spotIt": "Seat on a rail, feet strapped to a footplate, a handle on a chain you pull toward your ribs.",
+      "youtube": "https://www.youtube.com/results?search_query=rowing+machine+form",
+      "cues": [
+        "Legs, then back, then arms — the legs start every stroke and they do most of the work",
+        "Reverse the order on the way back: arms out, then lean forward, then let the knees bend",
+        "Back stays flat the whole time; rounding over at the catch is what makes rowers hurt people",
+        "Log reps as minutes"
+      ]
+    },
+    {
+      "id": "curved_runner",
+      "muscle": "cardio",
+      "name": "Curved Runner",
+      "spotIt": "A curved, slatted treadmill with no motor and no speed buttons — it moves only as fast as you do.",
+      "youtube": "https://www.youtube.com/results?search_query=curved+treadmill+running+form",
+      "cues": [
+        "There is no motor and no stop button — you slow it down by moving back toward the rear of the curve",
+        "Start with a walk on it once to learn how it accelerates; it is far quicker to respond than a normal treadmill",
+        "Land mid-foot under your hips, not out in front — the curve punishes heel striking",
+        "Log reps as minutes"
       ]
     }
   ]

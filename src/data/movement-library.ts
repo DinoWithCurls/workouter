@@ -31,7 +31,15 @@ export type MovementPattern = {
   defaultRomVariant?: string;
 };
 
-export const MOVEMENT_LIBRARY: MovementPattern[] = raw.patterns;
+/**
+ * The assertion is load-bearing, not laziness. TypeScript infers the JSON's
+ * patterns as a union of literal object types, and once two movements carry
+ * *different* romVariant keys (`dip` has upright/leaning, `stationary_cycle` has
+ * upright/recumbent) it widens each to include the other's key as `undefined` —
+ * which no longer satisfies `Record<string, RomVariant>`. The data is correct;
+ * the inference isn't. Shape is enforced by the movement-library tests instead.
+ */
+export const MOVEMENT_LIBRARY: MovementPattern[] = raw.patterns as MovementPattern[];
 
 const byId = new Map(MOVEMENT_LIBRARY.map((p) => [p.id, p]));
 
