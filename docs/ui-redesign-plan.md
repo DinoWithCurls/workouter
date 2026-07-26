@@ -1,8 +1,9 @@
 # UI Redesign Plan — "Tide"
 
-> ⚠ **2026-07-26: the language is no longer settled.** Tide was authored entirely
-> in light and the app already ships dark mode — see **§2.1**. Resolve that before
-> building anything; it may mean replacing Tide, not patching it.
+> ✅ **2026-07-26 — RESOLVED. Tide is out.** It could not survive dark mode (§2.1),
+> and the replacement is a hybrid of two gradient-free languages: **Rack**'s surface
+> treatment carrying **Rung**'s ladder component. See **§2.2**. Engine settled the
+> same day: **NativeWind** (§7). Colour is still open and being explored.
 
 > Status: **direction agreed, build DEFERRED.** Nothing in `src/` changes until the
 > planned library work (42→72 movement expansion on `feat/library-expansion` + its
@@ -71,6 +72,49 @@ Mechanism is free either way: NativeWind gives `dark:` variants off `colorScheme
 and re-tokened `makeStyles` already switches on `useTheme().dark`. **The missing
 work is the second set of values and the judgement of what frosted-dark looks
 like** — token-layer work, not a polish pass. It lands with §9 step 2 or not at all.
+
+### 2.2 THE LANGUAGE — Rack × Rung (his call, 2026-07-26)
+
+Mocks: `docs/mocks/`. Two constraints he gave: **no gradients**, and **cartoonish is
+welcome**. Both are why this survives dark where Tide did not — flat colour inverts,
+frosted glass does not.
+
+- **Rack — the surface treatment.** Heavy ink outlines (~3px), flat saturated fills,
+  **hard offset shadows** (`5px 5px 0`, never a blur). Depth is drawn, not simulated.
+  Dark is the same drawing with ink and paper swapped, not a second design.
+- **Rung — one component, kept.** The load ladder as the spine of the card: discrete
+  ticks are the gym's **real rungs**, last week's load is a fixed amber mark, and
+  progress reads as a position you move past. This is `nextRung` / `prevRung` /
+  `snapToRung` drawn, so it is the one visual idea derived from the data rather than
+  a mood. Drawn in Rack's language — thick ticks, ink outline. It also *is* §6's
+  weight slider, rather than §6 being bolted on beside it.
+- **Not settled: colour.** The mock's yellow/blue/coral is one point in the space,
+  not the answer. See §2.3.
+- **Retreat path if cartoon wears thin:** keep the structure, drop the ground to a
+  paper neutral, thin the outlines. That lands near Steel without redoing anything —
+  which is the argument for committing now rather than hedging.
+
+**Bodyweight and cardio have no ladder** and need their own treatment for that slot.
+Open.
+
+### 2.3 Themes as data, and the theme picker
+
+He asked 2026-07-26 whether the app could ship a **theme picker**. The answer splits,
+and the split is an architecture decision to make *now* even if the picker ships later:
+
+- **Colour themes are cheap and real** — if every colour lives in a token set and no
+  component hardcodes a hex, a theme is just data and a picker is a list. Build the
+  token layer this way from the first commit; retrofitting it later means touching
+  every component.
+- **Whole *languages* are not themeable.** Rack, Rung and Steel differ in
+  border width, shadow model and component shape, not just colour. Switching between
+  them means maintaining three design systems for an app with one user. Don't.
+- Each theme costs **two palettes**, light and dark, not one. That is the real per-theme
+  price, and it is why the count should stay small (3-4).
+
+So: **one language, several colourways, each designed in both schemes.** The colour
+experiments in §2.2 become the themes rather than being thrown away — which is the
+cheap version of what he was asking for.
 
 ## 3. Structure
 
@@ -149,11 +193,26 @@ so progress is spatial. Keep `±` buttons at the ends for single-rung nudges.
 Reps stay a `±` stepper (too few values to drag). A *free* slider is explicitly
 rejected — it would fight the discrete plate ladder; this slider *is* the ladder.
 
-## 7. OPEN DECISION — the styling engine
+## 7. The styling engine — DECIDED: NativeWind
 
-**Not decided.** Tide is authored as tokens, so the engine is a swappable
-implementation detail — the language looks identical regardless. Do not assume
-NativeWind (that was an early over-commitment on my part). Candidates:
+**His call, 2026-07-26: "Keep using NativeWind."** Re-confirmed after this section
+had reopened the question. It is a new dependency, which sits against the
+no-random-libraries rule — he has weighed that and chosen it anyway, so do not
+re-litigate.
+
+Two things that follow, and they matter more than the choice itself:
+
+1. **`dark:` variants come free**, which is most of why the dark scheme stops being
+   a separate design. Rack's flat fills map onto utilities cleanly; Tide's blur
+   would not have.
+2. **Colours must still live in a token set** (§2.3), exposed to NativeWind as theme
+   config rather than written as literals in class strings. A hex typed into a
+   component is a theme that cannot be swapped — that is the whole thing the picker
+   depends on.
+
+The table below is kept only as the record of what was weighed.
+
+### Superseded — the options considered
 
 | Option | Nature | For | Against |
 |---|---|---|---|
