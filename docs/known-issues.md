@@ -28,11 +28,15 @@ of their own. **Do not merge that branch with these still open — raise them fi
   in `notes` as prose. Progression reads `setsLogged`, so those exposures are
   invisible while the day still reads as finished. Either the flag should reflect
   logged sets or the export should say plainly that a completed exercise has none.
-- **`npm run lint` fails on `main`** — `src/app/index.tsx:30`,
-  `react-hooks/set-state-in-effect`: `setSelectedDayOverride` is called directly in
-  a `useEffect` body, causing a cascading render on every plan/draft change. Matters
-  beyond style because `app.json` sets `"reactCompiler": true`. CI runs only
-  `npm test`, so this was never gated — add lint to CI once it passes.
+- ~~**`npm run lint` fails on `main`**~~ — **FIXED 2026-07-26 on this branch**
+  (`7eeac9e`). It was `src/app/index.tsx:30`, `react-hooks/set-state-in-effect`:
+  `setSelectedDayOverride` called in a `useEffect` body, cascading a render on
+  every plan/draft change, and it mattered beyond style because `app.json` sets
+  `"reactCompiler": true`. Fixed structurally, not suppressed — the screen splits
+  where `plan`/`draft` are known to exist, so the day seeds from a lazy
+  `useState` initializer and the effect is gone. `npm run lint` is now clean.
+  **Still open: add lint to CI**, which runs only `npm test` today. That was the
+  other half of this item and is the part that stops it coming back.
 
 ## Code-level (actionable now)
 
