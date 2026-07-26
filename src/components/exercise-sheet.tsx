@@ -110,15 +110,33 @@ export function ExerciseSheet({
   const pagerRef = useRef<ScrollView>(null);
   const dragY = useSharedValue(0);
 
+  /**
+   * A page is as wide as the pager, **not as wide as the window.**
+   *
+   * The sheet draws a 3px ink border down each side, so its viewport is 6px
+   * narrower than the screen. `pagingEnabled` snaps to multiples of that viewport,
+   * while pages sized to the window are 6px wider than the step — so every page
+   * lands 6px further right than the last. By the fifth exercise the card is ~30px
+   * off, clipped at the right, with the neighbouring page bleeding in on the left.
+   * It looked fine on page 0 because nothing had accumulated yet, which is exactly
+   * what made it look like a scrolling bug rather than a sizing one.
+   *
+   * Measured rather than derived: subtracting a hardcoded 6 would just be the same
+   * assumption written in a second place, and it would rot the moment the border
+   * changes.
+   */
+  const [pageWidth, setPageWidth] = useState(0);
+  const page = pageWidth || width;
+
   // Keep the pager on the index the segment bar (or the caller) asked for.
   // Latched against what we last settled on, or reacting to our own scroll
   // events would fight the finger mid-swipe.
   const settledIndex = useRef(index);
   useEffect(() => {
-    if (settledIndex.current === index) return;
+    if (settledIndex.current === index || pageWidth === 0) return;
     settledIndex.current = index;
-    pagerRef.current?.scrollTo({ x: index * width, animated: true });
-  }, [index, width]);
+    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
+  }, [index, pageWidth]);
 
   /**
    * Put the pager on the exercise that was actually opened.
@@ -129,18 +147,22 @@ export function ExerciseSheet({
    * 1, dropping you on the first exercise. Tapping the last lift in the day landed
    * you on the first one.
    *
-   * Done on the pager's own layout rather than in an effect, because scrolling to
-   * an offset is meaningless until it has a width to scroll within.
+   * Done from the pager's own layout rather than an effect, because scrolling to an
+   * offset is meaningless until there is a width to scroll within — and that width
+   * is the thing this measures.
    */
   const placed = useRef(false);
-  const placePager = () => {
-    if (placed.current || width === 0) return;
+  const onPagerLayout = (e: NativeSyntheticEvent<{ layout: { width: number } }>) => {
+    const w = e.nativeEvent.layout.width;
+    if (w === 0) return;
+    setPageWidth(w);
+    if (placed.current) return;
     placed.current = true;
-    if (index > 0) pagerRef.current?.scrollTo({ x: index * width, animated: false });
+    if (index > 0) pagerRef.current?.scrollTo({ x: index * w, animated: false });
   };
 
   const onPagerSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    const next = Math.round(e.nativeEvent.contentOffset.x / page);
     if (next === settledIndex.current) return;
     settledIndex.current = next;
     Haptics.selectionAsync();
@@ -249,7 +271,7 @@ export function ExerciseSheet({
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          onLayout={placePager}
+          onLayout={onPagerLayout}
           onMomentumScrollEnd={onPagerSettled}
           // Without this the pager takes vertical drags on Android before the
           // card's own scroll ever sees them.
@@ -261,7 +283,7 @@ export function ExerciseSheet({
               key={`${ex.patternId}-${i}`}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              style={{ width }}
+              style={{ width: page }}
               contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 48 }}>
               <HeroCard
                 exercise={ex}
