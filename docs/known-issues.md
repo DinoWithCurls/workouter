@@ -5,30 +5,26 @@ most of it was fixed since (store context split, positional day model, N-day
 plans, error boundary, debounced import, arm64-only APK). Vocabulary/model notes
 live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`.
 
+The four must-fix items that gated the UI branch are **fixed** — three bars, a
+loggable empty bar, `completedWithoutSets`, and lint green and in CI. They are not
+listed here any more: `RELEASES.md` has the summary and `docs/decisions.md` the
+reasoning, and a list of solved problems is not a list of known issues.
+
 ## Code-level (actionable now)
 
 - **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the
-  nearest rung and says nothing: on the dumbbell ladder `3` becomes `2.5` and
-  `3.5` becomes `2.5` too. That is correct behaviour for a typo and wrong for a
-  weight that genuinely exists — Decathlon-style home sets sell a 3 kg dumbbell,
-  which this gym profile has no rung for (2026-07-26). The log then records a lift
-  that did not happen, and nothing distinguishes "snapped" from "entered". The
-  ladder models one gym; a second source of weights has no representation.
-- **One `barbell` implement, two bars with different self-weights.** Its label is
-  `KG (PLATES)` and `snapToRung` treats it as plates-only, which is right for the
-  Smith (counterbalanced, effectively weightless) and wrong for the EZ bar (~10kg,
-  confirmed 2026-07-26). A preacher curl "at 10kg" means the bar itself, but the
-  card will say `KG (PLATES)`. Implement is modelled per *kind*, not per *bar*, so
-  there is nowhere to record a bar's own weight. Worked around in plan `notes` for
-  week 3.
+  nearest rung and says nothing, so nothing distinguishes "snapped" from "entered".
+  The 3kg dumbbell that exposed this is now a real rung, but the behaviour is
+  unchanged for the next weight the ladder does not model.
 - **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
   by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
   it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
-- **`pending` is keyed by row index** (`exercise-card.tsx`). Index-as-identity;
-  removing a row shifts the ones below it. Mitigated by clearing all pending edits
-  on removal — a guard, not a model.
-- **History is `ScrollView` + `.map()`**, no `FlatList`. Fine at current size;
-  grows unbounded.
+- **`pending` is keyed by row index** (`hero-card.tsx` — the accordion it used to
+  live in is gone). Index-as-identity; removing a row shifts the ones below it.
+  Mitigated by clearing all pending edits on removal — a guard, not a model.
+- **History is `ScrollView` + `.map()`**, no `FlatList`. Same in the exercise
+  sheet's pager: every exercise in the day is mounted at once. Fine at 5-8 per
+  day; neither grows unbounded in practice.
 
 ## Model-level (open, deferred to schema/AI work)
 

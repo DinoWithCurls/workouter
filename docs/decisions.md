@@ -123,3 +123,196 @@ It did not. The card already passed `ladder={{next, prev, snap}}`, and in
 `commit()` snaps hand-typed values through `ladder.snap`. `WEIGHT_STEP` was a
 shadowed fallback prop and has now been deleted. The 5.5 kg-dumbbell class of
 error is genuinely fixed and covered by `gym-profile.test.ts`.
+
+---
+
+## 2026-07-26 — `rungWindow` returns a short list rather than a fixed count
+
+The Rung ladder needs a stretch of the rack, not a single step, so `rungWindow`
+joins `nextRung`/`prevRung`/`snapToRung` in `gym-profile.ts`.
+
+The decision inside it: **when the ladder runs out, the window comes back
+shorter.** The alternative — keep the count fixed by borrowing extra rungs from
+above — was rejected twice over. It slides the current rung off the centre of the
+control, so the ladder stops meaning what it looks like; and at the bottom of the
+rack it would draw ticks below the lightest dumbbell in the gym, inventing
+weights, which is the exact class of fiction `snapToRung` exists to prevent.
+
+**Both ends clamp, not just the bottom.** `prevRung` stops at `rungs[0]`, and
+`cardio` has `beyondStep: 0` so `nextRung` stands still too. A loop that trusted
+either to keep moving would emit duplicates and draw three ticks over one rung.
+Guarded in both directions, with a test for each.
+
+*What would change this:* a rung ladder rendered as a scrolling track rather than
+a fixed row of ticks. Then a fixed count buys stable layout and the short-window
+argument weakens.
+
+## 2026-07-26 — The Hero card is a new file, and the seam from 2026-07-25 held
+
+`hero-card.tsx` is new rather than a rewrite of `exercise-card.tsx` (542 lines).
+The accordion path stays alive and logging sessions until the bottom sheet lands,
+so no commit leaves the app half-rebuilt. Only the card's *container* changes at
+that point, so the component is not throwaway.
+
+**The prediction in the entry above it came true:** `set-editing.ts` needed
+**zero changes** to serve a completely different card shape. `commitDecision`,
+`removeDecision`, `valueAt`, `canRemoveRow` and `isRowChecked` all transferred as
+they are. That was the stated test of whether the extraction drew its line in the
+right place, and it passed — the Hero is presentation only.
+
+One thing the Hero adds that the accordion had for free: with only one set
+expanded, a *done* set needs a way back. Tapping a receipt selects it for
+correction and the log button becomes "Save change" — which is `commitDecision`'s
+existing `update` mode, not a new rule.
+
+*What would change this:* if the sheet ends up needing the card to own gesture
+state, "presentation only" stops being true and the split needs revisiting.
+
+## 2026-07-26 — Rack's hard shadow is a sibling View
+
+`shadowOffset`/`shadowRadius` and Android's `elevation` both blur, and elevation
+gives no way to switch the blur off. A blurred shadow reads as glass — the
+previous design language we left because it had no dark mode. Drawing the shadow
+as a solid offset rectangle behind the panel is the only way to get the same hard
+edge on both platforms, and the only way it can take its colour from the palette
+rather than from black at an opacity.
+
+Also: border **width** is written `border-[3px]`, not the `border-ink` key in
+`tailwind.config.js`. That key collides with the `ink` colour name — `border-ink`
+means both "3px" and "ink-coloured", and `border-chip border-ink` resolves by
+rule order. Splitting width from colour removes the ambiguity.
+
+---
+
+## 2026-07-26 — The accordion is dead, and the Hero absorbed what it carried
+
+`src/app/index.tsx` is now a day *list* with a bottom sheet over it, and
+`exercise-card.tsx` (542 lines) is deleted along with `ui/chip.tsx` and
+`ui/stepper.tsx`, which had no other consumer.
+
+**The Hero's three deferrals had to be undone first.** Notes, the how-to drawer
+and the figure were left out of the first cut on the grounds that the accordion
+still carried them — which stopped being true the moment the accordion died.
+`draft.notes` and `draft.romVariant` are both *exported in the log JSON*, so
+shipping the sheet without them would have quietly dropped two fields the coach
+reads, and notes in particular is where a time-pressure substitution gets
+recorded. `restSeconds` was the fourth, caught on a parity read-through.
+
+The figure now shows **by default** rather than behind a toggle (§3): in a card
+that no longer shares the screen with five others there is room, and recognition
+is worthless if you have to go looking for it. Cues stay collapsed.
+
+*What would change this:* nothing about the accordion — but if the sheet turns
+out to be wrong on a device, the thing to restore is the *container*, not the
+card. The Hero is independent of it.
+
+## 2026-07-26 — Sheet dismissal lives on the header, not on the card at scroll-top
+
+Short version (the plan doc that held the long one is deleted): the scroll-position-aware
+version needs a shared flag written by each page's scroll handler and read by the
+pan gesture, and `reactCompiler` rejects both halves under
+`react-hooks/immutability` — a shared value cannot be written after an effect
+reads it, nor mutated through a prop.
+
+Worth stating plainly: **the linter surfaced this, it did not decide it.** Putting
+the drag on the header removes the ambiguity instead of resolving it per-frame at
+runtime, so a downward drag on the card can never be a dismiss that was meant as a
+scroll. Tapping the peek above the sheet is the second way out.
+
+*What would change this:* the header proving hard to hit one-handed mid-set.
+
+## 2026-07-26 — `npm run lint` passes again (must-fix #4)
+
+The failure was `react-hooks/set-state-in-effect` at `index.tsx:30` — an effect
+that seeded the selected day once `plan` and `draft` arrived. Fixed structurally
+rather than suppressed: the screen now splits at the point where those are known
+to exist, so the day seeds from a lazy `useState` initializer and the effect is
+gone. Deliberately still does not recompute — finishing the day you are looking at
+must not yank you to the next one.
+
+CI should gain a lint step now that it is green. That was the other half of #4.
+
+---
+
+## 2026-07-26 — Three bars, and the rule that separates them
+
+Must-fix 1 and 2 turned out to be one modelling error seen from two sides: a
+single `barbell` implement stood for every bar in the gym, so it was plates-only
+(right for the counterbalanced Smith, wrong for the ~10kg EZ bar) *and* its ladder
+started at 5, so no bar could be logged empty.
+
+**The rule: count the bar when its weight is a fact, leave it out when counting it
+would be a guess.**
+
+- `ez_bar` — known ~10kg, so it is counted. Ladder starts at 10, the bar alone, and
+  "preacher curl at 10kg" now means what he says it means.
+- `barbell` — free Olympic bars here run 15-20kg and are unreliably marked, so the
+  bar stays uncounted and a guess never enters the log. 0 means the empty bar.
+- `smith_bar` — the carriage offsets the bar, so plates *are* the load and 0 is a
+  real entry. This was the live bug: the empty Smith bar is his squat on-ramp, the
+  one load he has explicit permission to use, and it recorded as 5kg of plates that
+  were never on the machine.
+
+`barbell` is **kept, not renamed** — plans and logs already naming it must keep
+parsing. Which bar he picks up for a curl is recorded nowhere, so both are offered
+rather than inferred; guessing is how the basis got ambiguous in the first place.
+
+⚠ This changes `gym-profile.json`, which is canonical and mirrored to the skill.
+**Do not run `sync-skill-data` until the build is installed** — the skill's library
+must never get ahead of the phone's.
+
+*What would change this:* him confirming the free bar's actual weight, which would
+move `barbell` into the counted column with the EZ bar.
+
+## 2026-07-26 — `completedWithoutSets`, rather than blocking the state
+
+Must-fix 3. `completed: true` with an empty `setsLogged` now exports
+`completedWithoutSets: true`.
+
+The tempting fix was to stop the state existing — refuse the tap, or derive
+`completed` from the set count. Both are wrong. An exercise done without numbers is
+still an exercise done, and refusing the tap does not recover the sets; it moves
+the loss somewhere quieter, which is exactly what happened the first time (the work
+went into `notes` as prose). The state is legitimate. What was missing is that the
+Log never *said* so, while progression reads `setsLogged` and saw nothing.
+
+Derived at export, never entered — it costs the lifter nothing, per the standing
+rule that a field is harvested rather than asked for.
+
+## 2026-07-26 — Motion is declarative, because the compiler will not allow otherwise
+
+The log-set pop was written first as a shared value driven from the commit handler.
+`reactCompiler` rejects that: a shared value read by `useAnimatedStyle` cannot then
+be written. Rewritten as a custom `entering` animation keyed on the logged-set
+count, so there is no value to write — it starts at 1.16× and settles to 1, a pop
+rather than an entrance, because the number is already on screen and only changing
+meaning.
+
+Set promotion is a `LinearTransition` spring on the Hero block and the receipt row.
+Without it the next set teleports into the slot and the done set vanishes and
+reappears as a chip elsewhere; the spring is what makes them read as one object
+moving. Everything is `undefined` under `useReducedMotion()`, which leaves layout
+instant rather than merely slower.
+
+**Two items from §5 are now moot.** The weight-slider snap described a draggable
+thumb, and the Rung ladder has none — it is taps and `±`, where instant *is* the
+correct feedback for a discrete ladder. Ambient drift died with Tide's gradient.
+
+## 2026-07-26 — The last Material screens, and md3.ts is gone
+
+`history`, `import`, `dialog` and `error-boundary` moved to Rack, which left
+`src/theme/md3.ts` and `use-theme.ts` with no importers. Both deleted: 233 lines,
+and with them the dead `motion.*` tokens and the unused top half of the type scale
+that §10 listed as debt. The redesign did not so much clear that debt as delete the
+file it lived in.
+
+Two boundaries worth remembering, because both fail *silently* — invisible
+elements, not errors:
+
+1. **`Modal` is a separate native root.** The CSS variables `ColourwayProvider`
+   paints do not cross it, so `Dialog` re-applies the palette inside. Anything else
+   that ever renders in a Modal must do the same.
+2. **`ErrorBoundary` renders outside `ColourwayProvider`** — deliberately, so a
+   throw inside the provider is still caught. It therefore paints its own default
+   palette. A screen whose whole job is working when other things have failed
+   cannot depend on a context.

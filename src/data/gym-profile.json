@@ -28,8 +28,22 @@
 
     "barbell": {
       "label": "KG (PLATES)",
-      "basis": "The plates only. The bar is NOT counted — local bars run 5-20kg and are unreliably marked, so counting one means logging a guess. It is a constant that cancels when comparing a lift to itself.",
-      "rungs": [5],
+      "basis": "The plates only, on a free bar. The bar is NOT counted — local Olympic bars run 15-20kg and are unreliably marked, so counting one means logging a guess. It is a constant that cancels when comparing a lift to itself. 0 means the empty bar.",
+      "rungs": [0, 5],
+      "beyondStep": 5
+    },
+
+    "smith_bar": {
+      "label": "KG (PLATES)",
+      "basis": "Plates on the Smith machine, both sides added together. The bar is counterbalanced and effectively weightless, so plate weight IS the load. 0 is real and meaningful here: the empty bar is his squat on-ramp, and it must be loggable as 0 rather than rounding up to the lightest plate.",
+      "rungs": [0, 5],
+      "beyondStep": 5
+    },
+
+    "ez_bar": {
+      "label": "KG (BAR + PLATES)",
+      "basis": "TOTAL weight including the bar. This gym's angled/EZ bar is ~10kg (confirmed 2026-07-26), and because that weight is a known fact rather than a guess it is counted — unlike the free bar. So the lightest possible entry is 10, the bar on its own, and 'preacher curl at 10kg' means exactly what he says it means.",
+      "rungs": [10, 15],
       "beyondStep": 5
     },
 
@@ -92,9 +106,9 @@
     "lateral_raise": ["dumbbell", "pin_stack", "plate_loaded"],
     "front_raise": ["dumbbell", "pin_stack"],
 
-    "preacher_curl": ["barbell", "dumbbell"],
-    "smith_machine_squat": ["barbell"],
-    "smith_machine_bench_press": ["barbell"],
+    "preacher_curl": ["ez_bar", "dumbbell", "barbell"],
+    "smith_machine_squat": ["smith_bar"],
+    "smith_machine_bench_press": ["smith_bar"],
     "barbell_back_squat": ["barbell"],
     "barbell_bench_press": ["barbell"],
     "barbell_overhead_press": ["barbell"],
@@ -102,9 +116,9 @@
     "deadlift": ["barbell"],
     "shrug": ["dumbbell", "barbell"],
     "romanian_deadlift": ["dumbbell", "barbell"],
-    "upright_row": ["pin_stack", "barbell"],
-    "wrist_curl": ["dumbbell", "barbell"],
-    "reverse_curl": ["dumbbell", "barbell"],
+    "upright_row": ["pin_stack", "barbell", "ez_bar"],
+    "wrist_curl": ["dumbbell", "barbell", "ez_bar"],
+    "reverse_curl": ["dumbbell", "barbell", "ez_bar"],
 
     "chest_supported_row": ["plate_loaded"],
     "leg_press": ["plate_loaded"],
@@ -116,9 +130,9 @@
     "calf_raise": ["bodyweight", "dumbbell", "barbell"],
     "seated_calf_raise": ["pin_stack", "plate_loaded"],
 
-    "bicep_curl": ["dumbbell", "barbell", "pin_stack"],
+    "bicep_curl": ["dumbbell", "barbell", "ez_bar", "pin_stack"],
     "incline_chest_press": ["dumbbell", "barbell", "pin_stack"],
-    "lying_triceps_extension": ["dumbbell", "barbell"],
+    "lying_triceps_extension": ["dumbbell", "barbell", "ez_bar"],
 
     "hip_thrust": ["bodyweight", "dumbbell", "barbell", "plate_loaded"],
     "plank": ["bodyweight"],

@@ -1,73 +1,80 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
-import { ExerciseCard } from '@/components/exercise-card';
+import { ExerciseSheet } from '@/components/exercise-sheet';
+import { RackPanel } from '@/components/ui/rack';
+import { ColourwayToggle } from '@/components/ui/colourway-toggle';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
+import type { Plan } from '@/schema';
 import { initialDayNumber } from '@/store/days';
-import { buildLogJson, exerciseKey, findMissingDifficulty, isDayComplete, NO_DRAFT } from '@/store/log';
+import {
+  buildLogJson,
+  exerciseKey,
+  findMissingDifficulty,
+  isDayComplete,
+  isExerciseComplete,
+  type WeekDraft,
+} from '@/store/log';
 import { useStore } from '@/store/store';
-import { makeStyles } from '@/theme/use-theme';
 
 export default function ThisWeekScreen() {
-  const styles = useStyles();
   const router = useRouter();
   const { ready, plan, draft } = useStore();
 
-  // Seeded once, the first time the plan/draft are available, from the first
-  // day not yet complete — not a calendar lookup, since day count and shape
-  // are the Coach's call now. Deliberately does not recompute afterward:
-  // completing the day you're viewing shouldn't yank you to the next one
-  // mid-interaction, same as the old calendar-seeded-once behavior.
-  const [selectedDayOverride, setSelectedDayOverride] = useState<number | null>(null);
-  useEffect(() => {
-    if (selectedDayOverride === null && plan && draft) {
-      setSelectedDayOverride(initialDayNumber(plan, draft));
-    }
-  }, [plan, draft, selectedDayOverride]);
-  const selectedDay = selectedDayOverride ?? 1;
-  const [expanded, setExpanded] = useState<number | null>(0);
-  const [exporting, setExporting] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  // One stable handler the cards call with their own index, rather than a fresh
-  // closure per card per render — which would defeat their memo.
-  const toggleExpand = useCallback(
-    (index: number) => setExpanded((cur) => (cur === index ? null : index)),
-    [],
-  );
-
-  const day = useMemo(
-    () => plan?.days.find((d) => d.dayNumber === selectedDay) ?? null,
-    [plan, selectedDay],
-  );
-
-  if (!ready) return <View style={styles.screen} />;
+  if (!ready) return <View className="flex-1 bg-ground" />;
 
   if (!plan || !draft) {
     return (
-      <SafeAreaView style={[styles.screen, styles.empty]}>
-        <Text style={styles.emptyTitle}>No plan yet</Text>
-        <Text style={styles.emptyBody}>
+      <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-ground p-8">
+        <Text className="text-center text-2xl font-black text-ink">No plan yet</Text>
+        <Text className="text-center text-sm font-medium text-ink/60">
           Ask Claude for this week&apos;s plan, then bring the JSON in from the Import tab.
         </Text>
-        <Pressable onPress={() => router.push('/import')} style={styles.cta}>
-          <Text style={styles.ctaLabel}>Go to Import</Text>
+        <Pressable
+          onPress={() => router.push('/import')}
+          className="mt-2 h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6">
+          <Text className="font-black text-action-ink">GO TO IMPORT</Text>
         </Pressable>
       </SafeAreaView>
     );
   }
+
+  // Split so the day can be seeded with a lazy `useState` initializer below,
+  // which needs `plan` and `draft` to exist. Doing it in an effect instead was
+  // the `react-hooks/set-state-in-effect` error that fails `npm run lint` — and
+  // with `reactCompiler` on, that rule is not a style preference.
+  return <Week plan={plan} draft={draft} />;
+}
+
+function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
+  // Seeded once, from the first day not yet complete. Deliberately does not
+  // recompute: finishing the day you are looking at must not yank you to the
+  // next one mid-interaction.
+  const [selectedDay, setSelectedDay] = useState(() => initialDayNumber(plan, draft));
+
+  /** Which exercise the sheet is open on. Null means the sheet is closed. */
+  const [openExercise, setOpenExercise] = useState<number | null>(null);
+
+  const [exporting, setExporting] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const day = useMemo(
+    () => plan.days.find((d) => d.dayNumber === selectedDay) ?? null,
+    [plan, selectedDay],
+  );
 
   const log = buildLogJson(plan, draft);
   const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
   const empty = loggedExercises === 0;
   const missingDifficulty = findMissingDifficulty(plan, draft);
   const blocked = !empty && missingDifficulty.length > 0;
+  const dayComplete = isDayComplete(plan, draft, selectedDay);
 
   const onCopy = async () => {
     await copyLogToClipboard(log);
@@ -85,28 +92,32 @@ export default function ThisWeekScreen() {
     const first = missingDifficulty[0];
     if (!first) return;
     setExporting(false);
-    setSelectedDayOverride(first.dayNumber);
-    setExpanded(first.exerciseIndex);
+    setSelectedDay(first.dayNumber);
+    setOpenExercise(first.exerciseIndex);
   };
 
-  const dayComplete = isDayComplete(plan, draft, selectedDay);
+  const openAt = (index: number) => {
+    Haptics.selectionAsync();
+    setOpenExercise(index);
+  };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>
+    <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
+      <View className="flex-row items-start gap-3 px-4 pb-3 pt-2">
+        <View className="flex-1 gap-1">
+          <Text className="text-[11px] font-bold tracking-wider text-ink/60">
             WEEK {plan.week} · {plan.phase.toUpperCase()}
           </Text>
-          <Text style={styles.title}>{day?.label ?? `Day ${selectedDay}`}</Text>
+          <Text className="text-3xl font-black text-ink">{day?.label ?? `Day ${selectedDay}`}</Text>
+          <ColourwayToggle />
         </View>
 
         <Pressable
           onPress={() => setExporting(true)}
-          style={styles.exportButton}
           accessibilityRole="button"
-          accessibilityLabel="Export this week's log">
-          <Text style={styles.exportLabel}>Export</Text>
+          accessibilityLabel="Export this week's log"
+          className="h-11 justify-center rounded-control border-[3px] border-ink bg-chip px-4">
+          <Text className="text-xs font-black tracking-wide text-ink">EXPORT</Text>
         </Pressable>
       </View>
 
@@ -164,97 +175,66 @@ export default function ThisWeekScreen() {
         actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
       />
 
-      <DaySelector
-        plan={plan}
-        draft={draft}
-        selected={selectedDay}
-        onSelect={setSelectedDayOverride}
-      />
+      <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
 
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-          {dayComplete ? (
-            <View style={styles.doneBanner}>
-              <Text style={styles.doneBannerText}>✓ Day {selectedDay} done — nice.</Text>
-            </View>
-          ) : null}
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 96 }}>
+        {dayComplete ? (
+          <RackPanel className="bg-state p-4" offset={3}>
+            <Text className="font-black text-ink">✓ Day {selectedDay} done — nice.</Text>
+          </RackPanel>
+        ) : null}
 
-          {/* Every day, not just day 1. coachNotes is plan-level, and the coach is
-              told to put knee cautions and load-change rationale in it — on days
-              2-5 the app used to discard all of it. */}
-          {plan.coachNotes ? (
-            <View style={styles.notesBanner}>
-              <Text style={styles.notesLabel}>COACH NOTES</Text>
-              <Text style={styles.notesBody}>{plan.coachNotes}</Text>
-            </View>
-          ) : null}
+        {/* Every day, not just day 1. coachNotes is plan-level and the coach is
+            told to put load-change rationale in it; days 2-5 used to discard it. */}
+        {plan.coachNotes ? (
+          <RackPanel className="gap-1 p-4" offset={3}>
+            <Text className="text-[11px] font-bold tracking-wider text-ink/50">COACH NOTES</Text>
+            <Text className="text-sm font-medium text-ink">{plan.coachNotes}</Text>
+          </RackPanel>
+        ) : null}
 
-          {day?.exercises.map((exercise, i) => (
-            <ExerciseCard
-              key={`${exercise.patternId}-${i}`}
-              exercise={exercise}
-              draft={draft.exercises[exerciseKey(selectedDay, i)] ?? NO_DRAFT}
-              dayNumber={selectedDay}
-              exerciseIndex={i}
-              expanded={expanded === i}
-              onToggleExpand={toggleExpand}
-            />
-          ))}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {/* The day as a list of *rows*, not cards — the card is the sheet now.
+            This is the peek behind it: where you are, what is left. */}
+        {day?.exercises.map((exercise, i) => {
+          const d = draft.exercises[exerciseKey(selectedDay, i)];
+          const done = d ? isExerciseComplete(exercise, d) : false;
+          const setsDone = d?.sets.length ?? 0;
+
+          return (
+            <Pressable key={`${exercise.patternId}-${i}`} onPress={() => openAt(i)}>
+              <RackPanel className="flex-row items-center gap-3 p-3" offset={3}>
+                <View
+                  className={`h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink ${
+                    done ? 'bg-state' : 'bg-chip'
+                  }`}>
+                  <Text className="text-xs font-black text-ink">{done ? '✓' : i + 1}</Text>
+                </View>
+
+                <View className="flex-1">
+                  <Text className="font-black text-ink" numberOfLines={1}>
+                    {getPattern(exercise.patternId)?.name ?? exercise.patternId}
+                  </Text>
+                  <Text className="text-[11px] font-bold text-ink/50">
+                    {setsDone} / {exercise.targetSets} sets · {exercise.targetReps} reps
+                    {exercise.targetWeightKg == null ? '' : ` · ${exercise.targetWeightKg} kg`}
+                  </Text>
+                </View>
+              </RackPanel>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {openExercise != null && day && day.exercises.length > 0 ? (
+        <ExerciseSheet
+          exercises={day.exercises}
+          draft={draft}
+          dayNumber={selectedDay}
+          index={Math.min(openExercise, day.exercises.length - 1)}
+          onIndexChange={setOpenExercise}
+          onDismiss={() => setOpenExercise(null)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
-
-const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
-  screen: { flex: 1, backgroundColor: colors.background },
-
-  empty: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
-  emptyTitle: { ...type.headlineSmall, color: colors.onSurface, textAlign: 'center' },
-  emptyBody: { ...type.bodyMedium, color: colors.onSurfaceVariant, textAlign: 'center' },
-  cta: {
-    paddingHorizontal: 24,
-    height: 48,
-    borderRadius: shape.full,
-    justifyContent: 'center',
-    marginTop: 8,
-    backgroundColor: colors.primary,
-  },
-  ctaLabel: { ...type.labelLarge, color: colors.onPrimary },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  headerText: { flex: 1 },
-  eyebrow: { ...type.labelSmall, color: colors.onSurfaceVariant },
-  title: { ...type.headlineSmall, color: colors.onSurface },
-  exportButton: {
-    paddingHorizontal: 20,
-    height: 44,
-    borderRadius: shape.full,
-    justifyContent: 'center',
-    backgroundColor: colors.secondaryContainer,
-  },
-  exportLabel: { ...type.labelLarge, color: colors.onSecondaryContainer },
-
-  list: { padding: 16, gap: spacing.md, paddingBottom: spacing.xxl * 2 },
-
-  doneBanner: { padding: 16, borderRadius: shape.lg, backgroundColor: colors.primaryContainer },
-  doneBannerText: { ...type.labelLarge, color: colors.onPrimaryContainer },
-
-  notesBanner: {
-    padding: 16,
-    borderRadius: shape.lg,
-    gap: 4,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  notesLabel: { ...type.labelSmall, color: colors.onSurfaceVariant },
-  notesBody: { ...type.bodyMedium, color: colors.onSurface },
-}));

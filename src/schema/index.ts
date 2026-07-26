@@ -117,6 +117,22 @@ export const LogExerciseSchema = z.object({
    */
   performedOrder: z.number().int().positive().optional(),
   completed: z.boolean().optional(),
+  /**
+   * Set when an exercise is marked done with **no sets recorded against it**.
+   *
+   * `completed` and `setsLogged` are independent, and week 2 exported three
+   * exercises with `completed: true` and `setsLogged: []` — the work had happened
+   * and lived in `notes` as prose, because the implement he actually used wasn't
+   * offered and there was nowhere to put the numbers. Progression reads
+   * `setsLogged`, so those exposures were invisible while the day still read as
+   * finished: the worst possible combination, since it looks like data.
+   *
+   * The state itself is legitimate and is not blocked — an exercise done without
+   * numbers is still an exercise done, and refusing the tap would just move the
+   * loss somewhere quieter. What was missing is that the Log never *said* so.
+   * This is that sentence, and it is derived at export, never entered.
+   */
+  completedWithoutSets: z.boolean().optional(),
   difficulty: z.enum(DIFFICULTIES).optional(),
   notes: z.string().optional(),
   /** The implement actually used — may differ from the plan's if a swap happened at the rack. */

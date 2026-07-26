@@ -4,7 +4,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Plan } from '@/schema';
 import { WeekDraft, isDayComplete } from '@/store/log';
-import { makeStyles } from '@/theme/use-theme';
 
 export function DaySelector({
   plan,
@@ -17,14 +16,15 @@ export function DaySelector({
   selected: number;
   onSelect: (dayNumber: number) => void;
 }) {
-  const styles = useStyles();
-
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={styles.scrollView}
-      contentContainerStyle={styles.row}>
+      // ScrollView's default style always includes flexGrow: 1 whatever you pass,
+      // so without this it competes with the day list below for the remaining
+      // vertical space and roughly halves the screen between them.
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 4 }}>
       {plan.days.map((day) => {
         const isSelected = day.dayNumber === selected;
         const complete = isDayComplete(plan, draft, day.dayNumber);
@@ -38,15 +38,17 @@ export function DaySelector({
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            style={[styles.pill, isSelected ? styles.pillSelected : styles.pillIdle]}>
-            <View style={styles.pillTop}>
-              <Text style={isSelected ? styles.metaOn : styles.metaOff}>DAY {day.dayNumber}</Text>
-              {complete ? (
-                <Text style={isSelected ? styles.metaOn : styles.tick}>✓</Text>
-              ) : null}
+            className={`min-w-[128px] gap-0.5 rounded-control border-[3px] border-ink px-3 py-2 ${
+              isSelected ? 'bg-state' : 'bg-surface'
+            }`}>
+            <View className="flex-row justify-between gap-1.5">
+              <Text className="text-[10px] font-bold tracking-wider text-ink/60">
+                DAY {day.dayNumber}
+              </Text>
+              {complete ? <Text className="text-[10px] font-black text-ink">✓</Text> : null}
             </View>
 
-            <Text style={isSelected ? styles.labelOn : styles.labelOff} numberOfLines={1}>
+            <Text className="text-sm font-black text-ink" numberOfLines={1}>
               {day.label}
             </Text>
           </Pressable>
@@ -55,34 +57,3 @@ export function DaySelector({
     </ScrollView>
   );
 }
-
-const useStyles = makeStyles(({ colors, shape, type }) => ({
-  // ScrollView's own default style always includes flexGrow: 1, regardless of
-  // whether a style prop is passed — without this override it competes with
-  // the main content ScrollView below for the remaining vertical space,
-  // roughly splitting the screen between the two.
-  scrollView: { flexGrow: 0 },
-
-  // alignItems must be explicit: the default 'stretch' let each pill grow to
-  // whatever height the ScrollView was given, rather than sizing to its own
-  // padding + text.
-  row: { alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
-
-  pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    minWidth: 132,
-    gap: 2,
-    borderRadius: shape.lg,
-  },
-  pillIdle: { backgroundColor: colors.surfaceContainer },
-  pillSelected: { backgroundColor: colors.primaryContainer },
-
-  pillTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-
-  metaOn: { ...type.labelSmall, color: colors.onPrimaryContainer },
-  metaOff: { ...type.labelSmall, color: colors.onSurfaceVariant },
-  tick: { ...type.labelSmall, color: colors.primary },
-  labelOn: { ...type.titleSmall, color: colors.onPrimaryContainer },
-  labelOff: { ...type.titleSmall, color: colors.onSurface },
-}));

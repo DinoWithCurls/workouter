@@ -5,6 +5,25 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-07-26
+- **Rack × Rung — the app's own design language, and one-exercise-at-a-time
+  logging.** Material and the accordion are both gone. Colour is data: four
+  authored palettes (Court/Chalk × light/dark) behind eight semantic slots, with
+  the colourway switchable in-app; no component holds a hex. Logging moved into a
+  partial-height bottom sheet paged sideways between lifts, with only the active
+  set expanded and done sets as tappable receipts, and the weight control is now
+  the Rung ladder — the gym's real rungs, with the plan's target as a fixed mark.
+  Deleted with this line: `docs/ui-redesign-plan.md`, the mocks,
+  `exercise-card.tsx`, `chip.tsx`, `stepper.tsx`, `md3.ts`, `use-theme.ts`. The
+  §10 design debt (dead `motion.*` tokens, unused type scale) went with the file
+  it lived in.
+- **The four must-fixes that gated that branch.** One `barbell` implement became
+  three, on the rule *count the bar when its weight is a fact, leave it out when
+  counting it would be a guess* — `ez_bar` (~10kg, counted), `barbell` (unreliably
+  marked, uncounted), `smith_bar` (counterbalanced). Bar ladders start at 0, so the
+  empty Smith bar stops recording as 5kg of plates that were never on. An exercise
+  marked done with no sets now exports `completedWithoutSets: true` instead of
+  looking like a lift that produced no numbers. `npm run lint` passes again and is
+  now a CI step.
 - **Implement swaps are recordable.** Four mappings widened
   (`overhead_triceps_extension`, `preacher_curl`, `calf_raise` → dumbbell;
   `seated_chest_press` → plate-loaded), and the basis label (`KG / DUMBBELL`,

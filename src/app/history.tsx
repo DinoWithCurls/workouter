@@ -1,20 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
+import { RackPanel } from '@/components/ui/rack';
 import { getPattern } from '@/data/movement-library';
 import { Plan } from '@/schema';
 import { WeekDraft, buildLogJson, exerciseKey } from '@/store/log';
 import { useStore, useStoreActions } from '@/store/store';
-import { makeStyles } from '@/theme/use-theme';
 
 type LoadedWeek = { week: number; plan: Plan | null; draft: WeekDraft | null };
 
 export default function HistoryScreen() {
-  const styles = useStyles();
   const { weeks } = useStore();
   const { loadWeek, switchToWeek, deleteWeek } = useStoreActions();
+  const reduceMotion = useReducedMotion();
 
   const [loaded, setLoaded] = useState<LoadedWeek[]>([]);
   const [open, setOpen] = useState<number | null>(null);
@@ -37,9 +38,9 @@ export default function HistoryScreen() {
 
   if (weeks.length === 0) {
     return (
-      <SafeAreaView style={[styles.screen, styles.empty]}>
-        <Text style={styles.emptyTitle}>No history yet</Text>
-        <Text style={styles.emptyBody}>
+      <SafeAreaView className="flex-1 items-center justify-center gap-2 bg-ground p-8">
+        <Text className="text-2xl font-black text-ink">No history yet</Text>
+        <Text className="text-center text-sm font-medium text-ink/60">
           Weeks you import will show up here once you&apos;ve trained them.
         </Text>
       </SafeAreaView>
@@ -47,10 +48,10 @@ export default function HistoryScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <Text style={styles.title}>History</Text>
+    <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
+      <Text className="px-4 py-2 text-3xl font-black text-ink">History</Text>
 
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64, gap: 12 }}>
         {loaded.map(({ week, plan, draft }) => {
           const isOpen = open === week;
           const log = plan && draft ? buildLogJson(plan, draft) : null;
@@ -62,74 +63,81 @@ export default function HistoryScreen() {
             ) ?? 0;
 
           return (
-            <View key={week} style={styles.card}>
-              <Pressable
-                onPress={() => {
-                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  setOpen(isOpen ? null : week);
-                }}
-                accessibilityRole="button"
-                style={styles.cardHeader}>
-                <View style={styles.cardHeaderText}>
-                  <Text style={styles.weekTitle}>Week {week}</Text>
-                  <Text style={styles.weekMeta}>
-                    {plan ? `${plan.phase} · ` : ''}
-                    {daysTrained} of {plan?.days.length ?? daysTrained} days ·{' '}
-                    {setsLogged} set{setsLogged === 1 ? '' : 's'}
-                  </Text>
-                </View>
-                <Text style={styles.chevron}>{isOpen ? '−' : '+'}</Text>
-              </Pressable>
-
-              {isOpen && plan ? (
-                <View style={styles.cardBody}>
-                  {plan.coachNotes ? <Text style={styles.coachNotes}>{plan.coachNotes}</Text> : null}
-
-                  {plan.days.map((day) => (
-                    <View key={day.dayNumber} style={styles.day}>
-                      <Text style={styles.dayLabel}>
-                        DAY {day.dayNumber} · {day.label.toUpperCase()}
-                      </Text>
-
-                      {day.exercises.map((exercise, i) => {
-                        const d = draft?.exercises[exerciseKey(day.dayNumber, i)];
-                        const sets = d?.sets ?? [];
-                        const name = getPattern(exercise.patternId)?.name ?? exercise.patternId;
-
-                        return (
-                          <View key={i} style={styles.row}>
-                            <Text style={styles.movementName} numberOfLines={1}>
-                              {name}
-                            </Text>
-                            <Text style={sets.length ? styles.setsLogged : styles.setsMissing}>
-                              {sets.length
-                                ? sets.map((s) => `${s.weightKg}×${s.reps}`).join('  ')
-                                : 'not logged'}
-                            </Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  ))}
-
-                  <View style={styles.actions}>
-                    <Pressable
-                      onPress={() => switchToWeek(week)}
-                      accessibilityRole="button"
-                      style={[styles.action, styles.actionNeutral]}>
-                      <Text style={styles.actionLabel}>Make active</Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => setPendingDelete({ week, sets: setsLogged })}
-                      accessibilityRole="button"
-                      style={[styles.action, styles.actionDanger]}>
-                      <Text style={styles.actionDangerLabel}>Delete</Text>
-                    </Pressable>
+            <Animated.View key={week} layout={reduceMotion ? undefined : LinearTransition}>
+              <RackPanel className="overflow-hidden" offset={3}>
+                <Pressable
+                  onPress={() => setOpen(isOpen ? null : week)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
+                  className="flex-row items-center gap-3 p-4">
+                  <View className="flex-1">
+                    <Text className="text-lg font-black text-ink">Week {week}</Text>
+                    <Text className="text-[11px] font-bold text-ink/50">
+                      {plan ? `${plan.phase} · ` : ''}
+                      {daysTrained} of {plan?.days.length ?? daysTrained} days · {setsLogged} set
+                      {setsLogged === 1 ? '' : 's'}
+                    </Text>
                   </View>
-                </View>
-              ) : null}
-            </View>
+                  <Text className="text-xl font-black text-ink">{isOpen ? '−' : '+'}</Text>
+                </Pressable>
+
+                {isOpen && plan ? (
+                  <View className="gap-3 px-4 pb-4">
+                    {plan.coachNotes ? (
+                      <Text className="text-xs font-medium text-ink/60">{plan.coachNotes}</Text>
+                    ) : null}
+
+                    {plan.days.map((day) => (
+                      <View key={day.dayNumber} className="gap-1">
+                        <Text className="text-[10px] font-bold tracking-wider text-ink/50">
+                          DAY {day.dayNumber} · {day.label.toUpperCase()}
+                        </Text>
+
+                        {day.exercises.map((exercise, i) => {
+                          const d = draft?.exercises[exerciseKey(day.dayNumber, i)];
+                          const sets = d?.sets ?? [];
+                          const name = getPattern(exercise.patternId)?.name ?? exercise.patternId;
+
+                          return (
+                            <View key={i} className="flex-row items-center gap-2">
+                              <Text className="flex-1 text-sm font-medium text-ink" numberOfLines={1}>
+                                {name}
+                              </Text>
+                              <Text
+                                className={`text-xs font-bold ${
+                                  sets.length ? 'text-ink' : 'text-ink/40'
+                                }`}>
+                                {sets.length
+                                  ? sets.map((s) => `${s.weightKg}×${s.reps}`).join('  ')
+                                  : 'not logged'}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ))}
+
+                    <View className="mt-1 flex-row gap-2">
+                      <Pressable
+                        onPress={() => switchToWeek(week)}
+                        accessibilityRole="button"
+                        className="h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip">
+                        <Text className="text-xs font-black tracking-wide text-ink">
+                          MAKE ACTIVE
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => setPendingDelete({ week, sets: setsLogged })}
+                        accessibilityRole="button"
+                        className="h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-surface">
+                        <Text className="text-xs font-black tracking-wide text-action">DELETE</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : null}
+              </RackPanel>
+            </Animated.View>
           );
         })}
       </ScrollView>
@@ -161,53 +169,3 @@ export default function HistoryScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeStyles(({ colors, shape, spacing, type }) => ({
-  screen: { flex: 1, backgroundColor: colors.background },
-  empty: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 32 },
-  emptyTitle: { ...type.headlineSmall, color: colors.onSurface },
-  emptyBody: { ...type.bodyMedium, color: colors.onSurfaceVariant, textAlign: 'center' },
-
-  title: {
-    ...type.headlineSmall,
-    color: colors.onSurface,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  list: { padding: 16, paddingBottom: 64, gap: spacing.md },
-
-  card: {
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceContainer,
-    borderRadius: shape.xl,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
-  cardHeaderText: { flex: 1 },
-  cardBody: { paddingHorizontal: 16, paddingBottom: 16, gap: spacing.md },
-
-  weekTitle: { ...type.titleMedium, color: colors.onSurface },
-  weekMeta: { ...type.bodySmall, color: colors.onSurfaceVariant },
-  chevron: { ...type.labelLarge, color: colors.onSurfaceVariant },
-  coachNotes: { ...type.bodySmall, color: colors.onSurfaceVariant },
-
-  day: { gap: 4 },
-  dayLabel: { ...type.labelSmall, color: colors.onSurfaceVariant },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  movementName: { ...type.bodyMedium, color: colors.onSurface, flex: 1 },
-  setsLogged: { ...type.bodySmall, color: colors.primary },
-  setsMissing: { ...type.bodySmall, color: colors.onSurfaceVariant },
-
-  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  action: {
-    flex: 1,
-    height: 44,
-    borderWidth: 1,
-    borderRadius: shape.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionNeutral: { borderColor: colors.outline },
-  actionDanger: { borderColor: colors.error },
-  actionLabel: { ...type.labelLarge, color: colors.primary },
-  actionDangerLabel: { ...type.labelLarge, color: colors.error },
-}));

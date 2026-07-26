@@ -1,8 +1,9 @@
+import { vars } from 'nativewind';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { makeStyles } from '@/theme/use-theme';
+import { paletteVars } from '@/theme/palettes';
 
 type Props = { children: React.ReactNode };
 type State = { error: Error | null };
@@ -31,50 +32,39 @@ export class ErrorBoundary extends React.Component<Props, State> {
 }
 
 function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  const styles = useStyles();
+  // This screen sits *outside* `ColourwayProvider` — deliberately, so that a throw
+  // inside the provider is still caught rather than taking the boundary with it.
+  // The cost is that no palette variables have been painted onto the tree here, so
+  // every semantic class would resolve to nothing. It paints its own, from the
+  // default colourway: a screen whose entire job is working when other things have
+  // failed cannot depend on a context.
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.body}>
-        <Text style={styles.title}>Something broke</Text>
-        <Text style={styles.reassure}>
-          Your log is safe — everything you&apos;d already tapped in was saved. This is the screen
-          failing to draw, not the data.
-        </Text>
+    <View style={vars(paletteVars('court', scheme))} className="flex-1">
+      <SafeAreaView className="flex-1 bg-ground">
+        <View className="flex-1 justify-center gap-4 p-6">
+          <Text className="text-3xl font-black text-ink">Something broke</Text>
+          <Text className="text-sm font-medium text-ink/70">
+            Your log is safe — everything you&apos;d already tapped in was saved. This is the screen
+            failing to draw, not the data.
+          </Text>
 
-        <ScrollView style={styles.detailBox} contentContainerStyle={styles.detailPad}>
-          <Text style={styles.detail}>{error.message}</Text>
-        </ScrollView>
+          <ScrollView
+            style={{ maxHeight: 160 }}
+            className="rounded-control border-[2.5px] border-ink bg-surface"
+            contentContainerStyle={{ padding: 12 }}>
+            <Text className="text-xs font-medium text-ink/60">{error.message}</Text>
+          </ScrollView>
 
-        <Pressable onPress={onRetry} accessibilityRole="button" style={styles.retry}>
-          <Text style={styles.retryLabel}>Try again</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+          <Pressable
+            onPress={onRetry}
+            accessibilityRole="button"
+            className="h-14 items-center justify-center rounded-control border-[3px] border-ink bg-action">
+            <Text className="text-sm font-black tracking-wide text-action-ink">TRY AGAIN</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
-
-const useStyles = makeStyles(({ colors, shape, type }) => ({
-  screen: { flex: 1, backgroundColor: colors.background },
-  body: { flex: 1, justifyContent: 'center', gap: 16, padding: 24 },
-
-  title: { ...type.headlineSmall, color: colors.onSurface },
-  reassure: { ...type.bodyMedium, color: colors.onSurfaceVariant },
-
-  detailBox: {
-    maxHeight: 160,
-    borderRadius: shape.md,
-    backgroundColor: colors.surfaceContainer,
-  },
-  detailPad: { padding: 12 },
-  detail: { ...type.bodySmall, color: colors.onSurfaceVariant },
-
-  retry: {
-    height: 56,
-    borderRadius: shape.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-  },
-  retryLabel: { ...type.labelLarge, color: colors.onPrimary },
-}));

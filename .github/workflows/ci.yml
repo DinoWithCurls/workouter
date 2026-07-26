@@ -25,3 +25,13 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+      # Added 2026-07-26, once lint was green again. It matters more than style
+      # here: `app.json` sets `"reactCompiler": true`, so a rule like
+      # `react-hooks/set-state-in-effect` is flagging something the compiler will
+      # act on. That exact error sat on main unnoticed for days precisely because
+      # this step did not exist — CI ran only the tests.
+      #
+      # Deliberately after `npm test`: a failing test is the more useful signal to
+      # read first when both break.
+      - run: npm run lint

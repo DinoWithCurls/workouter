@@ -10,11 +10,29 @@ import raw from './gym-profile.json';
  * Log records the one actually used, and a swap at the rack becomes data instead
  * of a mysterious change in the numbers.
  */
+/**
+ * Three bars, not one.
+ *
+ * `barbell` used to cover every bar in the gym, and that was wrong in two
+ * directions at once: it is plates-only, which is right for the counterbalanced
+ * Smith and wrong for the ~10kg EZ bar, and its ladder started at 5, so an empty
+ * bar could not be logged at all — `snapToRung('barbell', 0)` returned 5 and
+ * recorded plates that were never on.
+ *
+ * **The rule that separates them: count the bar when its weight is a fact, leave
+ * it out when counting it would be a guess.** The EZ bar is a known ~10kg, so it
+ * is counted and the ladder starts at 10 — the bar alone. Free Olympic bars here
+ * run 15-20kg and are unreliably marked, so they stay uncounted and 0 means the
+ * empty bar. The Smith's carriage offsets its bar entirely, so plate weight *is*
+ * the load and 0 is a real, meaningful entry — it is his squat on-ramp.
+ */
 export type ImplementId =
   | 'dumbbell'
   | 'pin_stack'
   | 'plate_loaded'
   | 'barbell'
+  | 'smith_bar'
+  | 'ez_bar'
   | 'assist_stack'
   | 'bodyweight'
   | 'cardio';
@@ -122,6 +140,61 @@ export function snapToRung(implement: ImplementId, value: number): number {
 
   const below = prevRung(implement, above);
   return value - below <= above - value ? below : above;
+}
+
+/**
+ * A stretch of the ladder around `value` — the rungs the Rung control draws.
+ *
+ * The steppers ask "what is one rung from here"; a ladder has to ask "what does
+ * the rack look like around here", which is a different question and the reason
+ * this exists rather than the card calling `nextRung` in a loop.
+ *
+ * **The window is allowed to come back short, and that is the point.** Both ends
+ * of a ladder can clamp — `prevRung` stops at the lightest dumbbell in the gym,
+ * and `cardio` has `beyondStep: 0` so even `nextRung` stands still. A loop that
+ * trusted those functions to keep moving would emit `2.5, 2.5, 2.5` and draw
+ * three ticks where the rack has one. Stopping instead means the bottom of the
+ * rack *looks* like the bottom of the rack: fewer ticks below you, which is the
+ * honest picture. Backfilling the count from above would slide the current rung
+ * off centre and quietly claim weights below the lightest pair exist.
+ *
+ * `currentIndex` saves every caller from hunting for the centre with `indexOf`
+ * on floats it did not compute.
+ */
+export type RungWindow = {
+  /** Ascending, distinct, always containing the snapped value. */
+  rungs: number[];
+  /** Where the snapped value sits in `rungs`. Never -1. */
+  currentIndex: number;
+};
+
+export function rungWindow(
+  implement: ImplementId,
+  value: number,
+  before: number,
+  after: number,
+): RungWindow {
+  const centre = snapToRung(implement, value);
+
+  const below: number[] = [];
+  let cursor = centre;
+  for (let i = 0; i < Math.max(0, before); i++) {
+    const next = prevRung(implement, cursor);
+    if (next >= cursor) break; // bottom of the rack
+    below.unshift(next);
+    cursor = next;
+  }
+
+  const above: number[] = [];
+  cursor = centre;
+  for (let i = 0; i < Math.max(0, after); i++) {
+    const next = nextRung(implement, cursor);
+    if (next <= cursor) break; // no ladder above — an unloaded implement
+    above.push(next);
+    cursor = next;
+  }
+
+  return { rungs: [...below, centre, ...above], currentIndex: below.length };
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
