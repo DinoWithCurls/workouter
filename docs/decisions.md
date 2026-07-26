@@ -208,7 +208,7 @@ card. The Hero is independent of it.
 
 ## 2026-07-26 — Sheet dismissal lives on the header, not on the card at scroll-top
 
-Detailed in `docs/ui-redesign-plan.md` §3. Short version: the scroll-position-aware
+Short version (the plan doc that held the long one is deleted): the scroll-position-aware
 version needs a shared flag written by each page's scroll handler and read by the
 pan gesture, and `reactCompiler` rejects both halves under
 `react-hooks/immutability` — a shared value cannot be written after an effect
