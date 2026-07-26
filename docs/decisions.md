@@ -123,3 +123,61 @@ It did not. The card already passed `ladder={{next, prev, snap}}`, and in
 `commit()` snaps hand-typed values through `ladder.snap`. `WEIGHT_STEP` was a
 shadowed fallback prop and has now been deleted. The 5.5 kg-dumbbell class of
 error is genuinely fixed and covered by `gym-profile.test.ts`.
+
+---
+
+## 2026-07-26 — `rungWindow` returns a short list rather than a fixed count
+
+The Rung ladder needs a stretch of the rack, not a single step, so `rungWindow`
+joins `nextRung`/`prevRung`/`snapToRung` in `gym-profile.ts`.
+
+The decision inside it: **when the ladder runs out, the window comes back
+shorter.** The alternative — keep the count fixed by borrowing extra rungs from
+above — was rejected twice over. It slides the current rung off the centre of the
+control, so the ladder stops meaning what it looks like; and at the bottom of the
+rack it would draw ticks below the lightest dumbbell in the gym, inventing
+weights, which is the exact class of fiction `snapToRung` exists to prevent.
+
+**Both ends clamp, not just the bottom.** `prevRung` stops at `rungs[0]`, and
+`cardio` has `beyondStep: 0` so `nextRung` stands still too. A loop that trusted
+either to keep moving would emit duplicates and draw three ticks over one rung.
+Guarded in both directions, with a test for each.
+
+*What would change this:* a rung ladder rendered as a scrolling track rather than
+a fixed row of ticks. Then a fixed count buys stable layout and the short-window
+argument weakens.
+
+## 2026-07-26 — The Hero card is a new file, and the seam from 2026-07-25 held
+
+`hero-card.tsx` is new rather than a rewrite of `exercise-card.tsx` (542 lines).
+The accordion path stays alive and logging sessions until the bottom sheet lands,
+so no commit leaves the app half-rebuilt. Only the card's *container* changes at
+that point, so the component is not throwaway.
+
+**The prediction in the entry above it came true:** `set-editing.ts` needed
+**zero changes** to serve a completely different card shape. `commitDecision`,
+`removeDecision`, `valueAt`, `canRemoveRow` and `isRowChecked` all transferred as
+they are. That was the stated test of whether the extraction drew its line in the
+right place, and it passed — the Hero is presentation only.
+
+One thing the Hero adds that the accordion had for free: with only one set
+expanded, a *done* set needs a way back. Tapping a receipt selects it for
+correction and the log button becomes "Save change" — which is `commitDecision`'s
+existing `update` mode, not a new rule.
+
+*What would change this:* if the sheet ends up needing the card to own gesture
+state, "presentation only" stops being true and the split needs revisiting.
+
+## 2026-07-26 — Rack's hard shadow is a sibling View
+
+`shadowOffset`/`shadowRadius` and Android's `elevation` both blur, and elevation
+gives no way to switch the blur off. A blurred shadow reads as glass — the
+previous design language we left because it had no dark mode. Drawing the shadow
+as a solid offset rectangle behind the panel is the only way to get the same hard
+edge on both platforms, and the only way it can take its colour from the palette
+rather than from black at an opacity.
+
+Also: border **width** is written `border-[3px]`, not the `border-ink` key in
+`tailwind.config.js`. That key collides with the `ink` colour name — `border-ink`
+means both "3px" and "ink-coloured", and `border-chip border-ink` resolves by
+rule order. Splitting width from colour removes the ambiguity.
