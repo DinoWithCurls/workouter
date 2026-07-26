@@ -1,0 +1,128 @@
+import * as Haptics from 'expo-haptics';
+import { Pressable, Text, View } from 'react-native';
+
+import { getImplement, nextRung, prevRung, rungWindow, type ImplementId } from '@/data/gym-profile';
+
+/** How much of the rack to show either side of where you are. */
+const BEFORE = 3;
+const AFTER = 3;
+
+/**
+ * The load ladder — the spine of the Hero card.
+ *
+ * This **is** the weight control, not a readout next to one. A free slider was
+ * rejected outright: it would let a thumb land between two plates and then have
+ * to lie about where it stopped. Here the only positions that exist are rungs
+ * this gym actually owns, so the control cannot express a weight you could not
+ * load.
+ *
+ * The ladder is also the progress display. `mark` puts a fixed tick on the track
+ * for the weight the plan asked for, so moving up is *spatial* — you slide past
+ * the mark rather than reading two numbers and doing the subtraction. (Last
+ * week's actual load would be the truer mark, but the app has no history to hand
+ * inside a card; the plan's target is derived from it and is what is available.)
+ *
+ * `rungWindow` may return fewer rungs than asked for at the bottom of the rack.
+ * The ticks are laid out with `flex-1` so a short window simply draws fewer,
+ * wider ticks — the bottom of the rack looks like the bottom of the rack.
+ */
+export function RungLadder({
+  implement,
+  value,
+  onChange,
+  mark,
+}: {
+  implement: ImplementId;
+  value: number;
+  onChange: (next: number) => void;
+  /** The plan's target, drawn as a fixed reference tick. */
+  mark?: number | null;
+}) {
+  const { rungs, currentIndex } = rungWindow(implement, value, BEFORE, AFTER);
+  const { label } = getImplement(implement);
+
+  const go = (next: number) => {
+    if (next === value) return;
+    Haptics.selectionAsync();
+    onChange(next);
+  };
+
+  return (
+    <View className="gap-1.5">
+      <View className="flex-row items-center gap-2">
+        <LadderKey
+          glyph="−"
+          label={`decrease ${label || 'weight'}`}
+          onPress={() => go(prevRung(implement, value))}
+        />
+
+        <View className="h-14 flex-1 flex-row items-end">
+          {rungs.map((rung, i) => {
+            const current = i === currentIndex;
+            const marked = mark != null && rung === mark;
+
+            return (
+              <Pressable
+                key={rung}
+                onPress={() => go(rung)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: current }}
+                accessibilityLabel={`${rung} kilograms`}
+                // Ticks are thin but the finger is not: the Pressable takes the
+                // full height and an equal share of the width, so the target is
+                // a column you can hit, not a 3px line.
+                className="h-full flex-1 items-center justify-end">
+                <Text
+                  className={`mb-1 text-[11px] font-bold ${
+                    current ? 'text-ink' : marked ? 'text-mark' : 'text-transparent'
+                  }`}
+                  numberOfLines={1}>
+                  {rung}
+                </Text>
+                <View
+                  className={`w-[3px] rounded-full ${
+                    current ? 'h-8 bg-state' : marked ? 'h-6 bg-mark' : 'h-4 bg-ink/30'
+                  }`}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <LadderKey
+          glyph="+"
+          label={`increase ${label || 'weight'}`}
+          onPress={() => go(nextRung(implement, value))}
+        />
+      </View>
+
+      {/* The one line on screen that says what the number *means* — one dumbbell
+          or every plate on the bar. A set logged against the wrong basis is
+          unreadable later, and week 2 produced exactly that. */}
+      {label ? <Text className="text-center text-[10px] font-bold text-ink/50">{label}</Text> : null}
+    </View>
+  );
+}
+
+function LadderKey({
+  glyph,
+  label,
+  onPress,
+}: {
+  glyph: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      // 48dp: the minimum target that survives being tapped mid-set with tired
+      // hands. Everything else in the row may shrink; these do not.
+      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
+      <Text className="text-2xl font-black leading-none text-ink">{glyph}</Text>
+    </Pressable>
+  );
+}

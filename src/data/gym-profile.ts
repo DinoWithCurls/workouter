@@ -124,4 +124,59 @@ export function snapToRung(implement: ImplementId, value: number): number {
   return value - below <= above - value ? below : above;
 }
 
+/**
+ * A stretch of the ladder around `value` — the rungs the Rung control draws.
+ *
+ * The steppers ask "what is one rung from here"; a ladder has to ask "what does
+ * the rack look like around here", which is a different question and the reason
+ * this exists rather than the card calling `nextRung` in a loop.
+ *
+ * **The window is allowed to come back short, and that is the point.** Both ends
+ * of a ladder can clamp — `prevRung` stops at the lightest dumbbell in the gym,
+ * and `cardio` has `beyondStep: 0` so even `nextRung` stands still. A loop that
+ * trusted those functions to keep moving would emit `2.5, 2.5, 2.5` and draw
+ * three ticks where the rack has one. Stopping instead means the bottom of the
+ * rack *looks* like the bottom of the rack: fewer ticks below you, which is the
+ * honest picture. Backfilling the count from above would slide the current rung
+ * off centre and quietly claim weights below the lightest pair exist.
+ *
+ * `currentIndex` saves every caller from hunting for the centre with `indexOf`
+ * on floats it did not compute.
+ */
+export type RungWindow = {
+  /** Ascending, distinct, always containing the snapped value. */
+  rungs: number[];
+  /** Where the snapped value sits in `rungs`. Never -1. */
+  currentIndex: number;
+};
+
+export function rungWindow(
+  implement: ImplementId,
+  value: number,
+  before: number,
+  after: number,
+): RungWindow {
+  const centre = snapToRung(implement, value);
+
+  const below: number[] = [];
+  let cursor = centre;
+  for (let i = 0; i < Math.max(0, before); i++) {
+    const next = prevRung(implement, cursor);
+    if (next >= cursor) break; // bottom of the rack
+    below.unshift(next);
+    cursor = next;
+  }
+
+  const above: number[] = [];
+  cursor = centre;
+  for (let i = 0; i < Math.max(0, after); i++) {
+    const next = nextRung(implement, cursor);
+    if (next <= cursor) break; // no ladder above — an unloaded implement
+    above.push(next);
+    cursor = next;
+  }
+
+  return { rungs: [...below, centre, ...above], currentIndex: below.length };
+}
+
 const round = (n: number) => Math.round(n * 100) / 100;

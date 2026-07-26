@@ -7,6 +7,7 @@ import {
   nextRung,
   prevRung,
   rungAtOrAbove,
+  rungWindow,
   snapToRung,
 } from '../gym-profile';
 
@@ -175,5 +176,59 @@ describe('snapToRung — the guardrail the app never had', () => {
     expect(snapToRung('dumbbell', 21)).toBe(20);
     expect(snapToRung('dumbbell', 23)).toBe(25);
     expect(rungAtOrAbove('dumbbell', 21)).toBe(25);
+  });
+});
+
+describe('rungWindow — the stretch of rack the ladder draws', () => {
+  it('centres on the current rung and reports where it is', () => {
+    const { rungs, currentIndex } = rungWindow('dumbbell', 10, 2, 2);
+
+    expect(rungs).toEqual([5, 7.5, 10, 12.5, 15]);
+    expect(currentIndex).toBe(2);
+    expect(rungs[currentIndex]).toBe(10);
+  });
+
+  it('snaps a weight that does not exist before drawing anything', () => {
+    // Otherwise the ladder would render a tick for 5.5kg — the exact fiction
+    // snapToRung was written to prevent.
+    const { rungs, currentIndex } = rungWindow('dumbbell', 5.5, 1, 1);
+
+    expect(rungs).toEqual([3, 5, 7.5]);
+    expect(rungs[currentIndex]).toBe(5);
+  });
+
+  it('crosses the seam where the dumbbell ladder changes gear', () => {
+    expect(rungWindow('dumbbell', 17.5, 2, 3).rungs).toEqual([12.5, 15, 17.5, 20, 25, 30]);
+  });
+
+  it('comes back SHORT at the bottom of the rack instead of repeating it', () => {
+    // prevRung clamps: walked naively it yields 2.5, 2.5, 2.5 and the ladder
+    // draws three ticks where the gym owns one pair.
+    const { rungs, currentIndex } = rungWindow('dumbbell', 2.5, 3, 2);
+
+    expect(rungs).toEqual([2.5, 3, 5]);
+    expect(currentIndex).toBe(0);
+  });
+
+  it('comes back short at the bottom of a single-rung stack too', () => {
+    const { rungs, currentIndex } = rungWindow('pin_stack', 5, 4, 2);
+
+    expect(rungs).toEqual([5, 10, 15]);
+    expect(currentIndex).toBe(0);
+  });
+
+  it('stops upward as well, on an implement with no ladder above', () => {
+    // cardio is rungs [0] with beyondStep 0, so nextRung stands still. The
+    // upward walk has to guard the clamp exactly like the downward one — a
+    // window is not free to assume the ladder only ends underneath you.
+    expect(rungWindow('cardio', 0, 2, 3)).toEqual({ rungs: [0], currentIndex: 0 });
+  });
+
+  it('keeps climbing above the listed rungs, since the rack has no ceiling', () => {
+    expect(rungWindow('plate_loaded', 60, 2, 2).rungs).toEqual([50, 55, 60, 65, 70]);
+  });
+
+  it('asked for nothing either side, returns just where you are', () => {
+    expect(rungWindow('dumbbell', 12.5, 0, 0)).toEqual({ rungs: [12.5], currentIndex: 0 });
   });
 });
