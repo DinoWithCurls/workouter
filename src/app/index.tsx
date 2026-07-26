@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
 import { ExerciseCard } from '@/components/exercise-card';
+import { ColourwayToggle } from '@/components/ui/colourway-toggle';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { getPattern } from '@/data/movement-library';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
@@ -99,6 +100,7 @@ export default function ThisWeekScreen() {
             WEEK {plan.week} · {plan.phase.toUpperCase()}
           </Text>
           <Text style={styles.title}>{day?.label ?? `Day ${selectedDay}`}</Text>
+          <ColourwayToggle />
         </View>
 
         <Pressable

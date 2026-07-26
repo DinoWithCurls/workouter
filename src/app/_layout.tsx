@@ -3,8 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
+import '../../global.css';
+
 import { ErrorBoundary } from '@/components/error-boundary';
 import { StoreProvider, useStore } from '@/store/store';
+import { ColourwayProvider, useColourway } from '@/theme/colourway';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -12,9 +15,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <ErrorBoundary>
-      <StoreProvider>
-        <Shell />
-      </StoreProvider>
+      <ColourwayProvider>
+        <StoreProvider>
+          <Shell />
+        </StoreProvider>
+      </ColourwayProvider>
     </ErrorBoundary>
   );
 }
@@ -22,12 +27,16 @@ export default function RootLayout() {
 function Shell() {
   const { colors, dark } = useTheme();
   const { ready } = useStore();
+  const { ready: colourwayReady } = useColourway();
 
   // Hold the splash until the stored plan and log are back from AsyncStorage,
-  // so the app never flashes an empty week before rehydrating.
+  // so the app never flashes an empty week before rehydrating. The colourway is
+  // read from the same storage and gated the same way — otherwise a cold start
+  // paints the default palette for a frame and then corrects itself, which is a
+  // visible colour flash rather than a subtle one.
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    if (ready && colourwayReady) SplashScreen.hideAsync();
+  }, [ready, colourwayReady]);
 
   return (
     <>
