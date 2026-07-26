@@ -2,6 +2,7 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import '../../global.css';
 
@@ -14,13 +15,18 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <ErrorBoundary>
-      <ColourwayProvider>
-        <StoreProvider>
-          <Shell />
-        </StoreProvider>
-      </ColourwayProvider>
-    </ErrorBoundary>
+    // Required by react-native-gesture-handler, and required *outermost* — the
+    // exercise sheet's drag-to-dismiss and swipe-between-lifts are gestures, and
+    // without this root they do not fail loudly, they simply never fire.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <ColourwayProvider>
+          <StoreProvider>
+            <Shell />
+          </StoreProvider>
+        </ColourwayProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }
 

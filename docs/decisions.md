@@ -181,3 +181,53 @@ Also: border **width** is written `border-[3px]`, not the `border-ink` key in
 `tailwind.config.js`. That key collides with the `ink` colour name — `border-ink`
 means both "3px" and "ink-coloured", and `border-chip border-ink` resolves by
 rule order. Splitting width from colour removes the ambiguity.
+
+---
+
+## 2026-07-26 — The accordion is dead, and the Hero absorbed what it carried
+
+`src/app/index.tsx` is now a day *list* with a bottom sheet over it, and
+`exercise-card.tsx` (542 lines) is deleted along with `ui/chip.tsx` and
+`ui/stepper.tsx`, which had no other consumer.
+
+**The Hero's three deferrals had to be undone first.** Notes, the how-to drawer
+and the figure were left out of the first cut on the grounds that the accordion
+still carried them — which stopped being true the moment the accordion died.
+`draft.notes` and `draft.romVariant` are both *exported in the log JSON*, so
+shipping the sheet without them would have quietly dropped two fields the coach
+reads, and notes in particular is where a time-pressure substitution gets
+recorded. `restSeconds` was the fourth, caught on a parity read-through.
+
+The figure now shows **by default** rather than behind a toggle (§3): in a card
+that no longer shares the screen with five others there is room, and recognition
+is worthless if you have to go looking for it. Cues stay collapsed.
+
+*What would change this:* nothing about the accordion — but if the sheet turns
+out to be wrong on a device, the thing to restore is the *container*, not the
+card. The Hero is independent of it.
+
+## 2026-07-26 — Sheet dismissal lives on the header, not on the card at scroll-top
+
+Detailed in `docs/ui-redesign-plan.md` §3. Short version: the scroll-position-aware
+version needs a shared flag written by each page's scroll handler and read by the
+pan gesture, and `reactCompiler` rejects both halves under
+`react-hooks/immutability` — a shared value cannot be written after an effect
+reads it, nor mutated through a prop.
+
+Worth stating plainly: **the linter surfaced this, it did not decide it.** Putting
+the drag on the header removes the ambiguity instead of resolving it per-frame at
+runtime, so a downward drag on the card can never be a dismiss that was meant as a
+scroll. Tapping the peek above the sheet is the second way out.
+
+*What would change this:* the header proving hard to hit one-handed mid-set.
+
+## 2026-07-26 — `npm run lint` passes again (must-fix #4)
+
+The failure was `react-hooks/set-state-in-effect` at `index.tsx:30` — an effect
+that seeded the selected day once `plan` and `draft` arrived. Fixed structurally
+rather than suppressed: the screen now splits at the point where those are known
+to exist, so the day seeds from a lazy `useState` initializer and the effect is
+gone. Deliberately still does not recompute — finishing the day you are looking at
+must not yank you to the next one.
+
+CI should gain a lint step now that it is green. That was the other half of #4.

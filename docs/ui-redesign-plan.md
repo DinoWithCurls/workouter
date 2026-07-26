@@ -153,9 +153,20 @@ Two independent decisions (they got conflated once — noting it so we don't aga
 **Gesture arbitration** (three gestures, cleanly separated):
 - Swipe sideways → previous / next exercise.
 - Scroll up/down → card content taller than the sheet.
-- Drag down **from the top / grabber** → dismiss the sheet. Dismiss only fires when
-  the inner scroll is already at the top; otherwise a downward drag scrolls content.
-  User is on gesture nav (no nav bar), so nothing competes with the down-swipe.
+- Drag down **on the sheet header** (grabber + title + segment strip) → dismiss.
+
+> **BUILT 2026-07-26, and narrower than the line above used to claim.** The
+> original wording was "dismiss fires when the inner scroll is already at the top;
+> otherwise a downward drag scrolls content." That needs a shared flag written by
+> each page's scroll handler and read by the pan gesture — and with `reactCompiler`
+> on, both halves are rejected by `react-hooks/immutability`: a shared value cannot
+> be written after an effect has read it, nor mutated through a prop. Confining the
+> drag to the header is not a lint workaround; it removes the ambiguity rather than
+> resolving it at runtime, so a downward drag on the card can never be a dismiss
+> that was meant as a scroll. Tapping the peek above the sheet also closes it.
+> Revisit only if the header proves hard to hit on a real phone.
+
+User is on gesture nav (no nav bar), so nothing competes with the down-swipe.
 
 The **day** shrinks from a list to a slim segmented progress bar (e.g. `3/6`).
 Order stays reorderable (swipe freely / tap the bar to jump) — matters because he

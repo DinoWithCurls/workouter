@@ -111,6 +111,21 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
   },
 };
 
+/**
+ * A slot as a colour string React Native can parse.
+ *
+ * The escape hatch for the handful of places a class name cannot reach —
+ * `react-native-svg` stroke props, `placeholderTextColor` — which take a colour
+ * *value*, not a style. Commas are not decoration: the triplets are stored
+ * space-separated for Tailwind's `rgb(var(--x) / <alpha>)` syntax, and RN's
+ * colour parser does not accept that spelling.
+ *
+ * Everything that *can* use a semantic class name must; this is not a general
+ * way to read colours out of the palette.
+ */
+export const paletteColor = (colourway: Colourway, scheme: Scheme, slot: keyof PaletteSlots) =>
+  `rgb(${PALETTES[colourway][scheme][slot].split(' ').join(', ')})`;
+
 /** CSS variable name for a slot, e.g. `actionInk` → `--action-ink`. */
 export const cssVarName = (slot: keyof PaletteSlots): string =>
   `--${slot.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

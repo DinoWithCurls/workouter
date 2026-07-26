@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 
+import { Diagram } from '@/components/diagrams';
 import { RackPanel } from '@/components/ui/rack';
 import { RungLadder } from '@/components/ui/rung-ladder';
 import {
@@ -10,7 +11,13 @@ import {
   implementsFor,
   isLoaded,
 } from '@/data/gym-profile';
-import { getPattern } from '@/data/movement-library';
+import {
+  defaultRomVariantFor,
+  getPattern,
+  romVariantsFor,
+} from '@/data/movement-library';
+import { useColourway } from '@/theme/colourway';
+import { paletteColor } from '@/theme/palettes';
 import { DIFFICULTIES, type Difficulty, type PlanExercise } from '@/schema';
 import { setRowsFor, type ExerciseDraft } from '@/store/log';
 import {
@@ -37,10 +44,11 @@ import { useStoreActions } from '@/store/store';
  * would mean the accordion and the Hero could disagree about what "✓" does while
  * both look correct.
  *
- * Deferred from this first cut, deliberately: the notes field, the "how to do
- * it" drawer, and the figure. What proves the language is the Hero and the
- * ladder on a real phone, and those three cost vertical space in the way of it.
- * The accordion still carries them until the sheet lands.
+ * The figure shows **by default** rather than behind a toggle. In a card that no
+ * longer shares the screen with five others there is room, and the image is doing
+ * *recognition* — am I at the right machine, set up the right way — which is
+ * worth nothing if you have to go looking for it. The written cues stay one tap
+ * away, because after a few weeks you stop reading them.
  */
 export const HeroCard = memo(function HeroCard({
   exercise,
@@ -60,8 +68,13 @@ export const HeroCard = memo(function HeroCard({
   const implement =
     draft.implement ?? exercise.implement ?? defaultImplementFor(exercise.patternId);
 
+  const romOptions = romVariantsFor(exercise.patternId);
+  const romVariant =
+    draft.romVariant ?? exercise.romVariant ?? defaultRomVariantFor(exercise.patternId);
+
   const [extraRows, setExtraRows] = useState(0);
   const [pending, setPending] = useState<PendingEdits>({});
+  const [showCues, setShowCues] = useState(false);
 
   /**
    * A done set you tapped to correct. Null means "whatever comes next", which is
@@ -125,9 +138,23 @@ export const HeroCard = memo(function HeroCard({
   const active = activeIndex != null ? valueAt(rows, pending, activeIndex) : null;
   const editingDone = activeIndex != null && rows[activeIndex].logged;
 
+  const { colourway, scheme } = useColourway();
+  const activeRomCues = romVariant ? romOptions?.[romVariant]?.cues ?? [] : [];
+
   return (
     <RackPanel className="gap-5 p-4">
       <View className="flex-row items-start gap-3">
+        {/* Recognition, not instruction — so it sits beside the name rather than
+            in a drawer under it. */}
+        <View className="rounded-control border-[2.5px] border-ink bg-chip p-1">
+          <Diagram
+            patternId={exercise.patternId}
+            stroke={paletteColor(colourway, scheme, 'ink')}
+            accent={paletteColor(colourway, scheme, 'action')}
+            size={64}
+          />
+        </View>
+
         <View className="flex-1">
           <Text className="text-xl font-black text-ink" numberOfLines={2}>
             {pattern?.name ?? exercise.patternId}
@@ -135,17 +162,23 @@ export const HeroCard = memo(function HeroCard({
           <Text className="text-[11px] font-bold tracking-wider text-ink/50">
             {(pattern?.muscle ?? '').toUpperCase()}
           </Text>
-        </View>
-
-        <View className="items-end">
-          <Text className="text-base font-black text-ink">
+          <Text className="mt-1 text-sm font-black text-ink">
             {exercise.targetSets} × {exercise.targetReps}
+            <Text className="font-bold text-ink/50">
+              {exercise.targetWeightKg == null
+                ? '  bodyweight'
+                : `  @ ${exercise.targetWeightKg} kg`}
+            </Text>
           </Text>
           <Text className="text-[11px] font-bold text-ink/50">
-            {exercise.targetWeightKg == null ? 'bodyweight' : `${exercise.targetWeightKg} kg`}
+            REST {exercise.restSeconds}s
           </Text>
         </View>
       </View>
+
+      {exercise.notes ? (
+        <Text className="text-sm font-medium text-ink/70">{exercise.notes}</Text>
+      ) : null}
 
       {/* Movements loaded more than one way get a picker. Movements with a single
           implement still show its label on the ladder, unpressable — the label is
@@ -158,6 +191,22 @@ export const HeroCard = memo(function HeroCard({
               label={getImplement(id).label}
               selected={implement === id}
               onPress={() => patch({ implement: id })}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {/* Range of motion is a second axis from implement — calf_raise off a
+          platform vs flat-footed is the same machine, a different movement — so
+          it gets its own row rather than being folded into the picker above. */}
+      {romOptions && Object.keys(romOptions).length > 1 ? (
+        <View className="flex-row flex-wrap gap-2">
+          {Object.entries(romOptions).map(([id, variant]) => (
+            <Pill
+              key={id}
+              label={variant.label}
+              selected={romVariant === id}
+              onPress={() => patch({ romVariant: id })}
             />
           ))}
         </View>
@@ -296,6 +345,50 @@ export const HeroCard = memo(function HeroCard({
           {draft.completed ? '✓ COMPLETED' : 'MARK COMPLETED'}
         </Text>
       </Pressable>
+
+      {/* Free text, and the one field the coach reads as prose. It is also where
+          a swap under time pressure ends up ("did these instead"), so it must
+          not be harder to reach than the thing it explains. */}
+      <TextInput
+        value={draft.notes}
+        onChangeText={(notes) => patch({ notes })}
+        placeholder="Notes"
+        placeholderTextColor={paletteColor(colourway, scheme, 'mark')}
+        multiline
+        className="min-h-16 rounded-control border-[2.5px] border-ink bg-chip p-3 text-sm font-medium text-ink"
+        textAlignVertical="top"
+      />
+
+      {/* Last, and collapsed: after a few weeks you stop reading the cues, and
+          they should not cost space between you and the set every session. */}
+      {pattern ? (
+        <View>
+          <Pressable onPress={() => setShowCues((s) => !s)} hitSlop={8}>
+            <Text className="text-sm font-bold text-ink/60">
+              {showCues ? '− Cues' : '+ Cues'}
+            </Text>
+          </Pressable>
+
+          {showCues ? (
+            <View className="mt-2 gap-2 rounded-control border-[2.5px] border-ink bg-chip p-3">
+              <Text className="text-[11px] font-bold tracking-wider text-ink/50">SPOT IT</Text>
+              <Text className="text-sm font-medium text-ink">{pattern.spotIt}</Text>
+
+              <Text className="mt-1 text-[11px] font-bold tracking-wider text-ink/50">FORM</Text>
+              {[...activeRomCues, ...pattern.cues].map((cue, i) => (
+                <View key={i} className="flex-row gap-2">
+                  <Text className="text-sm font-black text-action">·</Text>
+                  <Text className="flex-1 text-sm font-medium text-ink">{cue}</Text>
+                </View>
+              ))}
+
+              <Pressable onPress={() => Linking.openURL(pattern.youtube)} hitSlop={8}>
+                <Text className="mt-1 text-sm font-bold text-action">Watch on YouTube ↗</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </RackPanel>
   );
 });
