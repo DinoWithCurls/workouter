@@ -14,6 +14,13 @@ live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`
   which this gym profile has no rung for (2026-07-26). The log then records a lift
   that did not happen, and nothing distinguishes "snapped" from "entered". The
   ladder models one gym; a second source of weights has no representation.
+- **One `barbell` implement, two bars with different self-weights.** Its label is
+  `KG (PLATES)` and `snapToRung` treats it as plates-only, which is right for the
+  Smith (counterbalanced, effectively weightless) and wrong for the EZ bar (~10kg,
+  confirmed 2026-07-26). A preacher curl "at 10kg" means the bar itself, but the
+  card will say `KG (PLATES)`. Implement is modelled per *kind*, not per *bar*, so
+  there is nowhere to record a bar's own weight. Worked around in plan `notes` for
+  week 3.
 - **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
   by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
   it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
