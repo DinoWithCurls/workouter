@@ -1,5 +1,9 @@
 # UI Redesign Plan — "Tide"
 
+> ⚠ **2026-07-26: the language is no longer settled.** Tide was authored entirely
+> in light and the app already ships dark mode — see **§2.1**. Resolve that before
+> building anything; it may mean replacing Tide, not patching it.
+
 > Status: **direction agreed, build DEFERRED.** Nothing in `src/` changes until the
 > planned library work (42→72 movement expansion on `feat/library-expansion` + its
 > SKILL.md text) has shipped. This doc captures the decisions so the build is a
@@ -34,6 +38,39 @@ Tide is defined as **tokens** (see §7 — this is deliberately engine-independe
   added later via `expo-font`.
 - **Elevation** — never a border; frost + soft teal-tinted shadow.
 - **Motion** — see §5.
+
+### 2.1 ⚠ BLOCKER — Tide has no dark mode, and the app already has one
+
+Found 2026-07-26. This doc did not mention dark mode anywhere; the design was
+authored, mocked and agreed entirely in light.
+
+**The app supports dark today** and has since before this plan: `app.json` sets
+`userInterfaceStyle: "automatic"`, `md3.ts` carries a full `darkScheme` beside
+`lightScheme`, `useTheme()` follows the system preference, and the status bar
+flips with it. **So building Tide as written is a regression, not a gap** — it
+removes something that works.
+
+It is not a palette swap. Tide's two load-bearing ideas are both light-native:
+
+- **"Frosted-white translucent surfaces"** over **"aqua/mint radial-gradient
+  grounds."** Frosted *white* over a dark ground is fog, not frost. Dark needs an
+  inverted frost (dark translucent, light hairline) over a deep teal-black ground.
+- **Depth instead of borders.** Soft shadow is how Tide separates surfaces, and
+  shadow barely reads on dark — dark UIs conventionally separate by *lightening*
+  the surface, which fights "never a border" and the translucency at once. The
+  "two frosted layers = mud" problem §4 solves with Hero gets worse, not better.
+
+**Decide the language against dark before building any of it — Tide is not
+locked.** If frosted translucency can't be made to work twice, the honest move is
+to pick a language that survives both schemes rather than to bolt a dark palette
+onto one that doesn't. Steel / Scoreboard / Editorial (§Prototypes) were judged in
+light only and deserve a second look under this constraint. Re-render the mocks in
+both schemes before choosing — the decision is visual and prose won't settle it.
+
+Mechanism is free either way: NativeWind gives `dark:` variants off `colorScheme`,
+and re-tokened `makeStyles` already switches on `useTheme().dark`. **The missing
+work is the second set of values and the judgement of what frosted-dark looks
+like** — token-layer work, not a polish pass. It lands with §9 step 2 or not at all.
 
 ## 3. Structure
 
@@ -141,7 +178,9 @@ this at the start of the build, not now.
 
 Small, verifiable steps, phone-testable early:
 1. Settle the engine (§7).
-2. **Tide token file** replacing `md3.ts` values (color, shape, type, motion, blur).
+2. **Tide token file** replacing `md3.ts` values (color, shape, type, motion, blur)
+   — **in both schemes, or the language changes (§2.1).** `md3.ts` carries a
+   `darkScheme` today; a token file with one scheme is a regression.
 3. **Sheet + one-at-a-time shell** in `src/app/index.tsx` (replaces the accordion
    list); wire the swipe pager + drag-to-dismiss + progress bar.
 4. **Hero exercise card** rebuilt against Tide tokens — start here on-device so the
