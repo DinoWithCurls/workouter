@@ -32,13 +32,24 @@ describe('gym profile — every movement can be loaded', () => {
   });
 });
 
-describe('dumbbell ladder — 2.5s to 20kg, then 5s', () => {
+describe('dumbbell ladder — 2.5s to 20kg, then 5s, plus one odd 3', () => {
   // The ladder is NOT uniform, which is why a single WEIGHT_STEP was always
-  // going to be wrong somewhere.
+  // going to be wrong somewhere. The 3 proves the point twice over: it is not
+  // on any step from anything.
   it('climbs in 2.5 up to 20', () => {
-    expect(nextRung('dumbbell', 2.5)).toBe(5);
+    expect(nextRung('dumbbell', 5)).toBe(7.5);
     expect(nextRung('dumbbell', 10)).toBe(12.5);
     expect(nextRung('dumbbell', 17.5)).toBe(20);
+  });
+
+  it('treats the odd 3kg pair as a real rung, not a rounding error', () => {
+    // This gym has one 3kg pair between the 2.5 and the 5 (confirmed
+    // 2026-07-26). Before it was modelled, logging 3kg silently recorded 2.5.
+    expect(snapToRung('dumbbell', 3)).toBe(3);
+    expect(nextRung('dumbbell', 2.5)).toBe(3);
+    expect(nextRung('dumbbell', 3)).toBe(5);
+    expect(prevRung('dumbbell', 5)).toBe(3);
+    expect(prevRung('dumbbell', 3)).toBe(2.5);
   });
 
   it('climbs in 5 above 20', () => {
@@ -51,7 +62,7 @@ describe('dumbbell ladder — 2.5s to 20kg, then 5s', () => {
     expect(prevRung('dumbbell', 25)).toBe(20);
     expect(prevRung('dumbbell', 30)).toBe(25);
     expect(prevRung('dumbbell', 20)).toBe(17.5);
-    expect(prevRung('dumbbell', 5)).toBe(2.5);
+    expect(prevRung('dumbbell', 7.5)).toBe(5);
   });
 
   it('invents no ceiling — the rack is deeper than anyone has looked', () => {

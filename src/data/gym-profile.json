@@ -7,7 +7,8 @@
     "dumbbell": {
       "label": "KG / DUMBBELL",
       "basis": "The weight of one dumbbell, not the pair.",
-      "rungs": [2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20],
+      "note": "The 3 is real and deliberate — this gym has one odd 3kg pair sitting between the 2.5 and the 5 of the otherwise-standard Indian ladder (confirmed 2026-07-26). It is a genuine rung, so the coach may progress 2.5 -> 3, which matters most on lateral and rear-delt work where 2.5 -> 5 is a doubling.",
+      "rungs": [2.5, 3, 5, 7.5, 10, 12.5, 15, 17.5, 20],
       "beyondStep": 5
     },
 
