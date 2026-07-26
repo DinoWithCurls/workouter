@@ -7,11 +7,13 @@ live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`
 
 ## Code-level (actionable now)
 
-- **The weight stepper ignores the rung ladder.** `WEIGHT_STEP = 2.5`
-  (`exercise-card.tsx:24`) still drives the stepper (`step={WEIGHT_STEP}`), even
-  though `gym-profile.ts` already models real rungs (`nextRung` / `snapToRung`).
-  So the stepper can still produce an off-ladder load (27.5 on a 5 kg stack).
-  Wire the stepper to the implement's rungs.
+- **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the
+  nearest rung and says nothing: on the dumbbell ladder `3` becomes `2.5` and
+  `3.5` becomes `2.5` too. That is correct behaviour for a typo and wrong for a
+  weight that genuinely exists — Decathlon-style home sets sell a 3 kg dumbbell,
+  which this gym profile has no rung for (2026-07-26). The log then records a lift
+  that did not happen, and nothing distinguishes "snapped" from "entered". The
+  ladder models one gym; a second source of weights has no representation.
 - **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
   by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
   it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
