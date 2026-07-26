@@ -147,9 +147,13 @@ export const ExerciseCard = memo(function ExerciseCard({
             <Chip label={`Rest ${exercise.restSeconds}s`} />
           </View>
 
-          {/* Only movements loaded more than one way here get a picker — e.g.
-              bicep_curl as dumbbell, barbell, or machine each have a different
-              weight basis. Single-implement movements have nothing to choose. */}
+          {/* Movements loaded more than one way get a picker — e.g. bicep_curl as
+              dumbbell, barbell, or machine each have a different weight basis.
+              Movements with a single implement still show it, unpressable: the
+              label is what says whether the number means one dumbbell or the total
+              on the bar, and a set logged against the wrong basis is unreadable
+              later. Week 2 had dumbbells recorded both ways because this row was
+              hidden whenever there was nothing to choose. */}
           {implementOptions.length > 1 ? (
             <View style={styles.chipRow}>
               {implementOptions.map((id) => (
@@ -163,6 +167,10 @@ export const ExerciseCard = memo(function ExerciseCard({
                   }}
                 />
               ))}
+            </View>
+          ) : implement && isLoaded(implement) ? (
+            <View style={styles.chipRow}>
+              <Chip label={getImplement(implement).label} />
             </View>
           ) : null}
 

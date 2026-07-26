@@ -3,6 +3,7 @@ import {
   defaultImplementFor,
   getImplement,
   implementsFor,
+  isLoaded,
   nextRung,
   prevRung,
   rungAtOrAbove,
@@ -21,6 +22,33 @@ describe('gym profile — every movement can be loaded', () => {
     expect(implementsFor('bicep_curl')).toEqual(['dumbbell', 'barbell', 'pin_stack']);
     expect(implementsFor('incline_chest_press')).toEqual(['dumbbell', 'barbell', 'pin_stack']);
     expect(defaultImplementFor('bicep_curl')).toBe('dumbbell');
+  });
+
+  it('offers the implement he actually used, not just the prescribed one', () => {
+    // Every entry here is a movement he performed with something the profile did
+    // not list. The card only renders the implement picker when there is more than
+    // one option, so a single-implement mapping left him no way to record the swap
+    // and the sets ended up as prose in `notes` — invisible to progression.
+    // Week 2 (2026-07-26) produced all four.
+    expect(implementsFor('overhead_triceps_extension')).toContain('dumbbell');
+    expect(implementsFor('preacher_curl')).toContain('dumbbell');
+    expect(implementsFor('calf_raise')).toContain('dumbbell');
+    // Two chest press machines side by side, one pin-stack and one plate-loaded.
+    expect(implementsFor('seated_chest_press')).toContain('plate_loaded');
+  });
+
+  it('gives every loaded movement a basis label to display', () => {
+    // The label ("KG / DUMBBELL", "KG (TOTAL PLATES)") is the only thing on screen
+    // that says what the number means. A movement whose implement has no label can
+    // be logged against the wrong basis with nothing to catch it.
+    // `cardio` is deliberately unlabelled — there is no weight to describe, and
+    // the card skips the row entirely for it via `isLoaded`.
+    const unlabelled = PATTERN_IDS.filter((id) =>
+      implementsFor(id)
+        .filter(isLoaded)
+        .some((imp) => !getImplement(imp).label?.trim()),
+    );
+    expect(unlabelled).toEqual([]);
   });
 
   it('marks the assist stack as inverted, and nothing else', () => {
