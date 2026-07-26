@@ -112,9 +112,14 @@ and the split is an architecture decision to make *now* even if the picker ships
 - Each theme costs **two palettes**, light and dark, not one. That is the real per-theme
   price, and it is why the count should stay small (3-4).
 
-So: **one language, several colourways, each designed in both schemes.** The colour
-experiments in §2.2 become the themes rather than being thrown away — which is the
-cheap version of what he was asking for.
+**DECIDED 2026-07-26: no theme picker, and no colour picker either.** He deferred
+both — *"ignore the theme picker for a later date... We will not provide a color
+picker as well."* The app ships **one colourway**, chosen from the exploration in
+`docs/mocks/rack-rung-colourways.html`.
+
+The token discipline above still stands, and is now the *only* reason to keep it:
+colour as data is what makes the chosen scheme changeable in one commit after he has
+seen it on the phone. Build it that way and never write a hex in a component.
 
 ## 3. Structure
 
