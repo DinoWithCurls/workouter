@@ -5,34 +5,10 @@ most of it was fixed since (store context split, positional day model, N-day
 plans, error boundary, debounced import, arm64-only APK). Vocabulary/model notes
 live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`.
 
-## ✅ MUST-FIX list — all four closed on `feat/ui-redesign` (2026-07-26)
-
-His call: these rode on this branch rather than getting branches of their own.
-All four are now fixed. Kept here, struck through, until the branch merges — then
-this section goes.
-
-- ~~**One `barbell` implement, two bars.**~~ **FIXED** (`30ccb9b`). Split into
-  three, on the rule *count the bar when its weight is a fact, leave it out when
-  counting it would be a guess*: `ez_bar` (known ~10kg, counted, ladder starts at
-  the bar), `barbell` (free Olympic bars run 15-20kg here and are unreliably
-  marked, so uncounted), `smith_bar` (counterbalanced, plates are the load).
-  `barbell` was kept rather than renamed so existing plans and logs still parse.
-- ~~**A zero-load bar cannot be expressed.**~~ **FIXED** (`30ccb9b`). The bar
-  ladders now start at 0, so `snapToRung('smith_bar', 0)` is `0`. The empty Smith
-  bar — his squat on-ramp — no longer records as 5kg of plates that were never on.
-- ~~**`completed` is independent of whether anything was logged.**~~ **FIXED**
-  (`30ccb9b`). Exports `completedWithoutSets: true` for that combination. The state
-  itself is deliberately *not* blocked: an exercise done without numbers is still
-  done, and refusing the tap moves the loss somewhere quieter instead of recovering
-  it. What was missing is that the Log never said so.
-- ~~**`npm run lint` fails on `main`**~~ **FIXED** (`7eeac9e`), and lint is now a
-  CI step (`30ccb9b`) so it cannot silently come back. Fixed structurally: the
-  screen splits where `plan`/`draft` are known to exist, so the day seeds from a
-  lazy `useState` initializer and the offending effect is gone.
-
-⚠ **`gym-profile.json` changed**, and it is canonical and mirrored to the skill.
-**Do not run `sync-skill-data` until the build is installed on the phone** — the
-skill's library must never get ahead of the app's.
+The four must-fix items that gated the UI branch are **fixed** — three bars, a
+loggable empty bar, `completedWithoutSets`, and lint green and in CI. They are not
+listed here any more: `RELEASES.md` has the summary and `docs/decisions.md` the
+reasoning, and a list of solved problems is not a list of known issues.
 
 ## Code-level (actionable now)
 
