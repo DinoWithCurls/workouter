@@ -5,38 +5,34 @@ most of it was fixed since (store context split, positional day model, N-day
 plans, error boundary, debounced import, arm64-only APK). Vocabulary/model notes
 live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`.
 
-## ⚠ MUST FIX before the UI branch merges
+## ✅ MUST-FIX list — all four closed on `feat/ui-redesign` (2026-07-26)
 
-His call, 2026-07-26: these ride on `feat/ui-redesign` rather than getting branches
-of their own. **Do not merge that branch with these still open — raise them first.**
+His call: these rode on this branch rather than getting branches of their own.
+All four are now fixed. Kept here, struck through, until the branch merges — then
+this section goes.
 
-- **One `barbell` implement, two bars with different self-weights.** Its label is
-  `KG (PLATES)` and `snapToRung` treats it as plates-only, which is right for the
-  Smith (counterbalanced, effectively weightless) and wrong for the EZ bar (~10kg,
-  confirmed 2026-07-26). A preacher curl "at 10kg" means the bar itself, but the
-  card says `KG (PLATES)`. Implement is modelled per *kind*, not per *bar*, so
-  there is nowhere to record a bar's own weight. Worked around in plan `notes` for
-  week 3 — the workaround is prose he has to read mid-set, which is not a fix.
-- **A zero-load bar cannot be expressed.** `barbell` rungs start at 5, and
-  `snapToRung` clamps anything at or below the first rung up to it — so
-  `snapToRung('barbell', 0)` is `5`. On a counterbalanced Smith the empty bar is a
-  real, meaningful load (it is the squat on-ramp), and logging it truthfully is
-  impossible: it records as 5kg of plates that were never on. Same class of bug as
-  the missing 3kg rung, which is now fixed.
-- **`completed` is independent of whether anything was logged.** Three week-2
-  exercises exported with `completed: true` and `setsLogged: []` — the work lived
-  in `notes` as prose. Progression reads `setsLogged`, so those exposures are
-  invisible while the day still reads as finished. Either the flag should reflect
-  logged sets or the export should say plainly that a completed exercise has none.
-- ~~**`npm run lint` fails on `main`**~~ — **FIXED 2026-07-26 on this branch**
-  (`7eeac9e`). It was `src/app/index.tsx:30`, `react-hooks/set-state-in-effect`:
-  `setSelectedDayOverride` called in a `useEffect` body, cascading a render on
-  every plan/draft change, and it mattered beyond style because `app.json` sets
-  `"reactCompiler": true`. Fixed structurally, not suppressed — the screen splits
-  where `plan`/`draft` are known to exist, so the day seeds from a lazy
-  `useState` initializer and the effect is gone. `npm run lint` is now clean.
-  **Still open: add lint to CI**, which runs only `npm test` today. That was the
-  other half of this item and is the part that stops it coming back.
+- ~~**One `barbell` implement, two bars.**~~ **FIXED** (`30ccb9b`). Split into
+  three, on the rule *count the bar when its weight is a fact, leave it out when
+  counting it would be a guess*: `ez_bar` (known ~10kg, counted, ladder starts at
+  the bar), `barbell` (free Olympic bars run 15-20kg here and are unreliably
+  marked, so uncounted), `smith_bar` (counterbalanced, plates are the load).
+  `barbell` was kept rather than renamed so existing plans and logs still parse.
+- ~~**A zero-load bar cannot be expressed.**~~ **FIXED** (`30ccb9b`). The bar
+  ladders now start at 0, so `snapToRung('smith_bar', 0)` is `0`. The empty Smith
+  bar — his squat on-ramp — no longer records as 5kg of plates that were never on.
+- ~~**`completed` is independent of whether anything was logged.**~~ **FIXED**
+  (`30ccb9b`). Exports `completedWithoutSets: true` for that combination. The state
+  itself is deliberately *not* blocked: an exercise done without numbers is still
+  done, and refusing the tap moves the loss somewhere quieter instead of recovering
+  it. What was missing is that the Log never said so.
+- ~~**`npm run lint` fails on `main`**~~ **FIXED** (`7eeac9e`), and lint is now a
+  CI step (`30ccb9b`) so it cannot silently come back. Fixed structurally: the
+  screen splits where `plan`/`draft` are known to exist, so the day seeds from a
+  lazy `useState` initializer and the offending effect is gone.
+
+⚠ **`gym-profile.json` changed**, and it is canonical and mirrored to the skill.
+**Do not run `sync-skill-data` until the build is installed on the phone** — the
+skill's library must never get ahead of the app's.
 
 ## Code-level (actionable now)
 
