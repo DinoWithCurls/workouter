@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -31,8 +31,13 @@ const DISMISS_AFTER = 110;
 /** A flick this fast leaves even if it was short. */
 const DISMISS_VELOCITY = 900;
 
-/** Sideways movement that means "change exercise", so the sheet stops listening. */
-const HORIZONTAL_SLOP = 15;
+/**
+ * How much of the day is left showing above the sheet.
+ *
+ * Big enough to be a *target*, not a hairline: it is one of the two ways out, and
+ * a scrim you cannot reliably hit is not an exit.
+ */
+const PEEK = 96;
 
 const SPRING = { damping: 20, stiffness: 220, mass: 0.6 };
 
@@ -82,9 +87,25 @@ export function ExerciseSheet({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  // The peek: enough of the day left visible above to keep your place, and to
-  // give the sheet something to be *in front of*.
-  const sheetHeight = Math.max(320, height - insets.top - 72);
+  /**
+   * The sheet is sized from its **measured container**, not from the window.
+   *
+   * Deriving it as `height - insets.top - PEEK` was wrong by the height of the
+   * native tab bar, which sits below this container and which the window height
+   * knows nothing about. The sheet came out taller than the space it lived in, so
+   * the `flex-1` peek above it collapsed to nothing — no scrim left to tap — and
+   * the grabber was pushed up under the status bar, where Android owns the touch.
+   * Both exits were gone at once, and the only draggable strip was whatever
+   * slipped below the system bar.
+   *
+   * Measuring costs one extra frame and cannot be wrong about a bar it never has
+   * to know about.
+   */
+  const [containerHeight, setContainerHeight] = useState(0);
+  const sheetHeight =
+    containerHeight > 0
+      ? Math.max(320, containerHeight - PEEK)
+      : Math.max(320, height - insets.top - insets.bottom - PEEK * 2);
 
   const pagerRef = useRef<ScrollView>(null);
   const dragY = useSharedValue(0);
@@ -98,6 +119,25 @@ export function ExerciseSheet({
     settledIndex.current = index;
     pagerRef.current?.scrollTo({ x: index * width, animated: true });
   }, [index, width]);
+
+  /**
+   * Put the pager on the exercise that was actually opened.
+   *
+   * The effect above cannot do it: `settledIndex` starts life holding the opening
+   * index, so on mount it matches and returns early. The pager therefore stayed on
+   * page 0 while the header read "5 of 5" — and the first swipe reported position
+   * 1, dropping you on the first exercise. Tapping the last lift in the day landed
+   * you on the first one.
+   *
+   * Done on the pager's own layout rather than in an effect, because scrolling to
+   * an offset is meaningless until it has a width to scroll within.
+   */
+  const placed = useRef(false);
+  const placePager = () => {
+    if (placed.current || width === 0) return;
+    placed.current = true;
+    if (index > 0) pagerRef.current?.scrollTo({ x: index * width, animated: false });
+  };
 
   const onPagerSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.round(e.nativeEvent.contentOffset.x / width);
@@ -116,8 +156,13 @@ export function ExerciseSheet({
   const pan = Gesture.Pan()
     // Downward only. Flicking the header up must not drag the sheet off the top
     // of the screen.
-    .activeOffsetY(10)
-    .failOffsetX([-HORIZONTAL_SLOP, HORIZONTAL_SLOP])
+    //
+    // No `failOffsetX`: an earlier version bailed out on 15px of sideways drift,
+    // which made the drag feel like it only worked if you found exactly the right
+    // spot. Nothing in the header wants a horizontal gesture — the segment strip
+    // is taps, and the pager is a sibling — so there is nothing to yield to, and
+    // a thumb dragging down a phone is never perfectly vertical.
+    .activeOffsetY(8)
     .onUpdate((e) => {
       dragY.value = Math.max(0, e.translationY);
     })
@@ -136,7 +181,10 @@ export function ExerciseSheet({
   const exercise = exercises[index];
 
   return (
-    <View className="absolute inset-0 justify-end" pointerEvents="box-none">
+    <View
+      className="absolute inset-0 justify-end"
+      pointerEvents="box-none"
+      onLayout={(e) => setContainerHeight(e.nativeEvent.layout.height)}>
       {/* Tapping the peek is the other way out — the same affordance the drag
           has, for when your thumb is nowhere near the grabber. */}
       <Pressable
@@ -153,19 +201,37 @@ export function ExerciseSheet({
         <GestureDetector gesture={pan}>
           {/* The drag handle is this whole block, not just the pill: grabber,
               title and segment strip together are a target you can find without
-              looking, which is the point mid-set. */}
-          <View>
-            <View className="items-center pb-1 pt-2">
+              looking, which is the point mid-set.
+
+              `collapsable={false}` because Android's view flattening will happily
+              delete a plain wrapper View that has no style of its own — and a view
+              that does not exist natively cannot receive a gesture. */}
+          <View collapsable={false} className="pt-2">
+            <View className="items-center pb-1">
               <View className="h-1.5 w-12 rounded-full bg-ink/30" />
             </View>
 
-            <View className="px-4 pb-2">
-              <Text className="text-[11px] font-bold tracking-wider text-ink/50">
-                {index + 1} OF {exercises.length}
-              </Text>
-              <Text className="text-lg font-black text-ink" numberOfLines={1}>
-                {getPattern(exercise.patternId)?.name ?? exercise.patternId}
-              </Text>
+            <View className="flex-row items-start gap-2 px-4 pb-2">
+              <View className="flex-1">
+                <Text className="text-[11px] font-bold tracking-wider text-ink/50">
+                  {index + 1} OF {exercises.length}
+                </Text>
+                <Text className="text-lg font-black text-ink" numberOfLines={1}>
+                  {getPattern(exercise.patternId)?.name ?? exercise.patternId}
+                </Text>
+              </View>
+
+              {/* An explicit way out. The drag and the scrim are both better when
+                  they work, but neither announces itself, and a sheet you cannot
+                  obviously leave is the wrong thing to hand someone mid-set. */}
+              <Pressable
+                onPress={leave}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="close exercise"
+                className="h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink bg-chip">
+                <Text className="text-sm font-black leading-none text-ink">✕</Text>
+              </Pressable>
             </View>
 
             <SegmentBar
@@ -183,6 +249,7 @@ export function ExerciseSheet({
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onLayout={placePager}
           onMomentumScrollEnd={onPagerSettled}
           // Without this the pager takes vertical drags on Android before the
           // card's own scroll ever sees them.
