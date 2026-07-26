@@ -5,22 +5,41 @@ most of it was fixed since (store context split, positional day model, N-day
 plans, error boundary, debounced import, arm64-only APK). Vocabulary/model notes
 live in `CONTEXT.md`; the AI-era model questions live in `docs/ai-connection.md`.
 
-## Code-level (actionable now)
+## ⚠ MUST FIX before the UI branch merges
 
-- **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the
-  nearest rung and says nothing: on the dumbbell ladder `3` becomes `2.5` and
-  `3.5` becomes `2.5` too. That is correct behaviour for a typo and wrong for a
-  weight that genuinely exists — Decathlon-style home sets sell a 3 kg dumbbell,
-  which this gym profile has no rung for (2026-07-26). The log then records a lift
-  that did not happen, and nothing distinguishes "snapped" from "entered". The
-  ladder models one gym; a second source of weights has no representation.
+His call, 2026-07-26: these ride on `feat/ui-redesign` rather than getting branches
+of their own. **Do not merge that branch with these still open — raise them first.**
+
 - **One `barbell` implement, two bars with different self-weights.** Its label is
   `KG (PLATES)` and `snapToRung` treats it as plates-only, which is right for the
   Smith (counterbalanced, effectively weightless) and wrong for the EZ bar (~10kg,
   confirmed 2026-07-26). A preacher curl "at 10kg" means the bar itself, but the
-  card will say `KG (PLATES)`. Implement is modelled per *kind*, not per *bar*, so
+  card says `KG (PLATES)`. Implement is modelled per *kind*, not per *bar*, so
   there is nowhere to record a bar's own weight. Worked around in plan `notes` for
-  week 3.
+  week 3 — the workaround is prose he has to read mid-set, which is not a fix.
+- **A zero-load bar cannot be expressed.** `barbell` rungs start at 5, and
+  `snapToRung` clamps anything at or below the first rung up to it — so
+  `snapToRung('barbell', 0)` is `5`. On a counterbalanced Smith the empty bar is a
+  real, meaningful load (it is the squat on-ramp), and logging it truthfully is
+  impossible: it records as 5kg of plates that were never on. Same class of bug as
+  the missing 3kg rung, which is now fixed.
+- **`completed` is independent of whether anything was logged.** Three week-2
+  exercises exported with `completed: true` and `setsLogged: []` — the work lived
+  in `notes` as prose. Progression reads `setsLogged`, so those exposures are
+  invisible while the day still reads as finished. Either the flag should reflect
+  logged sets or the export should say plainly that a completed exercise has none.
+- **`npm run lint` fails on `main`** — `src/app/index.tsx:30`,
+  `react-hooks/set-state-in-effect`: `setSelectedDayOverride` is called directly in
+  a `useEffect` body, causing a cascading render on every plan/draft change. Matters
+  beyond style because `app.json` sets `"reactCompiler": true`. CI runs only
+  `npm test`, so this was never gated — add lint to CI once it passes.
+
+## Code-level (actionable now)
+
+- **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the
+  nearest rung and says nothing, so nothing distinguishes "snapped" from "entered".
+  The 3kg dumbbell that exposed this is now a real rung, but the behaviour is
+  unchanged for the next weight the ladder does not model.
 - **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
   by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
   it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
