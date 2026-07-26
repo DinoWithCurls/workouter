@@ -43,11 +43,12 @@ skill's library must never get ahead of the app's.
 - **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
   by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
   it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
-- **`pending` is keyed by row index** (`exercise-card.tsx`). Index-as-identity;
-  removing a row shifts the ones below it. Mitigated by clearing all pending edits
-  on removal — a guard, not a model.
-- **History is `ScrollView` + `.map()`**, no `FlatList`. Fine at current size;
-  grows unbounded.
+- **`pending` is keyed by row index** (`hero-card.tsx` — the accordion it used to
+  live in is gone). Index-as-identity; removing a row shifts the ones below it.
+  Mitigated by clearing all pending edits on removal — a guard, not a model.
+- **History is `ScrollView` + `.map()`**, no `FlatList`. Same in the exercise
+  sheet's pager: every exercise in the day is mounted at once. Fine at 5-8 per
+  day; neither grows unbounded in practice.
 
 ## Model-level (open, deferred to schema/AI work)
 
