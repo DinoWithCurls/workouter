@@ -231,3 +231,88 @@ gone. Deliberately still does not recompute — finishing the day you are lookin
 must not yank you to the next one.
 
 CI should gain a lint step now that it is green. That was the other half of #4.
+
+---
+
+## 2026-07-26 — Three bars, and the rule that separates them
+
+Must-fix 1 and 2 turned out to be one modelling error seen from two sides: a
+single `barbell` implement stood for every bar in the gym, so it was plates-only
+(right for the counterbalanced Smith, wrong for the ~10kg EZ bar) *and* its ladder
+started at 5, so no bar could be logged empty.
+
+**The rule: count the bar when its weight is a fact, leave it out when counting it
+would be a guess.**
+
+- `ez_bar` — known ~10kg, so it is counted. Ladder starts at 10, the bar alone, and
+  "preacher curl at 10kg" now means what he says it means.
+- `barbell` — free Olympic bars here run 15-20kg and are unreliably marked, so the
+  bar stays uncounted and a guess never enters the log. 0 means the empty bar.
+- `smith_bar` — the carriage offsets the bar, so plates *are* the load and 0 is a
+  real entry. This was the live bug: the empty Smith bar is his squat on-ramp, the
+  one load he has explicit permission to use, and it recorded as 5kg of plates that
+  were never on the machine.
+
+`barbell` is **kept, not renamed** — plans and logs already naming it must keep
+parsing. Which bar he picks up for a curl is recorded nowhere, so both are offered
+rather than inferred; guessing is how the basis got ambiguous in the first place.
+
+⚠ This changes `gym-profile.json`, which is canonical and mirrored to the skill.
+**Do not run `sync-skill-data` until the build is installed** — the skill's library
+must never get ahead of the phone's.
+
+*What would change this:* him confirming the free bar's actual weight, which would
+move `barbell` into the counted column with the EZ bar.
+
+## 2026-07-26 — `completedWithoutSets`, rather than blocking the state
+
+Must-fix 3. `completed: true` with an empty `setsLogged` now exports
+`completedWithoutSets: true`.
+
+The tempting fix was to stop the state existing — refuse the tap, or derive
+`completed` from the set count. Both are wrong. An exercise done without numbers is
+still an exercise done, and refusing the tap does not recover the sets; it moves
+the loss somewhere quieter, which is exactly what happened the first time (the work
+went into `notes` as prose). The state is legitimate. What was missing is that the
+Log never *said* so, while progression reads `setsLogged` and saw nothing.
+
+Derived at export, never entered — it costs the lifter nothing, per the standing
+rule that a field is harvested rather than asked for.
+
+## 2026-07-26 — Motion is declarative, because the compiler will not allow otherwise
+
+The log-set pop was written first as a shared value driven from the commit handler.
+`reactCompiler` rejects that: a shared value read by `useAnimatedStyle` cannot then
+be written. Rewritten as a custom `entering` animation keyed on the logged-set
+count, so there is no value to write — it starts at 1.16× and settles to 1, a pop
+rather than an entrance, because the number is already on screen and only changing
+meaning.
+
+Set promotion is a `LinearTransition` spring on the Hero block and the receipt row.
+Without it the next set teleports into the slot and the done set vanishes and
+reappears as a chip elsewhere; the spring is what makes them read as one object
+moving. Everything is `undefined` under `useReducedMotion()`, which leaves layout
+instant rather than merely slower.
+
+**Two items from §5 are now moot.** The weight-slider snap described a draggable
+thumb, and the Rung ladder has none — it is taps and `±`, where instant *is* the
+correct feedback for a discrete ladder. Ambient drift died with Tide's gradient.
+
+## 2026-07-26 — The last Material screens, and md3.ts is gone
+
+`history`, `import`, `dialog` and `error-boundary` moved to Rack, which left
+`src/theme/md3.ts` and `use-theme.ts` with no importers. Both deleted: 233 lines,
+and with them the dead `motion.*` tokens and the unused top half of the type scale
+that §10 listed as debt. The redesign did not so much clear that debt as delete the
+file it lived in.
+
+Two boundaries worth remembering, because both fail *silently* — invisible
+elements, not errors:
+
+1. **`Modal` is a separate native root.** The CSS variables `ColourwayProvider`
+   paints do not cross it, so `Dialog` re-applies the palette inside. Anything else
+   that ever renders in a Modal must do the same.
+2. **`ErrorBoundary` renders outside `ColourwayProvider`** — deliberately, so a
+   throw inside the provider is still caught. It therefore paints its own default
+   palette. A screen whose whole job is working when other things have failed
+   cannot depend on a context.

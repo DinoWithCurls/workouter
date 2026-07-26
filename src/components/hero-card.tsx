@@ -1,6 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  LinearTransition,
+  useReducedMotion,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { Diagram } from '@/components/diagrams';
 import { RackPanel } from '@/components/ui/rack';
@@ -98,6 +104,16 @@ export const HeroCard = memo(function HeroCard({
     (p: Partial<ExerciseDraft>) => updateExercise(dayNumber, exerciseIndex, p),
     [updateExercise, dayNumber, exerciseIndex],
   );
+
+  const reduceMotion = useReducedMotion();
+
+  /**
+   * Set promotion. Without a layout spring the next set does not *rise* into the
+   * Hero slot — it teleports, and the done set vanishes and reappears as a chip
+   * somewhere above. This is what makes the two read as the same object moving.
+   * `undefined` under reduced motion leaves the layout instant rather than slow.
+   */
+  const promote = reduceMotion ? undefined : LinearTransition.springify().damping(18);
 
   const commitRow = (i: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -214,11 +230,12 @@ export const HeroCard = memo(function HeroCard({
 
       {/* Done sets, as receipts. Tap one to correct it; ✕ forgets it. */}
       {rows.some((r) => r.logged) ? (
-        <View className="flex-row flex-wrap gap-2">
+        <Animated.View layout={promote} className="flex-row flex-wrap gap-2">
           {rows.map((row, i) =>
             row.logged ? (
               <Receipt
                 key={i}
+                reduceMotion={reduceMotion}
                 index={i}
                 weightKg={row.weightKg}
                 reps={row.reps}
@@ -229,20 +246,33 @@ export const HeroCard = memo(function HeroCard({
               />
             ) : null,
           )}
-        </View>
+        </Animated.View>
       ) : null}
 
       {activeIndex != null && active != null ? (
-        <View className="gap-3">
+        <Animated.View layout={promote} className="gap-3">
           <Text className="text-[11px] font-bold tracking-wider text-ink/50">
             {editingDone ? `FIXING SET ${activeIndex + 1}` : `SET ${activeIndex + 1}`}
           </Text>
 
           {loaded && implement ? (
             <>
-              <Text className="text-center text-6xl font-black leading-none text-ink">
+              {/* The log-set pop — the one piece of motion doing real work rather
+                  than decorating. Visible progress is the only fuel this app has,
+                  and logging a set used to be silent apart from a haptic: the
+                  number just stopped being there.
+
+                  Keyed on the logged-set count so it replays on each log, which
+                  makes it *declarative* — the alternative was driving a shared
+                  value from the commit handler, and `reactCompiler` rejects
+                  writing to a shared value that a `useAnimatedStyle` already
+                  reads. This has no such value to write. */}
+              <Animated.Text
+                key={draft.sets.length}
+                entering={reduceMotion ? undefined : popIn}
+                className="text-center text-6xl font-black leading-none text-ink">
                 {active.weightKg}
-              </Text>
+              </Animated.Text>
               <RungLadder
                 implement={implement}
                 value={active.weightKg}
@@ -294,7 +324,7 @@ export const HeroCard = memo(function HeroCard({
               </Pressable>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
       ) : (
         /* Every planned set is in. The card still has to offer one more, because
            a day that felt good is a real reason to add a set. */
@@ -393,6 +423,19 @@ export const HeroCard = memo(function HeroCard({
   );
 });
 
+/**
+ * Lands at 1.16× and settles to 1 — a pop, not an entrance. It starts *oversized*
+ * rather than at zero because the number is already on screen and only changing
+ * meaning; scaling up from nothing would read as a different number arriving.
+ */
+function popIn() {
+  'worklet';
+  return {
+    initialValues: { transform: [{ scale: 1.16 }] },
+    animations: { transform: [{ scale: withTiming(1, { duration: 220 }) }] },
+  };
+}
+
 /** A logged set, compact. Tap to correct it, ✕ to forget it. */
 function Receipt({
   index,
@@ -400,6 +443,7 @@ function Receipt({
   reps,
   loaded,
   editing,
+  reduceMotion,
   onPress,
   onRemove,
 }: {
@@ -408,11 +452,13 @@ function Receipt({
   reps: number;
   loaded: boolean;
   editing: boolean;
+  reduceMotion: boolean;
   onPress: () => void;
   onRemove: () => void;
 }) {
   return (
-    <View
+    <Animated.View
+      entering={reduceMotion ? undefined : FadeIn.duration(220)}
       className={`flex-row items-center rounded-control border-[2.5px] border-ink ${
         editing ? 'bg-state' : 'bg-chip'
       }`}>
@@ -434,7 +480,7 @@ function Receipt({
         className="py-1.5 pl-1 pr-2.5">
         <Text className="text-xs font-bold text-ink/50">✕</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

@@ -9,7 +9,7 @@ import '../../global.css';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { StoreProvider, useStore } from '@/store/store';
 import { ColourwayProvider, useColourway } from '@/theme/colourway';
-import { useTheme } from '@/theme/use-theme';
+import { paletteColor } from '@/theme/palettes';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -31,9 +31,13 @@ export default function RootLayout() {
 }
 
 function Shell() {
-  const { colors, dark } = useTheme();
   const { ready } = useStore();
-  const { ready: colourwayReady } = useColourway();
+  const { colourway, scheme, ready: colourwayReady } = useColourway();
+
+  // NativeTabs is a native view: it takes colour *values*, not class names, so
+  // this is one of the few legitimate reads straight out of the palette.
+  const colour = (slot: Parameters<typeof paletteColor>[2]) =>
+    paletteColor(colourway, scheme, slot);
 
   // Hold the splash until the stored plan and log are back from AsyncStorage,
   // so the app never flashes an empty week before rehydrating. The colourway is
@@ -46,12 +50,12 @@ function Shell() {
 
   return (
     <>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <NativeTabs
-        backgroundColor={colors.surfaceContainer}
-        indicatorColor={colors.primaryContainer}
-        tintColor={colors.onPrimaryContainer}
-        labelStyle={{ color: colors.onSurfaceVariant, selected: { color: colors.onSurface } }}>
+        backgroundColor={colour('surface')}
+        indicatorColor={colour('state')}
+        tintColor={colour('ink')}
+        labelStyle={{ color: colour('mark'), selected: { color: colour('ink') } }}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>This Week</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
