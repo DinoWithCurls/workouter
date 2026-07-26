@@ -112,14 +112,31 @@ and the split is an architecture decision to make *now* even if the picker ships
 - Each theme costs **two palettes**, light and dark, not one. That is the real per-theme
   price, and it is why the count should stay small (3-4).
 
-**DECIDED 2026-07-26: no theme picker, and no colour picker either.** He deferred
-both — *"ignore the theme picker for a later date... We will not provide a color
-picker as well."* The app ships **one colourway**, chosen from the exploration in
-`docs/mocks/rack-rung-colourways.html`.
+**DECIDED 2026-07-26, after one reversal — TWO colourways, switchable in-app.**
+He first said no picker (*"We will not provide a color picker as well"*), then chose
+both Court and Chalk and asked to *"give me option on the app to move b/w them."*
+The second call stands. Note the reversal only so the earlier line here isn't read as
+current.
 
-The token discipline above still stands, and is now the *only* reason to keep it:
-colour as data is what makes the chosen scheme changeable in one commit after he has
-seen it on the phone. Build it that way and never write a hex in a component.
+**Scope, deliberately small:**
+
+- **Two colourways only — Court and Chalk.** Not a general theming system, not
+  user-defined colours. Adding a third is a decision, not a config change.
+- **Colourway is orthogonal to scheme.** Scheme stays automatic from the OS
+  (`userInterfaceStyle: "automatic"`); the colourway is the one thing he picks. So
+  the token layer resolves **colourway × scheme → 4 palettes**, and every one of the
+  four must be designed, not derived by inverting.
+- **Persisted** in `AsyncStorage` alongside the existing keys, read during the same
+  hydration that already holds the splash (`store.tsx`), so there is no flash of the
+  wrong colourway on launch.
+- **Where the control lives is open.** There is no settings screen today — the app is
+  three screens. Cheapest honest answer is a small two-state control in the plan
+  screen's header rather than inventing a settings screen for one toggle. Revisit if
+  a second setting ever appears.
+
+This is what §2.3's token discipline was for. The rule is unchanged and now load-
+bearing rather than precautionary: **colour is data, and no component ever writes a
+hex.** A literal in a component is a colourway that cannot switch.
 
 ## 3. Structure
 
