@@ -4,7 +4,7 @@ The shared language for GymTracker and the `workout-plan-generator` Claude skill
 Terms here are canonical: code, JSON fields and UI copy should all use them.
 
 Where today's code uses a different word, it's noted as **Code says**. Those are
-drift, not alternatives — see `PLAN.md` for how they get reconciled.
+drift, not alternatives — the canonical term is the one to move toward.
 
 ---
 
@@ -161,9 +161,11 @@ property of the data. Load is stored one way and shown the way the Person reads.
 ## The person
 
 **Person** — whoever is using the Tracker. Today there is exactly one, and their
-particulars are hardcoded in two places at once: their knee is in the *schema*
-(`kneeCaution`, `kneePain`, `kneeSensitive`) and their bodyweight, goals and
-split are in the *Coach's* `SKILL.md`.
+particulars live in the *Coach's* `SKILL.md` (bodyweight, goals, split). The
+per-joint booleans (`kneeCaution`/`kneePain`) that once welded the knee into the
+schema are gone; only `kneeSensitive` survives, on the *Movement library* — a fact
+about a movement, not about this person. Stating a Person's own constraint is still
+unbuilt.
 
 **Profile** — everything the Coach needs to know about the Person that isn't in
 the Log: bodyweight, goals, weight unit, Limitations, Schedule. The Tracker
@@ -171,18 +173,16 @@ should own this and hand it to the Coach, so that using the app for someone else
 never means editing the skill.
 
 **Limitation** — a body part the Person must train around ("left knee"). A
-property of the Person, not of the app.
-
-> **Code says** `kneeCaution` / `kneePain` / `kneeSensitive` — 31 usages that
-> presume one specific person's one specific joint. Someone with a bad shoulder
-> has nowhere to put it.
+property of the Person, not of the app — and still unmodelled. Someone with a bad
+shoulder has nowhere to put it; caution currently travels as prose in `notes`.
 
 **Pain** — the Person reporting that something hurt, and where. Reported against
 a Result; feeds the Coach's decision to back off.
 
 **Schedule** — which weekdays the Person trains, and which Session lands on each.
-Today: Mon/Tue/Wed/Fri/Sat, with Thursday and Sunday as Rest Days — written as a
-constant in the source.
+Not modelled: the Tracker is now positional (it opens to the first unfinished
+Session, `days.ts`), so it no longer hardcodes weekdays — but nothing lets the
+Person *declare* their week either.
 
 ---
 

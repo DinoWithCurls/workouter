@@ -14,12 +14,12 @@ did, and hands the truth back.
      └──────────────── Log ──────────────┘
 ```
 
-Claude writes the week. You take the app to the gym. It knows today is Wednesday
-and opens Session 3. Every set is pre-filled with what you were told to lift, so
-a set that went to plan is **one tap**. Go heavier and it notices — the rest of
-the exercise re-baselines to what you *actually* lifted. At the end of the week
-you hand the log back, Claude sees you found the lateral raises easy and your
-knee complained on the leg press, and next week's plan reflects both.
+Claude writes the week. You take the app to the gym. It opens on the first
+session you haven't finished yet. Every set is pre-filled with what you were told
+to lift, so a set that went to plan is **one tap**. Go heavier and it notices —
+the rest of the exercise re-baselines to what you *actually* lifted. At the end
+of the week you hand the log back, Claude sees you found the lateral raises easy
+and left a note about your shoulder, and next week's plan reflects both.
 
 **The app is deliberately stupid.** It never decides what you should train, never
 suggests a weight, never nudges you. It has no accounts, no cloud, no streaks, no
@@ -50,7 +50,7 @@ Expo SDK 57 / React Native 0.86. **Expo Go will not work** — it only supports 
 54, so you need a development build (see below).
 
 ```sh
-npm test          # 77 tests: schema, day mapping, prefill rule, export
+npm test          # 98 tests: schema, day mapping, prefill rule, export, library
 npx tsc --noEmit  # typecheck
 npm run lint
 ```
@@ -92,10 +92,10 @@ Two things that will bite you, both learned the hard way:
 
 - **`CONTEXT.md`** — the domain glossary. The shared language between the app and
   the skill.
-- **`PLAN.md`** — where this goes next: fixing the nomenclature, closing the loop
-  in-app, making it work for someone other than its author, going cross-platform.
-- **`PROGRESS.md`** — what's built, the decisions worth remembering, and an honest
-  list of what's known to be wrong.
+- **`RELEASES.md`** — what shipped, one line each.
+- **`docs/known-issues.md`** — what's known to be wrong right now.
+- **`docs/`** — plans for work not yet built. A doc lives here only until the
+  thing exists; then it becomes a line in `RELEASES.md` and the doc is deleted.
 
 ## Importing a plan
 
@@ -115,10 +115,12 @@ On success you land on **This Week**, on the new week.
 
 ## Logging a session
 
-**This Week** opens to whatever day it actually is — the week is Mon/Tue/Wed/Fri/Sat
-with Thursday and Sunday as rest, so Wednesday opens Day 3. There's no counter to
-advance. Skipping a session doesn't slide the week: Day 2 just stays unlogged,
-which is the truth, and the plan generator knows how to read that.
+**This Week** opens on the first day you haven't finished — positional, not
+calendar-based. The app doesn't know or care what weekday it is; Claude decides
+how many days the week has and what each one is, and the app tracks completion
+against that. Train on your own schedule and it follows you. Skip a session
+entirely and the week doesn't slide: that day just stays unlogged, which is the
+truth, and the plan generator knows how to read it.
 
 Tap an exercise to expand it. Its set rows are already filled in with the weight
 and reps the plan asked for, so **a set that went as planned is one tap on the
@@ -126,8 +128,8 @@ check.** If you go heavier or lighter than the plan, the rows below re-fill with
 what you *actually* just lifted — your real working weight becomes the baseline
 for the rest of the exercise, while the plan's target stays above as a reference.
 
-Also on each card: a completed toggle, a difficulty picker, a knee-pain toggle,
-and a notes field. A dedicated ✕ button next to a set removes it.
+Also on each card: a completed toggle, a difficulty picker and a notes field. A
+dedicated ✕ button next to a set removes it.
 
 The diagram, the plain-English "how to spot this machine in a gym" description,
 and the YouTube link live behind **+ How to do it**, collapsed by default —
@@ -151,8 +153,8 @@ the export rather than sent as empty, because the skill reads a missing day as
 ## History
 
 Past weeks, newest first. Expand one to see that week's plan next to what you
-actually logged. Read-only. "Make this the active week" switches This Week back
-to it if you need to backfill.
+actually logged. **Make active** switches This Week back to it if you need to
+backfill; **Delete** drops it, behind a confirmation.
 
 ## The schema contract
 
@@ -186,7 +188,8 @@ enforced by zod in `src/schema/index.ts`.
 }
 ```
 
-Always exactly 5 days, numbered 1–5. `targetWeightKg` may be `null` for
+Any number of days, numbered 1 through N with no gaps or duplicates — the schema
+rejects a week that skips a number. `targetWeightKg` may be `null` for
 bodyweight and cardio work. `targetReps` is a string, so `"12-15"`, `"10"` and
 `"45s"` are all valid — the app prefills the last number it finds.
 
@@ -220,7 +223,7 @@ Days and exercises may be partial.
 
 ## Movement library
 
-The 27 movement patterns in `src/data/movement-library.json` are a fixed set. The
+The 72 movement patterns in `src/data/movement-library.json` are a fixed set. The
 skill may only reference a `patternId` from that list, and the app bundles one
 line-art diagram per pattern (`src/components/diagrams/`), authored as themable
 SVG so they follow light and dark. Nothing is fetched over the network.
@@ -232,8 +235,8 @@ test fails if the two ever drift apart.
 
 Material 3, seeded from cobalt `#2563EB`, which generates the whole tonal palette
 for both light and dark. The app follows your system theme. `tertiary` is
-overridden to amber and used only for knee caution, so it can't be confused with
-`error` (a failed set) or `primary` (a logged one).
+overridden to amber and reserved for advisory warnings, so it can't be confused
+with `error` (something is wrong) or `primary` (something is logged).
 
 Numbers are entered with steppers rather than the keyboard, because the soft
 keyboard covers the very rows you're editing. The number is still tappable if you
@@ -244,10 +247,12 @@ need to type an odd value.
 ```
 src/
   app/           three tabs: index (This Week), history, import
-  components/    exercise card, day selector, chip, stepper
-    diagrams/    27 SVG movement diagrams
-  data/          the movement library
+  components/    exercise card, day selector, error boundary
+    ui/          chip, dialog, stepper
+    diagrams/    72 SVG movement diagrams
+  data/          the movement library and the gym's equipment profile
   schema/        zod schemas — the contract with the Claude skill
-  store/         AsyncStorage persistence, day mapping, prefill + export logic
+  store/         AsyncStorage persistence, day mapping, prefill logic
+  lib/           log export
   theme/         MD3 tokens
 ```

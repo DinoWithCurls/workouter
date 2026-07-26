@@ -16,14 +16,17 @@ import {
 } from '@/data/gym-profile';
 import { defaultRomVariantFor, getPattern, romVariantsFor } from '@/data/movement-library';
 import { DIFFICULTIES, Difficulty, PlanExercise } from '@/schema';
-import { baseRowCount, ExerciseDraft, setRowsFor } from '@/store/log';
+import { ExerciseDraft, setRowsFor } from '@/store/log';
+import {
+  canRemoveRow,
+  commitDecision,
+  isRowChecked,
+  PendingEdits,
+  removeDecision,
+  valueAt,
+} from '@/store/set-editing';
 import { useStoreActions } from '@/store/store';
 import { makeStyles, useTheme } from '@/theme/use-theme';
-
-/** Emergency fallback only — every real movement resolves an implement. */
-const WEIGHT_STEP = 2.5;
-
-type SetValue = { weightKg: number; reps: number };
 
 export const ExerciseCard = memo(function ExerciseCard({
   exercise,
@@ -62,32 +65,22 @@ export const ExerciseCard = memo(function ExerciseCard({
   // Rows you asked for beyond the plan. Held here rather than in the log, because
   // an empty row is not a set — it becomes one only when you tap ✓.
   const [extraRows, setExtraRows] = useState(0);
-  const [pending, setPending] = useState<Record<number, SetValue>>({});
+  const [pending, setPending] = useState<PendingEdits>({});
 
   // Rows are derived, not stored: prefilled from the target until a set is logged,
   // then re-baselined off the last real set. See setRowsFor.
   const rows = setRowsFor(exercise, draft.sets, extraRows);
 
-  const rowValue = (i: number): SetValue =>
-    pending[i] ?? { weightKg: rows[i].weightKg, reps: rows[i].reps };
-
-  /** True for a row that exists only because you tapped "+ Add set". */
-  const isExtra = (i: number) => i >= baseRowCount(exercise, draft.sets);
-
-  /** Nothing to remove on a planned row you simply haven't done yet. */
-  const canRemove = (i: number) => rows[i].logged || isExtra(i);
-
   /** ✓ records what the steppers say. It is not also the delete button. */
   const commitRow = (i: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    if (rows[i].logged) {
-      updateSet(dayNumber, exerciseIndex, i, rowValue(i));
+    const decision = commitDecision(exercise, draft.sets, rows, pending, i);
+    if (decision.mode === 'update') {
+      updateSet(dayNumber, exerciseIndex, i, decision.value);
     } else {
-      // Logging an extra row makes it a real set, so it stops being an extra —
-      // otherwise the row count would grow by one every time you filled one in.
-      if (isExtra(i)) setExtraRows((n) => Math.max(0, n - 1));
-      logSet(dayNumber, exerciseIndex, rowValue(i));
+      if (decision.freesExtraRow) setExtraRows((n) => Math.max(0, n - 1));
+      logSet(dayNumber, exerciseIndex, decision.value);
     }
 
     setPending((p) => {
@@ -106,7 +99,8 @@ export const ExerciseCard = memo(function ExerciseCard({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPending({});
 
-    if (rows[i].logged) removeSet(dayNumber, exerciseIndex, i);
+    const decision = removeDecision(rows, i);
+    if (decision.mode === 'removeLogged') removeSet(dayNumber, exerciseIndex, decision.index);
     else setExtraRows((n) => Math.max(0, n - 1));
   };
 
@@ -242,11 +236,8 @@ export const ExerciseCard = memo(function ExerciseCard({
             </View>
 
             {rows.map((row, i) => {
-              const value = rowValue(i);
-              const dirty =
-                pending[i] != null &&
-                (pending[i].weightKg !== row.weightKg || pending[i].reps !== row.reps);
-              const checked = row.logged && !dirty;
+              const value = valueAt(rows, pending, i);
+              const checked = isRowChecked(rows, pending, i);
 
               return (
                 <View key={i} style={styles.setRow}>
@@ -255,7 +246,6 @@ export const ExerciseCard = memo(function ExerciseCard({
                   {implement && isLoaded(implement) ? (
                     <Stepper
                       value={value.weightKg}
-                      step={WEIGHT_STEP}
                       label="weight in kilograms"
                       ladder={{
                         next: (v) => nextRung(implement, v),
@@ -292,7 +282,7 @@ export const ExerciseCard = memo(function ExerciseCard({
                     <Text style={[styles.checkGlyph, checked && styles.checkGlyphOn]}>✓</Text>
                   </Pressable>
 
-                  {canRemove(i) ? (
+                  {canRemoveRow(exercise, draft.sets, rows, i) ? (
                     <Pressable
                       onPress={() => removeRow(i)}
                       hitSlop={8}

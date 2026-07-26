@@ -37,6 +37,9 @@ library has never had a reliable source for, and it arrives as a by-product of
 training rather than as an enumeration exercise or a photo expedition. It attacks
 the structural problem behind `library-coverage-gap` rather than a symptom.
 
+**Do not fold the time-pressure case into this one** — it looks identical and needs
+the opposite answer. See §2.1b.
+
 ### 2.2 The library could grow itself
 
 Extension of the above. When an unfamiliar machine is used, the model can draft the
@@ -138,6 +141,40 @@ warning label, and it might work where the badge actively backfired.
 exact thing they are anxious about is how people quit. This one needs the lifter's
 own judgement before it is built, not a designer's guess. **Do not ship this
 speculatively.**
+
+### 2.1b The clock ran out — triage, not substitution
+
+**Observed 2026-07-22.** He ran short of time on pull day, skipped
+`chest_supported_row`, and did cable curls instead. Everything else in the day
+happened; only the anchor was dropped.
+
+This looks like §2.1 and is not. §2.1 is **equipment-driven and slot-local**: the
+machine is taken, find another movement doing the same job. This is
+**time-driven and day-global**: there are fifteen minutes left and the question is
+which *remaining* work is worth the most, which cannot be answered one slot at a
+time.
+
+**The two need opposite answers, and that is the point.** A swap-oriented feature
+asked "what instead of rows?" would have offered a pull alternate and felt helpful.
+The correct coaching answer that day was almost certainly **not to substitute at
+all** — it was *one* set of rows at working weight and skip the curls, because the
+anchor carries the progression thread and the isolation does not. Built naively,
+the mid-session-swap feature would have confidently reproduced the mistake.
+
+**What it needs to know** is already in the plan and the day's log: which slots are
+anchors, what has already been trained today, and how much of the session remains.
+Nothing new is harvested from him — consistent with `lazy-user-design-law`.
+
+**Most of this is Stage 0, not a live model.** If the plan JSON marked slot role
+(anchor vs rotation) and carried a per-day drop order, the app could answer "I'm
+short on time" offline, instantly, with no connection at the rack. The live model
+adds judgement at the margin — *how* short, and whether the day's earlier work
+changes the answer — but the 80% is a schema change, exactly as with alternates.
+
+**Open, and worth deciding before building either:** whether slot role is surfaced
+to him at all, or only consumed by the app. Telling him "this one is the anchor"
+risks becoming another thing to read; not telling him means he keeps making the
+call blind, as he did here.
 
 ### 2.10 Explicitly out of scope: camera form checks
 
