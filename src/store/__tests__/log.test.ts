@@ -217,6 +217,55 @@ describe('buildLogJson', () => {
     expect(log.bodyweightKg).toBe(90.2);
   });
 
+  describe('an exercise marked done with nothing logged against it', () => {
+    // Week 2 exported three of these: `completed: true`, `setsLogged: []`, and the
+    // actual work sitting in `notes` as prose. Progression reads `setsLogged`, so
+    // the exposures were invisible while the day still read as finished.
+
+    it('says so explicitly, instead of looking like a lift that produced no numbers', () => {
+      const draft: WeekDraft = {
+        ...emptyWeekDraft(3),
+        exercises: {
+          [exerciseKey(1, 0)]: draftWith({ sets: [], completed: true, notes: 'did these on the machine' }),
+        },
+      };
+
+      const log = buildLogJson(validPlan, draft, '2026-08-02');
+      const exercise = log.days[0].exercises[0];
+
+      expect(exercise.completed).toBe(true);
+      expect(exercise.setsLogged).toEqual([]);
+      expect(exercise.completedWithoutSets).toBe(true);
+      expect(LogSchema.safeParse(log).success).toBe(true);
+    });
+
+    it('stays absent when sets were logged, so it only ever means the one thing', () => {
+      const draft: WeekDraft = {
+        ...emptyWeekDraft(3),
+        exercises: {
+          [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 12 }], completed: true }),
+        },
+      };
+
+      const exercise = buildLogJson(validPlan, draft, '2026-08-02').days[0].exercises[0];
+      expect(exercise.completedWithoutSets).toBeUndefined();
+    });
+
+    it('stays absent for an unfinished exercise with no sets', () => {
+      // Not completed and not logged is just an exercise you haven't done. Only
+      // the *combination* is worth a sentence in the export.
+      const draft: WeekDraft = {
+        ...emptyWeekDraft(3),
+        exercises: {
+          [exerciseKey(1, 0)]: draftWith({ sets: [], completed: false, notes: 'skipped, machine busy' }),
+        },
+      };
+
+      const exercise = buildLogJson(validPlan, draft, '2026-08-02').days[0].exercises[0];
+      expect(exercise.completedWithoutSets).toBeUndefined();
+    });
+  });
+
   it('resolves the patternId from the plan by position', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),

@@ -229,6 +229,10 @@ export function buildLogJson(
           targetReps: exercise.targetReps,
           targetWeightKg: exercise.targetWeightKg,
           completed: d.completed,
+          // Says out loud what `completed: true` with an empty `setsLogged` means,
+          // so the coach cannot read it as a finished lift that simply produced no
+          // numbers. See the field's note in the schema.
+          ...(d.completed && d.sets.length === 0 ? { completedWithoutSets: true } : {}),
           ...(rank.has(index) ? { performedOrder: rank.get(index) } : {}),
           ...(d.difficulty ? { difficulty: d.difficulty } : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
