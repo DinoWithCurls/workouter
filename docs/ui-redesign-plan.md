@@ -75,9 +75,10 @@ like** — token-layer work, not a polish pass. It lands with §9 step 2 or not 
 
 ### 2.2 THE LANGUAGE — Rack × Rung (his call, 2026-07-26)
 
-Mocks: `docs/mocks/`. Two constraints he gave: **no gradients**, and **cartoonish is
-welcome**. Both are why this survives dark where Tide did not — flat colour inverts,
-frosted glass does not.
+Two constraints he gave: **no gradients**, and **cartoonish is welcome**. Both are
+why this survives dark where Tide did not — flat colour inverts, frosted glass does
+not. (The exploratory mocks that settled this are deleted — the built app is now the
+reference, and a mock that disagrees with shipped code is worse than none.)
 
 - **Rack — the surface treatment.** Heavy ink outlines (~3px), flat saturated fills,
   **hard offset shadows** (`5px 5px 0`, never a blur). Depth is drawn, not simulated.
