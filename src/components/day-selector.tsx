@@ -20,10 +20,15 @@ export function DaySelector({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      // ScrollView's default style always includes flexGrow: 1 whatever you pass,
-      // so without this it competes with the day list below for the remaining
-      // vertical space and roughly halves the screen between them.
-      style={{ flexGrow: 0 }}
+      // ScrollView's base style is `{ flexGrow: 1, flexShrink: 1 }` whatever you
+      // pass. flexGrow: 0 stops it competing with the day list below for the
+      // remaining vertical space (without it they roughly halve the screen).
+      // flexShrink: 0 matters on short screens: once the column overflows, the
+      // two ScrollViews are the only children that can shrink (RN Views default
+      // to flexShrink: 0), and a horizontal strip has no vertical scroll to
+      // absorb the loss -- it just clips the cards at the bottom. The list below
+      // scrolls, so it is the one that should take the squeeze.
+      style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 4 }}>
       {plan.days.map((day) => {
         const isSelected = day.dayNumber === selected;

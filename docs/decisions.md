@@ -316,3 +316,30 @@ elements, not errors:
    throw inside the provider is still caught. It therefore paints its own default
    palette. A screen whose whole job is working when other things have failed
    cannot depend on a context.
+
+## 2026-07-27 — The day picker clips on short screens: shrink, not overflow
+
+Found on a second, smaller device, after the four sheet bugs were confirmed fixed
+there. The day strip's cards were cut off along their bottom edge.
+
+`ScrollView`'s base style is `{ flexGrow: 1, flexShrink: 1 }` — both, always,
+whatever you pass. `DaySelector` had overridden `flexGrow` to 0 (so it would not
+split the screen with the exercise list) and left `flexShrink` at 1. RN Views
+default to `flexShrink: 0`, so on a screen tall enough for the column there is
+free space and nothing shrinks — but once header + strip + list overflow, the two
+ScrollViews are the *only* children that can give, and the strip gives. A
+horizontal ScrollView has no vertical scroll to absorb a vertical squeeze, so the
+lost height comes straight off the cards.
+
+Fixed by pinning `flexShrink: 0` on the strip. The list below it scrolls, which
+makes it the right child to take the squeeze — shrinking a scroll view costs
+nothing but a shorter viewport.
+
+The general rule, since this is the second geometry bug from the same family: a
+`ScrollView` is elastic in both directions by default, and the axis it scrolls is
+the only axis where that elasticity is free. Pin the cross axis.
+
+Limit worth knowing: if header + strip alone ever exceed the screen, the list is
+squeezed to nothing and the strip overflows off the bottom instead of clipping.
+No device we have is close, and clipping-vs-overflow is not worth a scroll
+container to fix pre-emptively.
