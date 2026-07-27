@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +14,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   SlideInDown,
+  useAnimatedKeyboard,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -40,6 +42,27 @@ const DISMISS_VELOCITY = 900;
 const PEEK = 96;
 
 const SPRING = { damping: 20, stiffness: 220, mass: 0.6 };
+
+/**
+ * Floor for the sheet once the keyboard has taken its share.
+ *
+ * Low on purpose: with a keyboard up, a short sheet showing the header and the
+ * field you are typing into is the correct outcome. It exists only so a freakishly
+ * tall keyboard cannot collapse the sheet to nothing.
+ */
+const MIN_SHEET = 180;
+
+/**
+ * Module scope, and a wrapper rather than a reference to the method.
+ *
+ * `Keyboard` is an *instance* of `KeyboardImpl`, so writing `runOnJS(Keyboard.dismiss)`
+ * inside a worklet puts the property access in the worklet — which captures the whole
+ * instance in its closure and throws "Cannot copy value of type `KeyboardImpl`" at
+ * render time. A plain function does cross.
+ */
+function dismissKeyboard() {
+  Keyboard.dismiss();
+}
 
 /**
  * One exercise at a time, in a partial-height bottom sheet.
@@ -170,6 +193,9 @@ export function ExerciseSheet({
   };
 
   const leave = () => {
+    // Otherwise a sheet closed mid-note leaves the keyboard up over the day list,
+    // with nothing left on screen that it belongs to.
+    Keyboard.dismiss();
     dragY.value = withTiming(sheetHeight, { duration: 180 }, (done) => {
       if (done) runOnJS(onDismiss)();
     });
@@ -190,6 +216,7 @@ export function ExerciseSheet({
     })
     .onEnd((e) => {
       if (e.translationY > DISMISS_AFTER || e.velocityY > DISMISS_VELOCITY) {
+        runOnJS(dismissKeyboard)();
         dragY.value = withTiming(sheetHeight, { duration: 180 }, (done) => {
           if (done) runOnJS(onDismiss)();
         });
@@ -198,7 +225,43 @@ export function ExerciseSheet({
       }
     });
 
-  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value }] }));
+  /**
+   * The sheet gets out of the keyboard's way itself.
+   *
+   * There is no `KeyboardAvoidingView` here and adding one would not help: its
+   * Android path is built on the window resizing, and under Expo's edge-to-edge
+   * Android (SDK 54+) the keyboard does not resize the window — it arrives as an
+   * IME inset laid *over* the app. So `containerHeight` above never changes when
+   * the keyboard opens, the sheet keeps its full height, and everything in the
+   * bottom half of the card — the notes field included — sits behind the keyboard.
+   *
+   * `useAnimatedKeyboard` reads that inset directly, which is why it works where
+   * the resize-based approach cannot. Reanimated is already here; this needs no new
+   * dependency.
+   *
+   * The bottom edge rides the top of the keyboard (`marginBottom`) while the height
+   * gives up exactly as much, so the *top* edge does not move: the grabber, title
+   * and segment strip stay where your thumb left them, and only the card's scroll
+   * viewport shrinks — which is what lets the focused field scroll into view like
+   * any other content.
+   */
+  // Destructured so the worklet below closes over the SharedValue alone, rather than
+  // the object holding it. Same class of trap as `dismissKeyboard` above.
+  const { height: keyboardHeight } = useAnimatedKeyboard();
+
+  const sheetStyle = useAnimatedStyle(() => {
+    const kb = keyboardHeight.value;
+    // Reserve `insets.top` too, not just the keyboard: without it, a keyboard
+    // tall enough to close the peek gap pins the sheet's top flush to the
+    // container edge, which is the status bar's turf, not the sheet's.
+    const room = containerHeight > 0 ? containerHeight - kb - insets.top : sheetHeight;
+
+    return {
+      height: Math.max(MIN_SHEET, Math.min(sheetHeight, room)),
+      marginBottom: kb,
+      transform: [{ translateY: dragY.value }],
+    };
+  });
 
   const exercise = exercises[index];
 
@@ -217,8 +280,11 @@ export function ExerciseSheet({
       />
 
       <Animated.View
-        entering={SlideInDown.springify().damping(20).stiffness(220)}
-        style={[dragStyle, { height: sheetHeight }]}
+        entering={SlideInDown.springify()
+          .damping(SPRING.damping)
+          .stiffness(SPRING.stiffness)
+          .mass(SPRING.mass)}
+        style={sheetStyle}
         className="rounded-t-[24px] border-[3px] border-b-0 border-ink bg-ground">
         <GestureDetector gesture={pan}>
           {/* The drag handle is this whole block, not just the pill: grabber,
