@@ -13,10 +13,17 @@ type State = { error: Error | null };
  *
  * This matters more here than in most apps: the moment it fires is mid-set, in a
  * gym, and the thing behind the white screen is the log — which is the product.
- * Nothing has been lost when this shows (the draft is written to AsyncStorage
- * within 250ms of every change), and saying so is most of the job. "Try again"
- * remounts the tree rather than restarting, so an unrelated screen failing can't
- * strand you away from the sets you already logged.
+ * Reassuring you about the log is most of the job. "Try again" remounts the tree
+ * rather than restarting, so an unrelated screen failing can't strand you away
+ * from the sets you already logged.
+ *
+ * **The copy stays general on purpose.** It used to promise that "everything
+ * you'd already tapped in was saved" and that this was "the screen failing to
+ * draw, not the data" — two claims this component is not in a position to make.
+ * The draft write is debounced 250ms, so the last tap before a throw may not be
+ * in; and a bad plan is perfectly capable of causing a render throw, which makes
+ * "not the data" a guess dressed as a diagnosis. What is always true is that the
+ * log is on the device and this screen is retryable, so that is all it says.
  */
 export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { error: null };
@@ -46,8 +53,8 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
         <View className="flex-1 justify-center gap-4 p-6">
           <Text className="text-3xl font-black text-ink">Something broke</Text>
           <Text className="text-sm font-medium text-ink/70">
-            Your log is safe — everything you&apos;d already tapped in was saved. This is the screen
-            failing to draw, not the data.
+            Your log is saved on this device, so it should be unaffected. Try again — if it keeps
+            happening, the details below say what failed.
           </Text>
 
           <ScrollView
