@@ -1,5 +1,5 @@
 import samplePlan from '../../../sample-plan.json';
-import { isKneeSensitive } from '@/data/movement-library';
+import { isKneeSensitive } from '@/data';
 import { parsePlan } from '..';
 
 /**

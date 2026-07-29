@@ -14,15 +14,13 @@ import { RackPanel } from '@/components/ui/rack';
 import { RungLadder } from '@/components/ui/rung-ladder';
 import {
   defaultImplementFor,
+  defaultRomVariantFor,
   getImplement,
+  getPattern,
   implementsFor,
   isLoaded,
-} from '@/data/gym-profile';
-import {
-  defaultRomVariantFor,
-  getPattern,
   romVariantsFor,
-} from '@/data/movement-library';
+} from '@/data';
 import { useColourway } from '@/theme/colourway';
 import { paletteColor } from '@/theme/palettes';
 import { DIFFICULTIES, type Difficulty, type PlanExercise } from '@/schema';

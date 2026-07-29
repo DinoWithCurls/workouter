@@ -1,4 +1,4 @@
-import { ImplementId } from '@/data/gym-profile';
+import { ImplementId } from '@/data';
 import {
   Difficulty,
   LoggedSet,

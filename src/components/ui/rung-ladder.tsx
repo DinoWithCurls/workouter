@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, Text, View } from 'react-native';
 
-import { getImplement, nextRung, prevRung, rungWindow, type ImplementId } from '@/data/gym-profile';
+import { getImplement, nextRung, prevRung, rungWindow, type ImplementId } from '@/data';
 
 /** How much of the rack to show either side of where you are. */
 const BEFORE = 3;
