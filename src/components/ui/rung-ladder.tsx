@@ -116,11 +116,11 @@ function LadderKey({
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
       // 48dp: the minimum target that survives being tapped mid-set with tired
-      // hands. Everything else in the row may shrink; these do not.
+      // hands. Everything else in the row may shrink; these do not. Painted at
+      // the minimum already, so no hitSlop — see `ui/hit-slop.ts`.
       className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
       <Text className="text-2xl font-black leading-none text-ink">{glyph}</Text>
     </Pressable>

@@ -9,6 +9,7 @@ import { ExerciseHeader } from '@/components/hero/exercise-header';
 import { popIn } from '@/components/hero/pop-in';
 import { Receipt } from '@/components/hero/receipt';
 import { RepsRow } from '@/components/hero/reps-row';
+import { TEXT_ROW_SLOP } from '@/components/ui/hit-slop';
 import { Pill } from '@/components/ui/pill';
 import { RackPanel } from '@/components/ui/rack';
 import { RungLadder } from '@/components/ui/rung-ladder';
@@ -270,7 +271,7 @@ export const HeroCard = memo(function HeroCard({
                 Haptics.selectionAsync();
                 setExtraRows((n) => n + 1);
               }}
-              hitSlop={8}
+              hitSlop={TEXT_ROW_SLOP}
               accessibilityRole="button"
               accessibilityLabel="add an empty set to fill in">
               <Text className="text-sm font-bold text-ink">+ Add set</Text>
@@ -279,7 +280,7 @@ export const HeroCard = memo(function HeroCard({
             {canRemoveRow(exercise, draft.sets, rows, activeIndex) ? (
               <Pressable
                 onPress={() => removeRow(activeIndex)}
-                hitSlop={8}
+                hitSlop={TEXT_ROW_SLOP}
                 accessibilityRole="button"
                 accessibilityLabel={`remove set ${activeIndex + 1}`}>
                 <Text className="text-sm font-bold text-ink/50">✕ Remove set</Text>

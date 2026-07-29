@@ -1,6 +1,8 @@
 import { Pressable, Text } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { hitSlopTo } from '@/components/ui/hit-slop';
+
 /** A logged set, compact. Tap to correct it, ✕ to forget it. */
 export function Receipt({
   index,
@@ -39,7 +41,9 @@ export function Receipt({
 
       <Pressable
         onPress={onRemove}
-        hitSlop={8}
+        // ~24dp painted, counting its own padding — a ✕ that has to stay small
+        // enough not to dominate the chip it sits in.
+        hitSlop={hitSlopTo(24)}
         accessibilityRole="button"
         accessibilityLabel={`remove set ${index + 1}`}
         className="py-1.5 pl-1 pr-2.5">

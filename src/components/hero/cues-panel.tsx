@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
+import { TEXT_ROW_SLOP } from '@/components/ui/hit-slop';
 import type { MovementPattern } from '@/data';
 
 /**
@@ -21,7 +22,7 @@ export function CuesPanel({
 
   return (
     <View>
-      <Pressable onPress={() => setShowCues((s) => !s)} hitSlop={8}>
+      <Pressable onPress={() => setShowCues((s) => !s)} hitSlop={TEXT_ROW_SLOP}>
         <Text className="text-sm font-bold text-ink/60">{showCues ? '− Cues' : '+ Cues'}</Text>
       </Pressable>
 
@@ -38,7 +39,7 @@ export function CuesPanel({
             </View>
           ))}
 
-          <Pressable onPress={() => Linking.openURL(pattern.youtube)} hitSlop={8}>
+          <Pressable onPress={() => Linking.openURL(pattern.youtube)} hitSlop={TEXT_ROW_SLOP}>
             <Text className="mt-1 text-sm font-bold text-action">Watch on YouTube ↗</Text>
           </Pressable>
         </View>

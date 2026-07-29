@@ -19,6 +19,7 @@ import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroCard } from '@/components/hero-card';
+import { hitSlopTo } from '@/components/ui/hit-slop';
 import { getPattern } from '@/data';
 import type { PlanExercise } from '@/schema';
 import { exerciseKey, isExerciseComplete, NO_DRAFT, type WeekDraft } from '@/store/log';
@@ -382,7 +383,7 @@ function Header({
             leave is the wrong thing to hand someone mid-set. */}
         <Pressable
           onPress={onClose}
-          hitSlop={10}
+          hitSlop={hitSlopTo(36)}
           accessibilityRole="button"
           accessibilityLabel="close exercise"
           className="h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink bg-chip">
