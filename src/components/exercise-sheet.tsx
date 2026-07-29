@@ -4,7 +4,7 @@ import {
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -15,6 +15,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroCard } from '@/components/hero-card';
@@ -33,6 +34,23 @@ import { exerciseKey, isExerciseComplete, NO_DRAFT, type WeekDraft } from '@/sto
  * is what the peek is for: showing enough of the day to prove it is still there.
  */
 const SHEET_RATIO = '88%';
+
+/**
+ * Opening and closing motion — a curve, deliberately, not a spring.
+ *
+ * He asked for no bounce, and gorhom's Android default is already a timing curve
+ * (250ms, `Easing.out(Easing.exp)`); the bounce he was reacting to belonged to the
+ * hand-rolled sheet's `SlideInDown.springify()`, which the migration deleted. This
+ * is set explicitly anyway for two reasons: gorhom's *iOS* default is a spring, so
+ * without this the two platforms move differently for no reason, and 200ms reads
+ * as quicker without ever looking abrupt at this distance of travel.
+ *
+ * `Easing.out(Easing.cubic)` rather than `exp`: exp is so front-loaded that most of
+ * the movement is over in the first third, which reads as a snap followed by a
+ * drift. Cubic keeps the same "fast then settle" shape with the settle still
+ * visible.
+ */
+const SHEET_MOTION = { duration: 200, easing: Easing.out(Easing.cubic) };
 
 /**
  * One exercise at a time, in a partial-height bottom sheet.
@@ -80,7 +98,13 @@ export function ExerciseSheet({
   // The caller mounts this component to open the sheet, so mounting is the cue to
   // present it. Nothing else ever presents it, which keeps "is the sheet open" a
   // single fact owned by the screen rather than a flag mirrored in two places.
-  useEffect(() => {
+  //
+  // `useLayoutEffect`, not `useEffect`: it runs before paint, so the sheet starts
+  // animating on the same frame it mounts instead of one frame later. A frame is
+  // not the whole delay between tapping an exercise and seeing the sheet move —
+  // most of that is mounting every exercise's card at once, below — but it is the
+  // part that costs nothing to remove.
+  useLayoutEffect(() => {
     sheetRef.current?.present();
   }, []);
 
@@ -259,6 +283,7 @@ export function ExerciseSheet({
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustPan"
       enableBlurKeyboardOnGesture
+      animationConfigs={SHEET_MOTION}
       backdropComponent={renderBackdrop}
       handleComponent={renderHandle}
       backgroundComponent={renderBackground}>
