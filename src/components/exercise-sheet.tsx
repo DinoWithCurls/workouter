@@ -19,7 +19,7 @@ import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroCard } from '@/components/hero-card';
-import { getPattern } from '@/data/movement-library';
+import { getPattern } from '@/data';
 import type { PlanExercise } from '@/schema';
 import { exerciseKey, isExerciseComplete, NO_DRAFT, type WeekDraft } from '@/store/log';
 

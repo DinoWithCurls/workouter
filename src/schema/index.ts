@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-import { IMPLEMENT_IDS } from '@/data/gym-profile';
-import { PATTERN_IDS } from '@/data/movement-library';
+import { IMPLEMENT_IDS, PATTERN_IDS } from '@/data';
 
 export const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];

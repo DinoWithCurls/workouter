@@ -9,7 +9,7 @@ import { ExerciseSheet } from '@/components/exercise-sheet';
 import { RackPanel } from '@/components/ui/rack';
 import { ColourwayToggle } from '@/components/ui/colourway-toggle';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
-import { getPattern } from '@/data/movement-library';
+import { getPattern } from '@/data';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import type { Plan } from '@/schema';
 import { initialDayNumber } from '@/store/days';

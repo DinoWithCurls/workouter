@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
 import { RackPanel } from '@/components/ui/rack';
-import { getPattern } from '@/data/movement-library';
+import { getPattern } from '@/data';
 import { Plan } from '@/schema';
 import { WeekDraft, buildLogJson, exerciseKey } from '@/store/log';
 import { useStore, useStoreActions } from '@/store/store';
