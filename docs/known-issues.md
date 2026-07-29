@@ -24,7 +24,15 @@ reasoning, and a list of solved problems is not a list of known issues.
   Mitigated by clearing all pending edits on removal — a guard, not a model.
 - **History is `ScrollView` + `.map()`**, no `FlatList`. Same in the exercise
   sheet's pager: every exercise in the day is mounted at once. Fine at 5-8 per
-  day; neither grows unbounded in practice.
+  day; neither grows unbounded in practice. Since the sheet moved to
+  `@gorhom/bottom-sheet` those pages are `BottomSheetScrollView`s, so all of them
+  also register with the sheet's gesture coordinator. Harmless while
+  `enableContentPanningGesture` is off; it would not be if that were ever turned on.
+- **`HeroCard` only renders inside the sheet.** Its notes field is a
+  `BottomSheetTextInput`, which reads the enclosing sheet's context and throws
+  without one — that reporting is what keeps the field clear of the keyboard. Not a
+  problem: the sheet is the card's only home, and History's cards are separate
+  read-only components. It only shows up in tests, which mock it (`jest.setup.js`).
 
 ## Model-level (open, deferred to schema/AI work)
 

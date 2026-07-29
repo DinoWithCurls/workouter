@@ -1,6 +1,7 @@
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
-import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   LinearTransition,
@@ -378,8 +379,15 @@ export const HeroCard = memo(function HeroCard({
 
       {/* Free text, and the one field the coach reads as prose. It is also where
           a swap under time pressure ends up ("did these instead"), so it must
-          not be harder to reach than the thing it explains. */}
-      <TextInput
+          not be harder to reach than the thing it explains.
+
+          `BottomSheetTextInput`, not the RN one: it reports focus and blur to the
+          enclosing sheet, which is what lets the sheet offset itself by the
+          keyboard. A plain `TextInput` here focuses without the sheet ever
+          knowing, and the field opens underneath the keyboard — the bug that
+          started all of this. This component only ever renders inside the sheet,
+          so the coupling is real rather than incidental. */}
+      <BottomSheetTextInput
         value={draft.notes}
         onChangeText={(notes) => patch({ notes })}
         placeholder="Notes"

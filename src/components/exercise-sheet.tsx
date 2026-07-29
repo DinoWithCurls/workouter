@@ -1,6 +1,12 @@
-import * as Haptics from 'expo-haptics';
-import React, { useEffect, useRef } from 'react';
 import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+} from '@gorhom/bottom-sheet';
+import * as Haptics from 'expo-haptics';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
   Pressable,
   ScrollView,
   Text,
@@ -9,15 +15,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  runOnJS,
-  SlideInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroCard } from '@/components/hero-card';
@@ -25,16 +23,34 @@ import { getPattern } from '@/data/movement-library';
 import type { PlanExercise } from '@/schema';
 import { exerciseKey, isExerciseComplete, NO_DRAFT, type WeekDraft } from '@/store/log';
 
-/** How far down you must drag before letting go dismisses instead of springing back. */
-const DISMISS_AFTER = 110;
+/**
+ * How much of the container the sheet takes, leaving the rest as the peek.
+ *
+ * A **ratio**, not the old `PEEK = 96`. The six absolute constants this file used
+ * to hold — peek, minimum height, two 320 floors, a drag distance and a fling
+ * velocity — were all tuned on one device, and they were the reason "make the app
+ * responsive" and "stop hand-rolling the sheet" were the same task. A proportion
+ * gives a bigger peek on a tall screen and a smaller one on a short screen, which
+ * is what the peek is for: showing enough of the day to prove it is still there.
+ */
+const SHEET_RATIO = '88%';
 
-/** A flick this fast leaves even if it was short. */
-const DISMISS_VELOCITY = 900;
-
-/** Sideways movement that means "change exercise", so the sheet stops listening. */
-const HORIZONTAL_SLOP = 15;
-
-const SPRING = { damping: 20, stiffness: 220, mass: 0.6 };
+/**
+ * Opening and closing motion — a curve, deliberately, not a spring.
+ *
+ * He asked for no bounce, and gorhom's Android default is already a timing curve
+ * (250ms, `Easing.out(Easing.exp)`); the bounce he was reacting to belonged to the
+ * hand-rolled sheet's `SlideInDown.springify()`, which the migration deleted. This
+ * is set explicitly anyway for two reasons: gorhom's *iOS* default is a spring, so
+ * without this the two platforms move differently for no reason, and 200ms reads
+ * as quicker without ever looking abrupt at this distance of travel.
+ *
+ * `Easing.out(Easing.cubic)` rather than `exp`: exp is so front-loaded that most of
+ * the movement is over in the first third, which reads as a snap followed by a
+ * drift. Cubic keeps the same "fast then settle" shape with the settle still
+ * visible.
+ */
+const SHEET_MOTION = { duration: 200, easing: Easing.out(Easing.cubic) };
 
 /**
  * One exercise at a time, in a partial-height bottom sheet.
@@ -49,20 +65,16 @@ const SPRING = { damping: 20, stiffness: 220, mass: 0.6 };
  * friction being removed, and not full screen, because the peek of the day above
  * is what tells you where you are. The movement model is a horizontal pager.
  *
- * **Three gestures, kept apart by *where* they live rather than by arbitration:**
- * - sideways anywhere → previous / next exercise
- * - up/down on the card → the card's own content
- * - down **on the header** (grabber, title, segment strip) → dismiss
- *
- * The original sketch had the dismiss drag also work on the card body whenever
- * its scroll was already at the top. That needs a shared flag written by each
- * page's scroll handler and read by the pan — and with `reactCompiler` on, both
- * halves are rejected outright (a shared value written after an effect reads it,
- * and a shared value mutated through a prop). Confining the drag to the header is
- * not a workaround for the linter: it removes the ambiguity entirely, so a
- * downward drag on the card can never be a dismiss that was meant as a scroll.
- * The header is a wide, permanently visible target, and he is on gesture
- * navigation so nothing competes with it.
+ * **Why a library now, after this was hand-rolled once.** The bugs this file kept
+ * producing were not app-logic bugs, they were coordinate bugs: the sheet sized
+ * from the window when it lives above a native tab bar, then — in a second place,
+ * months later — the keyboard inset measured from the window bottom while the
+ * sheet's bottom edge was already a tab bar above it. Same mistake twice in one
+ * file. That knowledge is OS behaviour, it changes between platform versions
+ * (Android edge-to-edge stopped resizing the window and started overlaying an
+ * inset), and holding it correctly is not this app's job. Nothing strategic was
+ * being kept by owning it — unlike `expo-router`, where the argument is about
+ * leaving Expo, not about wheels.
  */
 export function ExerciseSheet({
   exercises,
@@ -79,122 +91,233 @@ export function ExerciseSheet({
   onIndexChange: (next: number) => void;
   onDismiss: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-
-  // The peek: enough of the day left visible above to keep your place, and to
-  // give the sheet something to be *in front of*.
-  const sheetHeight = Math.max(320, height - insets.top - 72);
-
+  const sheetRef = useRef<BottomSheetModal>(null);
   const pagerRef = useRef<ScrollView>(null);
-  const dragY = useSharedValue(0);
+
+  // The caller mounts this component to open the sheet, so mounting is the cue to
+  // present it. Nothing else ever presents it, which keeps "is the sheet open" a
+  // single fact owned by the screen rather than a flag mirrored in two places.
+  //
+  // `useLayoutEffect`, not `useEffect`: it runs before paint, so the sheet starts
+  // animating on the same frame it mounts instead of one frame later. A frame is
+  // not the whole delay between tapping an exercise and seeing the sheet move —
+  // most of that is mounting every exercise's card at once, below — but it is the
+  // part that costs nothing to remove.
+  useLayoutEffect(() => {
+    sheetRef.current?.present();
+  }, []);
+
+  const { width: windowWidth } = useWindowDimensions();
+  const [pageWidth, setPageWidth] = useState(0);
+
+  /**
+   * The window is the *fallback*, never the source of truth.
+   *
+   * Pages must have a real width on the very first render. Left undefined they
+   * size to their own content, and the `scrollTo(index * w)` below then lands
+   * against widths that change out from under it — which parks the pager between
+   * two pages, showing the previous exercise bleeding in on the left.
+   */
+  const page = pageWidth || windowWidth;
+
+  /**
+   * A page is as wide as the pager, **not as wide as the window.**
+   *
+   * The sheet draws a 3px ink border down each side, so its viewport is 6px
+   * narrower than the screen. `pagingEnabled` snaps to multiples of that viewport,
+   * while pages sized to the window are 6px wider than the step — so every page
+   * lands 6px further right than the last. By the fifth exercise the card is ~30px
+   * off, clipped at the right, with the neighbouring page bleeding in on the left.
+   *
+   * Measured rather than derived: subtracting a hardcoded 6 would just be the same
+   * assumption written in a second place, and it would rot the moment the border
+   * changes. This survived the migration unchanged — it was never a sheet bug.
+   */
+  const settledIndex = useRef(index);
+  const placed = useRef(false);
+
+  const onPagerLayout = (e: NativeSyntheticEvent<{ layout: { width: number } }>) => {
+    const w = e.nativeEvent.layout.width;
+    if (w === 0) return;
+    setPageWidth(w);
+    // Put the pager on the exercise that was actually opened. Done from layout
+    // rather than an effect, because scrolling to an offset is meaningless until
+    // there is a width to scroll within — and that width is what this measures.
+    if (placed.current) return;
+    placed.current = true;
+    if (index > 0) pagerRef.current?.scrollTo({ x: index * w, animated: false });
+  };
 
   // Keep the pager on the index the segment bar (or the caller) asked for.
   // Latched against what we last settled on, or reacting to our own scroll
   // events would fight the finger mid-swipe.
-  const settledIndex = useRef(index);
   useEffect(() => {
-    if (settledIndex.current === index) return;
+    if (settledIndex.current === index || pageWidth === 0) return;
     settledIndex.current = index;
-    pagerRef.current?.scrollTo({ x: index * width, animated: true });
-  }, [index, width]);
+    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
+  }, [index, pageWidth]);
 
   const onPagerSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(e.nativeEvent.contentOffset.x / width);
+    const next = Math.round(e.nativeEvent.contentOffset.x / page);
     if (next === settledIndex.current) return;
     settledIndex.current = next;
     Haptics.selectionAsync();
     onIndexChange(next);
   };
 
-  const leave = () => {
-    dragY.value = withTiming(sheetHeight, { duration: 180 }, (done) => {
-      if (done) runOnJS(onDismiss)();
-    });
-  };
+  // Otherwise a sheet closed mid-note leaves the keyboard up over the day list,
+  // with nothing left on screen that it belongs to.
+  const leave = useCallback(() => {
+    Keyboard.dismiss();
+    // `dismiss`, not `close`: the modal has to leave the portal, not just animate
+    // shut, or the next open finds a sheet already mounted and closed.
+    sheetRef.current?.dismiss();
+  }, []);
 
-  const pan = Gesture.Pan()
-    // Downward only. Flicking the header up must not drag the sheet off the top
-    // of the screen.
-    .activeOffsetY(10)
-    .failOffsetX([-HORIZONTAL_SLOP, HORIZONTAL_SLOP])
-    .onUpdate((e) => {
-      dragY.value = Math.max(0, e.translationY);
-    })
-    .onEnd((e) => {
-      if (e.translationY > DISMISS_AFTER || e.velocityY > DISMISS_VELOCITY) {
-        dragY.value = withTiming(sheetHeight, { duration: 180 }, (done) => {
-          if (done) runOnJS(onDismiss)();
-        });
-      } else {
-        dragY.value = withSpring(0, SPRING);
-      }
-    });
-
-  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: dragY.value }] }));
+  const renderBackdrop = useCallback(
+    (props: React.ComponentProps<typeof BottomSheetBackdrop>) => (
+      // Tapping the peek is the other way out — the same affordance the drag has,
+      // for when your thumb is nowhere near the grabber.
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
 
   const exercise = exercises[index];
 
-  return (
-    <View className="absolute inset-0 justify-end" pointerEvents="box-none">
-      {/* Tapping the peek is the other way out — the same affordance the drag
-          has, for when your thumb is nowhere near the grabber. */}
-      <Pressable
-        className="flex-1"
-        accessibilityRole="button"
-        accessibilityLabel="close exercise"
-        onPress={leave}
+  /**
+   * The sheet's outline is drawn **once**, here, rather than on the handle and the
+   * content separately.
+   *
+   * The hand-rolled sheet was a single view carrying the border and the top radius.
+   * Splitting it into a handle plus content and leaving the border on both drew a
+   * full-width rule across the middle of the sheet, under the segment bar. The
+   * background spans handle and content together, so it is the only piece that can
+   * own an outline that goes round the whole thing.
+   */
+  const renderBackground = useCallback(
+    ({ style }: { style?: React.ComponentProps<typeof View>['style'] }) => (
+      <View
+        style={style}
+        className="rounded-t-[24px] border-[3px] border-b-0 border-ink bg-ground"
       />
+    ),
+    [],
+  );
 
-      <Animated.View
-        entering={SlideInDown.springify().damping(20).stiffness(220)}
-        style={[dragStyle, { height: sheetHeight }]}
-        className="rounded-t-[24px] border-[3px] border-b-0 border-ink bg-ground">
-        <GestureDetector gesture={pan}>
-          {/* The drag handle is this whole block, not just the pill: grabber,
-              title and segment strip together are a target you can find without
-              looking, which is the point mid-set. */}
-          <View>
-            <View className="items-center pb-1 pt-2">
-              <View className="h-1.5 w-12 rounded-full bg-ink/30" />
-            </View>
+  // Not an inline arrow: that is a new component *type* every render, which
+  // unmounts and remounts the whole header — segment bar included — on each one.
+  // `index` changes on every swipe, so that would be a remount per page.
+  const renderHandle = useCallback(
+    () => (
+      <Header
+        exercises={exercises}
+        draft={draft}
+        dayNumber={dayNumber}
+        index={index}
+        exercise={exercise}
+        onSelect={onIndexChange}
+        onClose={leave}
+      />
+    ),
+    [exercises, draft, dayNumber, index, exercise, onIndexChange, leave],
+  );
 
-            <View className="px-4 pb-2">
-              <Text className="text-[11px] font-bold tracking-wider text-ink/50">
-                {index + 1} OF {exercises.length}
-              </Text>
-              <Text className="text-lg font-black text-ink" numberOfLines={1}>
-                {getPattern(exercise.patternId)?.name ?? exercise.patternId}
-              </Text>
-            </View>
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      index={0}
+      snapPoints={[SHEET_RATIO]}
+      // Never let the sheet reach the status bar. Now that the container is the
+      // whole window this is the *only* inset it needs, and it is a real one
+      // rather than a correction for a container that stopped short.
+      topInset={insets.top}
+      enablePanDownToClose
+      enableDynamicSizing={false}
+      onDismiss={onDismiss}
+      /**
+       * **Drag lives on the handle only** — which is the same decision the
+       * hand-rolled sheet made, for the same reason: a downward drag on the card
+       * can never be a dismiss that was meant as a scroll.
+       *
+       * It matters more here than it did there. Every exercise in the day is
+       * mounted at once, so N `BottomSheetScrollView`s register with the sheet's
+       * gesture coordinator — and the pages have to be its scrollables, because
+       * that is what scrolls the focused field out from behind the keyboard.
+       * Turning content panning off means those N registrations only ever feed
+       * keyboard handling, never gesture arbitration.
+       */
+      enableContentPanningGesture={false}
+      /**
+       * `fillParent` — the sheet grows upward to fill the container while the
+       * keyboard is up, rather than being *lifted* off the bottom.
+       *
+       * `interactive`, the default, would also be correct now that the container is
+       * the window: it translates the sheet up by the keyboard height, and that
+       * height is finally measured against the same origin the sheet lives in.
+       * `fillParent` is chosen anyway because it does not depend on the lift landing
+       * on exactly the right number — the bottom edge simply never moves, so there
+       * is no gap for a measurement to open.
+       *
+       * Nothing is lost by growing rather than lifting. The sheet is a fixed 88% of
+       * the container and the space above the keyboard is roughly 65%, so no lift
+       * could ever have shown the whole sheet. Keeping the *focused field* visible
+       * was always the scrollable's job, not the sheet's.
+       *
+       * `restore` on blur puts the peek back, so the day is visible again the moment
+       * you stop typing.
+       *
+       * **`adjustPan`, not `adjustResize`** — `BottomSheet.tsx` disables its own
+       * keyboard response entirely when Android is in `adjustResize`, assuming the
+       * OS shrinks the window instead. Under Expo's edge-to-edge Android the window
+       * does *not* shrink, so `adjustResize` means neither mechanism runs and the
+       * sheet does not move at all.
+       */
+      keyboardBehavior="fillParent"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustPan"
+      enableBlurKeyboardOnGesture
+      animationConfigs={SHEET_MOTION}
+      backdropComponent={renderBackdrop}
+      handleComponent={renderHandle}
+      backgroundComponent={renderBackground}>
+      {/* A plain `View`, **not** `BottomSheetView`. That component's own style is
+          `position: absolute; left/top/right: 0` with no bottom and no height —
+          it sizes to its content, which is what dynamic sizing needs and exactly
+          wrong here. Inside it a `flex-1` ScrollView gets an unbounded height,
+          decides all its content fits, never scrolls, and everything past the
+          sheet's bottom edge is clipped away unreachable. The sheet's content area
+          is already bounded by the snap point, so flex-1 on a plain View fills it.
 
-            <SegmentBar
-              exercises={exercises}
-              draft={draft}
-              dayNumber={dayNumber}
-              index={index}
-              onSelect={onIndexChange}
-            />
-          </View>
-        </GestureDetector>
-
+          No border and no background: `renderBackground` draws both, once, behind
+          the handle and this together. */}
+      <View className="flex-1">
         <ScrollView
           ref={pagerRef}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onLayout={onPagerLayout}
           onMomentumScrollEnd={onPagerSettled}
-          // Without this the pager takes vertical drags on Android before the
-          // card's own scroll ever sees them.
-          directionalLockEnabled
           keyboardShouldPersistTaps="handled"
           className="flex-1">
           {exercises.map((ex, i) => (
-            <ScrollView
+            /* `BottomSheetScrollView`, not a plain one: it is the piece that knows
+               about the sheet's keyboard state, and scrolling the focused Notes
+               field up out from behind the keyboard is the only thing that can
+               work here — the sheet is taller than the space above the keyboard,
+               so lifting it is never enough on its own. */
+            <BottomSheetScrollView
               key={`${ex.patternId}-${i}`}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              style={{ width }}
+              style={{ width: page }}
               contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 48 }}>
               <HeroCard
                 exercise={ex}
@@ -202,10 +325,78 @@ export function ExerciseSheet({
                 dayNumber={dayNumber}
                 exerciseIndex={i}
               />
-            </ScrollView>
+            </BottomSheetScrollView>
           ))}
         </ScrollView>
-      </Animated.View>
+      </View>
+    </BottomSheetModal>
+  );
+}
+
+/**
+ * Grabber, title and segment strip — and, as the sheet's `handleComponent`, the
+ * drag target too.
+ *
+ * Keeping all three in the handle is deliberate: together they are a target you
+ * can find without looking, which is the point mid-set. The hand-rolled version
+ * needed `collapsable={false}` here so Android's view flattening would not delete
+ * the wrapper out from under the gesture; the library owns that now.
+ */
+function Header({
+  exercises,
+  draft,
+  dayNumber,
+  index,
+  exercise,
+  onSelect,
+  onClose,
+}: {
+  exercises: PlanExercise[];
+  draft: WeekDraft;
+  dayNumber: number;
+  index: number;
+  exercise: PlanExercise;
+  onSelect: (next: number) => void;
+  onClose: () => void;
+}) {
+  return (
+    // No border, radius or background here — the sheet's background component
+    // draws all three around the handle and the content together.
+    <View className="pt-2">
+      <View className="items-center pb-1">
+        <View className="h-1.5 w-12 rounded-full bg-ink/30" />
+      </View>
+
+      <View className="flex-row items-start gap-2 px-4 pb-2">
+        <View className="flex-1">
+          <Text className="text-[11px] font-bold tracking-wider text-ink/50">
+            {index + 1} OF {exercises.length}
+          </Text>
+          <Text className="text-lg font-black text-ink" numberOfLines={1}>
+            {getPattern(exercise.patternId)?.name ?? exercise.patternId}
+          </Text>
+        </View>
+
+        {/* An explicit way out. The drag and the scrim are both better when they
+            work, but neither announces itself, and a sheet you cannot obviously
+            leave is the wrong thing to hand someone mid-set. */}
+        <Pressable
+          onPress={onClose}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="close exercise"
+          className="h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink bg-chip">
+          <Text className="text-sm font-black leading-none text-ink">✕</Text>
+        </Pressable>
+      </View>
+
+      <SegmentBar
+        exercises={exercises}
+        draft={draft}
+        dayNumber={dayNumber}
+        index={index}
+        onSelect={onSelect}
+      />
     </View>
   );
 }

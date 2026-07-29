@@ -23,8 +23,17 @@ Prompted by "could these not be done via React Navigation or in-housing?"
   no longer sits on React Navigation — it ships its own `standard-navigation`, and
   `@react-navigation/*` isn't installed at all. So this is adopting a different
   stack, not unwrapping a layer: it means adding 2+ deps, rewriting `src/app/`,
-  and losing `typedRoutes` and `NativeTabs` (a real native tab bar) for a JS-drawn
-  one. Net dependency count likely rises. It is a spine replacement, not cleanup.
+  and losing `typedRoutes`. It is a spine replacement, not cleanup.
+
+  **Corrected 2026-07-29**, on his challenge. This entry used to claim the swap
+  also meant losing a real native tab bar "for a JS-drawn one". Half true, and the
+  half that was false mattered. `@react-navigation/bottom-tabs` *is* JS-drawn, but
+  native bottom tabs exist for React Navigation 7 via `react-native-bottom-tabs` +
+  `@bottom-tabs/react-navigation` (1.4.0), which wrap the real platform tab bars.
+  Community-maintained rather than official, and they ship native code — so keeping
+  a native tab bar through this swap costs two further dependencies and a prebuild,
+  it is not simply unavailable. The conclusion above survives on the other grounds;
+  this particular argument does not, and should not be reached for again.
 - **`expo-haptics`** — RN core `Vibration` is a crude motor buzz; haptics gives
   selection clicks and success/error patterns, wired into 10+ sites as the
   confirmation that a set logged. In-housing it properly means a native module.
@@ -72,14 +81,19 @@ deliberately since was unused.
 
 ---
 
-## 2026-07-25 — `expo-system-ui` kept, pending a device check
+## 2026-07-25 — `expo-system-ui` kept
 
-**Decided:** keep it for now, despite zero imports.
+**Decided:** keep it, despite zero imports.
 
 Unlike the others it is a direct dep only — nothing else pulls it, so removing it
 genuinely removes the native module. It backs `"userInterfaceStyle": "automatic"`,
-so the risk is a white flash or wrong root background in dark mode. That is
-device-visible, so it needs the second device rather than a desk decision.
+so the risk of dropping it is a white flash or wrong root background in dark mode.
+
+**Closed 2026-07-29.** This sat here as "pending a device check" for four days while
+the app ran on two phones and an emulator, in both schemes, across the whole UI
+redesign — no flash and no wrong background has ever been reported. The check
+happened; nobody wrote it down. Keeping it is now a settled decision rather than a
+deferral, and removing it later would be a fresh one needing its own reason.
 
 ---
 
@@ -316,3 +330,125 @@ elements, not errors:
    throw inside the provider is still caught. It therefore paints its own default
    palette. A screen whose whole job is working when other things have failed
    cannot depend on a context.
+
+## 2026-07-27 — The day picker clips on short screens: shrink, not overflow
+
+Found on a second, smaller device, after the four sheet bugs were confirmed fixed
+there. The day strip's cards were cut off along their bottom edge.
+
+`ScrollView`'s base style is `{ flexGrow: 1, flexShrink: 1 }` — both, always,
+whatever you pass. `DaySelector` had overridden `flexGrow` to 0 (so it would not
+split the screen with the exercise list) and left `flexShrink` at 1. RN Views
+default to `flexShrink: 0`, so on a screen tall enough for the column there is
+free space and nothing shrinks — but once header + strip + list overflow, the two
+ScrollViews are the *only* children that can give, and the strip gives. A
+horizontal ScrollView has no vertical scroll to absorb a vertical squeeze, so the
+lost height comes straight off the cards.
+
+Fixed by pinning `flexShrink: 0` on the strip. The list below it scrolls, which
+makes it the right child to take the squeeze — shrinking a scroll view costs
+nothing but a shorter viewport.
+
+The general rule, since this is the second geometry bug from the same family: a
+`ScrollView` is elastic in both directions by default, and the axis it scrolls is
+the only axis where that elasticity is free. Pin the cross axis.
+
+Limit worth knowing: if header + strip alone ever exceed the screen, the list is
+squeezed to nothing and the strip overflows off the bottom instead of clipping.
+No device we have is close, and clipping-vs-overflow is not worth a scroll
+container to fix pre-emptively.
+
+## 2026-07-29 — Gym profile and movement library stay in the app
+
+The AI work made this look like an obvious offload: the profile and the library are
+reference data, the skill already holds its own copy of both, and `sync-skill-data.js`
+exists only to stop the two copies drifting. Moving them server-side would delete the
+script and the drift with it.
+
+Decided against, for now. The offload buys one thing — a single source of truth for
+data that changes every few weeks — and costs a network dependency on the two pieces
+of data the app cannot render a single screen without. The app works offline today
+because everything it needs is compiled into it. Making the library remote means it
+has to be cached locally and readable at cold start with no network, which is the
+whole caching problem imported to save a manual sync step that takes seconds.
+
+The friction is real and this does not fix it: expanding the library stays build →
+install → sync the skill, in that order, and the two copies can still drift between
+those steps.
+
+**What was adopted instead:** every consumer reads the profile and the library through
+one module boundary rather than importing the data directly. Bundled JSON sits behind
+it today. This is the part worth keeping whichever way the storage question goes — it
+is what makes "state management" and "how do we test components" answerable now
+instead of after the AI work, because the answer stops depending on whether those
+reads are synchronous. If the offload ever happens it is one implementation swap, not
+a sweep through every consumer.
+
+Revisit if the library starts changing weekly, or if the person model (bodyweight,
+goals, limitations — currently prose in the skill's `SKILL.md`) moves into the app,
+since that is genuinely user data and has no business being compiled in.
+
+## 2026-07-29 — The exercise sheet is `@gorhom/bottom-sheet`, hosted at the root
+
+The sheet was hand-rolled, and that was never a decision — every other dependency
+question in this file got argued (`expo-router`, `expo-haptics`, `expo-sharing`,
+`expo-clipboard`, and nine packages undeclared), but the sheet simply got built.
+This entry is the argument it never had, made after it produced its fourth bug.
+
+**The test is returns, not abstinence.** "No random libraries" was never the rule;
+the rule is that a dependency earns its place by capability. `expo-sharing` earns it
+because Android file sharing needs a `content://` FileProvider URI. By that test the
+sheet is a library's job, because the bugs it kept producing were not app logic —
+they were coordinate bugs, and the same one twice:
+
+1. Sized from the window, when it lives above a native tab bar. Cost both exits.
+2. Keyboard inset measured from the window bottom, when its own bottom edge was
+   already a tab bar above that. Cost the notes field.
+
+That is OS knowledge, and it moves: Android edge-to-edge (SDK 54+) stopped resizing
+the window on keyboard open and started laying an inset over the app, which is what
+invalidated the original approach. Nothing strategic was being kept by owning it.
+This is explicitly **not** the `expo-router` argument — that one is about leaving the
+Expo ecosystem, and dep-tree weight is beside the point there. Separate axes.
+
+**Hosted at the app root, not in the screen.** The migration alone did not fix the
+keyboard: gorhom computes `offset.bottom` from `WINDOW_HEIGHT - (pageY + height +
+StatusBar.currentHeight)`, and under edge-to-edge that fudge overshoots, so the sheet
+lifted by a full keyboard height instead of keyboard-minus-tab-bar and opened a gap
+with the day list showing through. The same window-vs-container mistake, now inside
+the library.
+
+Prompted by his question — "do we need to see the navbar when the sheet is open?" —
+the answer was to stop having a container that is not the window. `BottomSheetModal`
+plus `BottomSheetModalProvider` above `NativeTabs` makes the sheet's container the
+full window, so `offset.bottom` is zero by construction and there is nothing left to
+measure wrongly. The tab bar sits under the sheet. Three bugs, one cause, removed
+rather than corrected.
+
+**Two things about `@gorhom/portal` worth knowing before touching this tree:**
+
+1. It is **not** `createPortal` — no such thing exists in React Native. Children are
+   re-rendered at the *host's* position, so they see the context available at the
+   provider, not at the `<ExerciseSheet>` call site. Mounted above `StoreProvider`,
+   `HeroCard` throws immediately. Every provider the sheet consumes must sit above
+   `BottomSheetModalProvider`. It is currently `ColourwayProvider → StoreProvider →
+   BottomSheetModalProvider → Shell`.
+2. Because it is a React portal and not a native `Modal`, the palette variables *do*
+   cross it — unlike `Dialog`, which has to re-apply them. Same mechanism, opposite
+   outcome, for the reason in (1).
+
+**Six constants died with the hand-rolled version** — `PEEK 96`, `MIN_SHEET 180`, two
+`Math.max(320, …)` floors, `DISMISS_AFTER 110`, `DISMISS_VELOCITY 900` — replaced by
+one ratio and `topInset`. They were all tuned on one device. This is why "make the app
+responsive" and "stop hand-rolling the sheet" were the same task and not two: the
+magic numbers *were* the hand-rolled sizing model.
+
+**What survived, because it was never the sheet's fault:** the pager's measured page
+width (the 3px border makes the viewport 6px narrower than the window, and pages sized
+to the window drift 6px per page), and drag-on-the-handle-only. The latter matters
+more now — every exercise is mounted at once, so N `BottomSheetScrollView`s register
+with the gesture coordinator, and `enableContentPanningGesture={false}` keeps those
+registrations feeding keyboard handling only, never arbitration.
+
+**What would change this:** wanting off Expo entirely does *not* touch this — gorhom
+is not an Expo package and ships no native code, so it survives that migration intact.

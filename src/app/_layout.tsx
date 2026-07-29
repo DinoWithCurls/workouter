@@ -1,3 +1,4 @@
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -22,7 +23,25 @@ export default function RootLayout() {
       <ErrorBoundary>
         <ColourwayProvider>
           <StoreProvider>
-            <Shell />
+            {/* Hosts the exercise sheet's portal, and its position in this tree is
+                load-bearing in **two** directions.
+
+                Above `NativeTabs`: the sheet's container becomes the full window,
+                so there is no container-to-window offset left for anything to
+                measure wrong — the cause, in turn, of the sheet's sizing bug, its
+                keyboard bug and its keyboard lift overshoot.
+
+                Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal` is
+                not a React `createPortal` — there is no such thing in React Native.
+                It re-renders the children at *this* position in the tree, so the
+                sheet's contents see the context available **here**, not the context
+                available where `<ExerciseSheet>` is written. Hoisted above
+                `StoreProvider`, `HeroCard` throws `useStoreActions must be used
+                inside <StoreProvider>`. Any provider the sheet needs has to be
+                above this line. */}
+            <BottomSheetModalProvider>
+              <Shell />
+            </BottomSheetModalProvider>
           </StoreProvider>
         </ColourwayProvider>
       </ErrorBoundary>
