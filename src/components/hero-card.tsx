@@ -1,15 +1,15 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
-import Animated, {
-  FadeIn,
-  LinearTransition,
-  useReducedMotion,
-  withTiming,
-} from 'react-native-reanimated';
+import { Pressable, Text, View } from 'react-native';
+import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
-import { Diagram } from '@/components/diagrams';
+import { CuesPanel } from '@/components/hero/cues-panel';
+import { ExerciseHeader } from '@/components/hero/exercise-header';
+import { popIn } from '@/components/hero/pop-in';
+import { Receipt } from '@/components/hero/receipt';
+import { RepsRow } from '@/components/hero/reps-row';
+import { Pill } from '@/components/ui/pill';
 import { RackPanel } from '@/components/ui/rack';
 import { RungLadder } from '@/components/ui/rung-ladder';
 import {
@@ -38,22 +38,17 @@ import { useStoreActions } from '@/store/store';
 /**
  * The Hero card: one exercise, with exactly one set expanded.
  *
- * A **new component rather than an edit of `exercise-card.tsx`**, on purpose.
- * The accordion path stays alive and working until the bottom sheet lands, so
- * there is never a commit where the app is half-rebuilt and a session cannot be
- * logged. Only this card's *container* changes when the sheet arrives — the card
- * itself is not throwaway.
- *
  * It is **presentation only**. Every rule about what a tap means already lives
  * in `src/store/set-editing.ts`, tested directly; reimplementing any of it here
- * would mean the accordion and the Hero could disagree about what "✓" does while
- * both look correct.
+ * would mean two callers could disagree about what "✓" does while both look
+ * correct.
  *
- * The figure shows **by default** rather than behind a toggle. In a card that no
- * longer shares the screen with five others there is room, and the image is doing
- * *recognition* — am I at the right machine, set up the right way — which is
- * worth nothing if you have to go looking for it. The written cues stay one tap
- * away, because after a few weeks you stop reading them.
+ * **What stays in this file, after the split:** the set-editing state — which row
+ * is active, what is held but not committed, how many extra rows exist — and the
+ * one region that reads and writes it. Everything that could be handed props and
+ * asked to draw is now a file in `hero/`, and `Pill` is in `ui/` because it does
+ * not know what it is selecting. The split lines were already drawn inside this
+ * file; they are just files now.
  */
 export const HeroCard = memo(function HeroCard({
   exercise,
@@ -79,7 +74,6 @@ export const HeroCard = memo(function HeroCard({
 
   const [extraRows, setExtraRows] = useState(0);
   const [pending, setPending] = useState<PendingEdits>({});
-  const [showCues, setShowCues] = useState(false);
 
   /**
    * A done set you tapped to correct. Null means "whatever comes next", which is
@@ -158,38 +152,7 @@ export const HeroCard = memo(function HeroCard({
 
   return (
     <RackPanel className="gap-5 p-4">
-      <View className="flex-row items-start gap-3">
-        {/* Recognition, not instruction — so it sits beside the name rather than
-            in a drawer under it. */}
-        <View className="rounded-control border-[2.5px] border-ink bg-chip p-1">
-          <Diagram
-            patternId={exercise.patternId}
-            stroke={paletteColor(colourway, scheme, 'ink')}
-            accent={paletteColor(colourway, scheme, 'action')}
-            size={64}
-          />
-        </View>
-
-        <View className="flex-1">
-          <Text className="text-xl font-black text-ink" numberOfLines={2}>
-            {pattern?.name ?? exercise.patternId}
-          </Text>
-          <Text className="text-[11px] font-bold tracking-wider text-ink/50">
-            {(pattern?.muscle ?? '').toUpperCase()}
-          </Text>
-          <Text className="mt-1 text-sm font-black text-ink">
-            {exercise.targetSets} × {exercise.targetReps}
-            <Text className="font-bold text-ink/50">
-              {exercise.targetWeightKg == null
-                ? '  bodyweight'
-                : `  @ ${exercise.targetWeightKg} kg`}
-            </Text>
-          </Text>
-          <Text className="text-[11px] font-bold text-ink/50">
-            REST {exercise.restSeconds}s
-          </Text>
-        </View>
-      </View>
+      <ExerciseHeader exercise={exercise} pattern={pattern} />
 
       {exercise.notes ? (
         <Text className="text-sm font-medium text-ink/70">{exercise.notes}</Text>
@@ -395,160 +358,7 @@ export const HeroCard = memo(function HeroCard({
         textAlignVertical="top"
       />
 
-      {/* Last, and collapsed: after a few weeks you stop reading the cues, and
-          they should not cost space between you and the set every session. */}
-      {pattern ? (
-        <View>
-          <Pressable onPress={() => setShowCues((s) => !s)} hitSlop={8}>
-            <Text className="text-sm font-bold text-ink/60">
-              {showCues ? '− Cues' : '+ Cues'}
-            </Text>
-          </Pressable>
-
-          {showCues ? (
-            <View className="mt-2 gap-2 rounded-control border-[2.5px] border-ink bg-chip p-3">
-              <Text className="text-[11px] font-bold tracking-wider text-ink/50">SPOT IT</Text>
-              <Text className="text-sm font-medium text-ink">{pattern.spotIt}</Text>
-
-              <Text className="mt-1 text-[11px] font-bold tracking-wider text-ink/50">FORM</Text>
-              {[...activeRomCues, ...pattern.cues].map((cue, i) => (
-                <View key={i} className="flex-row gap-2">
-                  <Text className="text-sm font-black text-action">·</Text>
-                  <Text className="flex-1 text-sm font-medium text-ink">{cue}</Text>
-                </View>
-              ))}
-
-              <Pressable onPress={() => Linking.openURL(pattern.youtube)} hitSlop={8}>
-                <Text className="mt-1 text-sm font-bold text-action">Watch on YouTube ↗</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {pattern ? <CuesPanel pattern={pattern} romCues={activeRomCues} /> : null}
     </RackPanel>
   );
 });
-
-/**
- * Lands at 1.16× and settles to 1 — a pop, not an entrance. It starts *oversized*
- * rather than at zero because the number is already on screen and only changing
- * meaning; scaling up from nothing would read as a different number arriving.
- */
-function popIn() {
-  'worklet';
-  return {
-    initialValues: { transform: [{ scale: 1.16 }] },
-    animations: { transform: [{ scale: withTiming(1, { duration: 220 }) }] },
-  };
-}
-
-/** A logged set, compact. Tap to correct it, ✕ to forget it. */
-function Receipt({
-  index,
-  weightKg,
-  reps,
-  loaded,
-  editing,
-  reduceMotion,
-  onPress,
-  onRemove,
-}: {
-  index: number;
-  weightKg: number;
-  reps: number;
-  loaded: boolean;
-  editing: boolean;
-  reduceMotion: boolean;
-  onPress: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <Animated.View
-      entering={reduceMotion ? undefined : FadeIn.duration(220)}
-      className={`flex-row items-center rounded-control border-[2.5px] border-ink ${
-        editing ? 'bg-state' : 'bg-chip'
-      }`}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`set ${index + 1}, ${loaded ? `${weightKg} kilograms, ` : ''}${reps} reps — edit`}
-        className="py-1.5 pl-2.5 pr-1.5">
-        <Text className="text-sm font-black text-ink">
-          {loaded ? `${weightKg} × ${reps}` : `${reps} reps`}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={onRemove}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`remove set ${index + 1}`}
-        className="py-1.5 pl-1 pr-2.5">
-        <Text className="text-xs font-bold text-ink/50">✕</Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/**
- * Reps stay a ± stepper rather than joining the ladder. There are only a handful
- * of values in play and no rack to model — a second sliding control would be two
- * things to aim at where one is the decision.
- */
-function RepsRow({ reps, onChange }: { reps: number; onChange: (next: number) => void }) {
-  const bump = (dir: 1 | -1) => {
-    const next = Math.max(0, reps + dir);
-    if (next === reps) return;
-    Haptics.selectionAsync();
-    onChange(next);
-  };
-
-  return (
-    <View className="flex-row items-center justify-center gap-4">
-      <RepKey glyph="−" label="decrease reps" onPress={() => bump(-1)} />
-      <View className="items-center">
-        <Text className="text-3xl font-black leading-none text-ink">{reps}</Text>
-        <Text className="text-[10px] font-bold tracking-wider text-ink/50">REPS</Text>
-      </View>
-      <RepKey glyph="+" label="increase reps" onPress={() => bump(1)} />
-    </View>
-  );
-}
-
-function RepKey({ glyph, label, onPress }: { glyph: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
-      <Text className="text-2xl font-black leading-none text-ink">{glyph}</Text>
-    </Pressable>
-  );
-}
-
-function Pill({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      className={`rounded-full border-[2.5px] border-ink px-3 py-1.5 ${
-        selected ? 'bg-state' : 'bg-chip'
-      }`}>
-      <Text className="text-xs font-bold text-ink">{label}</Text>
-    </Pressable>
-  );
-}

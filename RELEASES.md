@@ -4,6 +4,18 @@ Shipped work, newest first — one line each. When a planning doc's work lands
 here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
+## 2026-07-29
+- **`hero-card.tsx` split, 554 → 364 lines.** The split lines already existed
+  inside the file; they are files now. `hero/exercise-header.tsx`,
+  `hero/cues-panel.tsx` (which owns its own open/closed state, so the card no
+  longer tracks it), `hero/receipt.tsx`, `hero/reps-row.tsx` and `hero/pop-in.ts`;
+  `Pill` went to `ui/` because it does not know whether it is selecting an
+  implement, a ROM variant or a difficulty. What stayed is the set-editing state
+  and the one region that reads it. Deleted with this line:
+  `docs/code-structure.md` — it was written to debug the sheet branch, and its
+  call chain (`hero-card` → `exercise-sheet` → `ui/dialog.tsx`) stopped being true
+  when the sheet became `@gorhom/bottom-sheet`.
+
 ## 2026-07-26
 - **Rack × Rung — the app's own design language, and one-exercise-at-a-time
   logging.** Material and the accordion are both gone. Colour is data: four
