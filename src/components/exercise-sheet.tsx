@@ -445,8 +445,11 @@ function SegmentBar({
             // below gives each segment a full-height column to be hit in.
             className="flex-1 py-2">
             <View
+              // `ink` for done, not `mark`: this strip sits on `ground`, and in
+              // Court light `mark` is the same RGB as the ground it is drawn on,
+              // so a finished exercise rendered as nothing at all.
               className={`h-1.5 rounded-full ${
-                current ? 'bg-state' : done ? 'bg-mark' : 'bg-ink/20'
+                current ? 'bg-state' : done ? 'bg-ink' : 'bg-track'
               }`}
             />
           </Pressable>

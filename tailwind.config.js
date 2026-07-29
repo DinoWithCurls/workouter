@@ -23,6 +23,7 @@ module.exports = {
         'action-ink': slot('action-ink'),
         state: slot('state'),
         mark: slot('mark'),
+        track: slot('track'),
       },
       borderWidth: {
         // Rack draws depth rather than simulating it: one outline weight for
