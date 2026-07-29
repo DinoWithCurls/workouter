@@ -24,7 +24,26 @@ reasoning, and a list of solved problems is not a list of known issues.
   Mitigated by clearing all pending edits on removal — a guard, not a model.
 - **History is `ScrollView` + `.map()`**, no `FlatList`. Same in the exercise
   sheet's pager: every exercise in the day is mounted at once. Fine at 5-8 per
-  day; neither grows unbounded in practice.
+  day; neither grows unbounded in practice. Since the sheet moved to
+  `@gorhom/bottom-sheet` those pages are `BottomSheetScrollView`s, so all of them
+  also register with the sheet's gesture coordinator. Harmless while
+  `enableContentPanningGesture` is off; it would not be if that were ever turned on.
+- **`HeroCard` cannot render outside the sheet.** Its notes field is a
+  `BottomSheetTextInput`, which reads the enclosing sheet's context and throws
+  without one — that reporting is exactly what keeps the field clear of the
+  keyboard, so it is the fix working, not an accident. The cost is a component
+  coupled to its container: tests mock it (`jest.setup.js`), and reusing the card
+  anywhere else would mean injecting the input rather than importing it.
+
+## Unverified rather than broken
+
+- **One sheet path is still unchecked since the migration** (2026-07-29): tapping
+  the peek — the strip of day list left visible above the sheet — which the
+  backdrop closes on. Everything else has been device-verified since the move to
+  `@gorhom/bottom-sheet`: the keyboard and notes field, drag-to-dismiss, the ✕,
+  swiping between exercises, and Android back (which gorhom wires, where the
+  hand-rolled sheet had no `BackHandler` at all and back fell through to the
+  navigator).
 
 ## Model-level (open, deferred to schema/AI work)
 

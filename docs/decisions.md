@@ -23,8 +23,17 @@ Prompted by "could these not be done via React Navigation or in-housing?"
   no longer sits on React Navigation — it ships its own `standard-navigation`, and
   `@react-navigation/*` isn't installed at all. So this is adopting a different
   stack, not unwrapping a layer: it means adding 2+ deps, rewriting `src/app/`,
-  and losing `typedRoutes` and `NativeTabs` (a real native tab bar) for a JS-drawn
-  one. Net dependency count likely rises. It is a spine replacement, not cleanup.
+  and losing `typedRoutes`. It is a spine replacement, not cleanup.
+
+  **Corrected 2026-07-29**, on his challenge. This entry used to claim the swap
+  also meant losing a real native tab bar "for a JS-drawn one". Half true, and the
+  half that was false mattered. `@react-navigation/bottom-tabs` *is* JS-drawn, but
+  native bottom tabs exist for React Navigation 7 via `react-native-bottom-tabs` +
+  `@bottom-tabs/react-navigation` (1.4.0), which wrap the real platform tab bars.
+  Community-maintained rather than official, and they ship native code — so keeping
+  a native tab bar through this swap costs two further dependencies and a prebuild,
+  it is not simply unavailable. The conclusion above survives on the other grounds;
+  this particular argument does not, and should not be reached for again.
 - **`expo-haptics`** — RN core `Vibration` is a crude motor buzz; haptics gives
   selection clicks and success/error patterns, wired into 10+ sites as the
   confirmation that a set logged. In-housing it properly means a native module.
@@ -72,14 +81,19 @@ deliberately since was unused.
 
 ---
 
-## 2026-07-25 — `expo-system-ui` kept, pending a device check
+## 2026-07-25 — `expo-system-ui` kept
 
-**Decided:** keep it for now, despite zero imports.
+**Decided:** keep it, despite zero imports.
 
 Unlike the others it is a direct dep only — nothing else pulls it, so removing it
 genuinely removes the native module. It backs `"userInterfaceStyle": "automatic"`,
-so the risk is a white flash or wrong root background in dark mode. That is
-device-visible, so it needs the second device rather than a desk decision.
+so the risk of dropping it is a white flash or wrong root background in dark mode.
+
+**Closed 2026-07-29.** This sat here as "pending a device check" for four days while
+the app ran on two phones and an emulator, in both schemes, across the whole UI
+redesign — no flash and no wrong background has ever been reported. The check
+happened; nobody wrote it down. Keeping it is now a settled decision rather than a
+deferral, and removing it later would be a fresh one needing its own reason.
 
 ---
 

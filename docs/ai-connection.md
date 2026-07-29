@@ -196,64 +196,57 @@ Worth being blunt, because "add AI" tends to absorb unrelated problems:
 
 ---
 
-## 4. The architectural fork: connectivity
+## 4. Connectivity is not a fork
 
-Mobile data at the gym is reported as fine, but untested under load and unverified
-mid-set. Design for graceful degradation regardless: the failure mode of a live-only
-coach is that it dies exactly where it is most valuable, standing at a machine.
+**Settled 2026-07-29, his call.** This section used to present connectivity as an
+architectural fork with four options to choose between. It is not one, and framing
+it that way pushed work onto the AI side that belongs to the app.
 
-Four options, roughly in increasing ambition:
+The app already works offline, and that stays the app's job. If mobile data at the
+gym turns out to be a problem, the answer is to make the *API-dependent* features
+degrade — not to constrain what the AI side is allowed to be. There is nothing to
+decide up front here.
 
-| approach | works offline | gets swap value | cost |
-|---|---|---|---|
-| **(a) Pre-baked alternates in the plan** | ✅ fully | ~80% | none — plan JSON only |
-| (b) Cached plan + live enhancement | ✅ degrades | full | moderate |
-| (c) Live-only | ❌ | full | moderate |
-| (d) On-device model | ✅ | partial | high, quality risk |
+What survives from the old table is one idea worth keeping on its own merits, not
+as a hedge against signal: **pre-baked alternates in the plan.** If the plan carries
+two or three ranked alternates per exercise — generated at plan time, when there is
+a model and a keyboard and no time pressure — then "machine is taken" resolves
+instantly, with no call to make. It captures most of §2.1's *rescue* value for the
+cost of a plan-schema change.
 
-**(a) deserves attention because it needs no AI connection at all.** If the plan
-carries two or three ranked alternates per exercise — generated at plan time, when
-there is a model and a keyboard and no time pressure — then "machine is taken"
-resolves offline, instantly, with zero latency and zero cost. It captures most of
-§2.1's *rescue* value.
-
-What it does **not** capture is §2.1's *learning* value: a pre-baked alternate
-cannot discover a machine nobody knew about. That still needs a live model, or at
-minimum an "I used something else" capture.
-
-**This makes (a) the obvious first move** — it is cheap, it is useful immediately,
-and it is not wasted work if the live connection arrives later.
+What it does not capture is §2.1's *learning* value: a pre-baked alternate cannot
+discover a machine nobody knew about. That needs a live model, or at minimum an
+"I used something else" capture.
 
 ---
 
-## 5. Ordering, by connectivity dependence rather than by value
+## 5. Ordering
 
-The instinct is to build the most valuable thing first. Better here to build by how
-much can go wrong on a gym floor.
+**Step 0 is the plan creator, and it is not negotiable** (his call, 2026-07-29).
+Replaces the copy-paste loop of §1. The plan gets generated **at home, before he
+leaves** — he will not stand in the gym and ask for a plan, and says so explicitly
+for at least the first several weeks. So the first thing built needs wifi, a
+keyboard and no time pressure, which is the easiest possible target.
 
-**Stage 0 — pre-baked alternates.** No AI connection. Pure plan-schema change.
-Solves the most common real problem immediately.
+This also settles a question this doc used to leave open: **the app is not being
+made agentic as step 0.** That is the direction, not the starting point. Agentic
+behaviour gets added incrementally once the plan creator exists and is trusted.
 
-**Stage 1 — post-session conversational debrief.** Happens at home, on wifi, with
-no time pressure and no consequence if it is slow. All of §2.5's value with none of
-the connectivity risk. **This is the right place to learn what a live coach even
-feels like**, at the lowest possible stakes.
+After that, roughly in order of how much can go wrong:
 
-**Stage 2 — in-app plan generation.** Replaces the copy-paste loop (§1). Also at
-home; a failed call means retry, not a ruined session.
+**Pre-baked alternates.** Pure plan-schema change, no call at all. Solves the most
+common real problem — "machine is taken" — and rides along with the plan creator.
 
-**Stage 3 — live mid-session swap.** First feature that genuinely needs signal at
-the rack. By now there is real evidence about whether the connection is reliable
-there, instead of "I guess".
+**Post-session debrief.** At home, on wifi, no consequence if it is slow. The
+cheapest place to learn what a conversational coach actually feels like.
 
-**Stage 4 — constraints as conversation** (§2.6), replacing the structured model
-that was deliberately never built.
+**Live mid-session swap.** The first feature that genuinely wants signal at the
+rack, and the first that needs the app's offline behaviour thought about (§4).
+
+**Constraints as conversation** (§2.6), replacing the structured model that was
+deliberately never built.
 
 **Never, unless explicitly asked for — the avoidance conversation** (§2.9).
-
-Note that stages 0–2 need no gym connectivity at all, and stage 3 is the first to
-put weight on the assumption. That is deliberate: the assumption gets tested by
-then, not bet on now.
 
 ---
 
