@@ -54,6 +54,18 @@ const SHEET_RATIO = '88%';
 const SHEET_MOTION = { duration: 200, easing: Easing.out(Easing.cubic) };
 
 /**
+ * A page and its immediate neighbours — what has to be mounted for a swipe in
+ * either direction to reveal a card that is already there rather than one that
+ * appears a beat late.
+ *
+ * One either side, not two: a swipe moves exactly one page, so the second neighbour
+ * cannot be reached without passing through the first and giving it a whole
+ * animation's worth of time to mount.
+ */
+const neighbourhood = (i: number, count: number) =>
+  new Set([i - 1, i, i + 1].filter((n) => n >= 0 && n < count));
+
+/**
  * One exercise at a time, in a partial-height bottom sheet.
  *
  * This replaces the accordion. The reasoning was his: mid-workout you do not need
@@ -138,6 +150,33 @@ export function ExerciseSheet({
   const settledIndex = useRef(index);
   const placed = useRef(false);
 
+  /**
+   * Which pages have a `HeroCard` in them. The pages themselves all exist from the
+   * first render — this is only about what is *inside* them.
+   *
+   * Opening the sheet used to mount every exercise's card and SVG figure before the
+   * sheet could present, which is the bulk of the delay between tapping a lift and
+   * seeing the sheet move. A day is 5-8 exercises; you are looking at one.
+   *
+   * **Pages are revealed and then never hidden again.** The obvious version — keep
+   * a window around the current page and unmount what leaves it — would throw away
+   * `HeroCard`'s uncommitted state: the weight and reps you have dialled in but not
+   * yet logged, and any set added with "+ Add set". Swiping two exercises away and
+   * back would silently reset them. Growing the set costs one mount per exercise you
+   * actually visit, which is what it would have cost anyway, just spread out.
+   */
+  const [live, setLive] = useState(() => neighbourhood(index, exercises.length));
+  const reveal = useCallback(
+    (i: number) =>
+      setLive((prev) => {
+        const next = neighbourhood(i, exercises.length);
+        // Same set is the common case — every settle past the first visit.
+        if ([...next].every((n) => prev.has(n))) return prev;
+        return new Set([...prev, ...next]);
+      }),
+    [exercises.length],
+  );
+
   const onPagerLayout = (e: NativeSyntheticEvent<{ layout: { width: number } }>) => {
     const w = e.nativeEvent.layout.width;
     if (w === 0) return;
@@ -156,13 +195,18 @@ export function ExerciseSheet({
   useEffect(() => {
     if (settledIndex.current === index || pageWidth === 0) return;
     settledIndex.current = index;
+    // Reveal before scrolling, not after: a jump from the segment bar can cross
+    // several pages, and the one being scrolled *to* has to have a card in it by
+    // the time the animation lands.
+    reveal(index);
     pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
-  }, [index, pageWidth]);
+  }, [index, pageWidth, reveal]);
 
   const onPagerSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.round(e.nativeEvent.contentOffset.x / page);
     if (next === settledIndex.current) return;
     settledIndex.current = next;
+    reveal(next);
     Haptics.selectionAsync();
     onIndexChange(next);
   };
@@ -320,12 +364,18 @@ export function ExerciseSheet({
               keyboardShouldPersistTaps="handled"
               style={{ width: page }}
               contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 48 }}>
-              <HeroCard
-                exercise={ex}
-                draft={draft.exercises[exerciseKey(dayNumber, i)] ?? NO_DRAFT}
-                dayNumber={dayNumber}
-                exerciseIndex={i}
-              />
+              {/* The page is always here so the pager's geometry never changes —
+                  `pagingEnabled` snaps to multiples of the viewport, and a page that
+                  came and went would move every offset after it. Only the card is
+                  conditional. */}
+              {live.has(i) ? (
+                <HeroCard
+                  exercise={ex}
+                  draft={draft.exercises[exerciseKey(dayNumber, i)] ?? NO_DRAFT}
+                  dayNumber={dayNumber}
+                  exerciseIndex={i}
+                />
+              ) : null}
             </BottomSheetScrollView>
           ))}
         </ScrollView>
