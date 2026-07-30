@@ -15,8 +15,6 @@ Closed items are listed at the bottom, one line each.
 
 ## Ready to do — no build needed, pure JS on the dev client
 
-- **[dialog 1] Could `dialog.tsx` be simpler?** Owed a concrete side-by-side, not an
-  assertion.
 - **More component tests.** The harness now reaches any component (`test-utils.tsx`),
   and `hero-card`, `rung-ladder` and the sheet's mounting rule use it. Untested
   still: `dialog`, `day-selector`, `receipt`, `pill`, `error-boundary`. Not urgent —
@@ -38,7 +36,8 @@ Closed items are listed at the bottom, one line each.
 
 ---
 
-**Closed:** gen 13 (README rewritten — it still described Material 3, the accordion
+**Closed:** dialog 1 (the component was already simple; the export dialog's call
+site decided its three states three times, now once) · gen 13 (README rewritten — it still described Material 3, the accordion
 and four deleted files) · gen 10 (harness reaches components needing providers;
 ladder + sheet-mounting tested) · gen 8 (sheet opens without mounting the whole day) · gen 2 (ladder track
 derives from `fontScale`, two boxes sized from the screen; the dialog's `maxWidth`
