@@ -5,6 +5,12 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-07-30
+- **The sheet opens without mounting the whole day.** Tapping an exercise used to
+  mount every `HeroCard` and SVG figure in that day — 5-8 of them — before the sheet
+  could present, which was the bulk of the delay before any animation started. Cards
+  now mount for the page you are on and its two neighbours, and grow from there.
+  Pages are **revealed and never hidden again**: unmounting what leaves a window
+  would silently discard the weight and reps you had dialled in but not yet logged.
 - **The app survives 200% system font size.** Twelve fixed-height text buttons
   became `min-h-*` plus padding — identical at 1×, taller past it — so LOG SET,
   EXPORT, IMPORT, TRY AGAIN, MAKE ACTIVE, DELETE and the dialog actions grow with

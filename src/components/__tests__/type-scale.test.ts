@@ -2,7 +2,6 @@ import {
   DEFAULT_LINE_BOX,
   KEY_GLYPH_SCALE,
   ROUND_ICON_SCALE,
-  RUNG_LABEL_SCALE,
   maxFontScaleIn,
 } from '../ui/type-scale';
 
@@ -41,7 +40,6 @@ describe('maxFontScaleIn', () => {
 describe('the capped controls', () => {
   const CAPPED = {
     KEY_GLYPH_SCALE,
-    RUNG_LABEL_SCALE,
     ROUND_ICON_SCALE,
   };
 

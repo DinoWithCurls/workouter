@@ -500,3 +500,42 @@ The `h-14` track and `h-full` tick columns are the hand-rolled sizing model here
 exactly as the six dead sheet constants were, and the same argument applies.
 Deliberately not attempted in this change: it is the one control where a layout
 regression is silent and expensive, and it wants a device, not a test.
+
+---
+
+## 2026-07-30 — The sheet's pager mounts lazily and never unmounts
+
+**Decided:** a `HeroCard` renders only for the current page and its immediate
+neighbours, and once a page has been revealed it stays revealed for the life of the
+sheet. Windowing *down* — unmounting what leaves the window — was rejected.
+
+Prompted by `review_doc` general #8: "the time b/w clicking on an item and the card
+animation triggering can be decreased. The app is not that functional to feel this
+heavy." He was right about the cause being weight rather than the animation.
+`exercise-sheet.tsx` already said so in a comment and then did nothing about it: the
+pager mapped every exercise in the day to a mounted card, each with an SVG figure, so
+opening one lift paid for five to eight.
+
+**Never unmounting is the whole design, not a shortcut.** `HeroCard` holds state the
+store does not: the weight and reps dialled in but not yet logged, and rows added
+with "+ Add set". A conventional window would throw those away when you swiped two
+exercises off and back, which is a silent data loss in the middle of a set — the
+exact failure mode [[lazy-user-design-law]] exists to prevent. Growing the set costs
+one mount per exercise actually visited, which is what it would have cost anyway,
+only spread across the session instead of paid up front.
+
+**One either side, not two.** A swipe moves exactly one page, so the second neighbour
+cannot be reached without passing through the first and giving it an animation's
+worth of time to mount. The multi-page case is the segment bar, and there the reveal
+happens *before* the `scrollTo` rather than on settle, so the page being scrolled to
+already has a card in it when the animation lands.
+
+**The pages themselves are unconditional.** Only their contents are. `pagingEnabled`
+snaps to multiples of the viewport, so a page that came and went would move every
+offset after it — the same class of bug as the 6px border drift already documented
+above.
+
+**What would change this:** an exercise count large enough that even the containers
+cost something, which a day's plan will never reach. If `HeroCard`'s uncommitted
+state ever moves into the store, the never-unmount half stops being load-bearing and
+a real window becomes available.

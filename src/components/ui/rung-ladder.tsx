@@ -1,12 +1,39 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
-import { KEY_GLYPH_SCALE, RUNG_LABEL_SCALE } from '@/components/ui/type-scale';
+import { DEFAULT_LINE_BOX, KEY_GLYPH_SCALE } from '@/components/ui/type-scale';
 import { getImplement, nextRung, prevRung, rungWindow, type ImplementId } from '@/data';
 
 /** How much of the rack to show either side of where you are. */
 const BEFORE = 3;
 const AFTER = 3;
+
+/**
+ * The track's shape, stated once so its height can be derived rather than asserted.
+ *
+ * These are the sizes the ticks are *drawn* at — `h-8`, `h-6`, `h-4` in the markup —
+ * plus the label's own type size. The track used to be a flat `h-14`, which is what
+ * these happen to add up to at normal font size and nothing at all at any other.
+ */
+const LABEL_PX = 11;
+const LABEL_GAP = 4;
+const TALLEST_TICK = 32;
+
+/** The designed height, kept exactly, so nothing moves at normal font size. */
+const TRACK_MIN = 56;
+
+/**
+ * How tall the track has to be for the label to sit above the tallest tick without
+ * either one giving way.
+ *
+ * Below ~1.45× this is just the designed 56dp — the label has room to spare and the
+ * ladder looks exactly as drawn. Past that the track grows instead of the label
+ * being capped, which is why this control no longer carries a
+ * `maxFontSizeMultiplier`: the earlier version pinned the height and shrank the
+ * type, and this is the same trade taken the other way.
+ */
+const trackHeight = (fontScale: number) =>
+  Math.max(TRACK_MIN, Math.ceil(LABEL_PX * DEFAULT_LINE_BOX * fontScale) + LABEL_GAP + TALLEST_TICK);
 
 /**
  * The load ladder — the spine of the Hero card.
@@ -41,6 +68,7 @@ export function RungLadder({
 }) {
   const { rungs, currentIndex } = rungWindow(implement, value, BEFORE, AFTER);
   const { label } = getImplement(implement);
+  const { fontScale } = useWindowDimensions();
 
   const go = (next: number) => {
     if (next === value) return;
@@ -57,7 +85,7 @@ export function RungLadder({
           onPress={() => go(prevRung(implement, value))}
         />
 
-        <View className="h-14 flex-1 flex-row items-end">
+        <View style={{ height: trackHeight(fontScale) }} className="flex-1 flex-row items-end">
           {rungs.map((rung, i) => {
             const current = i === currentIndex;
             const marked = mark != null && rung === mark;
@@ -77,10 +105,6 @@ export function RungLadder({
                   className={`mb-1 text-[11px] font-bold ${
                     current ? 'text-ink' : marked ? 'text-mark' : 'text-transparent'
                   }`}
-                  // The track is a fixed 56dp and the ticks below carry meaning
-                  // in their heights, so this label is the one piece of text in
-                  // the app that cannot push its container. See `type-scale.ts`.
-                  maxFontSizeMultiplier={RUNG_LABEL_SCALE}
                   numberOfLines={1}>
                   {rung}
                 </Text>

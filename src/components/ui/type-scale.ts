@@ -67,13 +67,13 @@ export const maxFontScaleIn = (
  */
 export const KEY_GLYPH_SCALE = maxFontScaleIn(48 - 3 * 2, 24, 1);
 
-/**
- * A rung's weight label. The ladder track is 56dp; the tallest tick under the
- * label is 32dp and it sits on a 4dp margin, so the label has 20dp, for a
- * `text-[11px]` line. Derives to 1.45 — the tightest cap in the app, and the
- * reason it is the one control that gets one.
+/*
+ * The rung labels used to cap here too, at 1.45. They don't any more: the ladder's
+ * track derives its own height from `fontScale` (see `rung-ladder.tsx`), so the
+ * container gives instead of the type. That is the better trade wherever it is
+ * available — a cap is only right when the box genuinely cannot move, which is true
+ * of the keys below and was never really true of the track.
  */
-export const RUNG_LABEL_SCALE = maxFontScaleIn(56 - 32 - 4, 11);
 
 /**
  * The circular `i` on the import screen: 40dp, 3px border, default `text-base`.

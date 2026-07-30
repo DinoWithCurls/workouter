@@ -64,7 +64,13 @@ export function Dialog({
           />
 
           {/* Height is capped so a long dialog can never run off the screen and
-              strand its action buttons somewhere unreachable. */}
+              strand its action buttons somewhere unreachable.
+
+              `maxWidth: 400` stays a fixed number on purpose — it is a limit on line
+              length, not a guess about the device. Paired with `w-full` it means
+              min(screen, 400), so it already adapts downwards; what it prevents is a
+              dialog stretching to the full width of a tablet, where the text would
+              be unreadable for having too long a measure. */}
           <View
             style={{ maxWidth: 400, maxHeight: '85%' }}
             className="w-full gap-4 rounded-card border-[3px] border-ink bg-surface p-6">
