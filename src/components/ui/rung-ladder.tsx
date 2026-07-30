@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, Text, View } from 'react-native';
 
+import { KEY_GLYPH_SCALE, RUNG_LABEL_SCALE } from '@/components/ui/type-scale';
 import { getImplement, nextRung, prevRung, rungWindow, type ImplementId } from '@/data';
 
 /** How much of the rack to show either side of where you are. */
@@ -76,6 +77,10 @@ export function RungLadder({
                   className={`mb-1 text-[11px] font-bold ${
                     current ? 'text-ink' : marked ? 'text-mark' : 'text-transparent'
                   }`}
+                  // The track is a fixed 56dp and the ticks below carry meaning
+                  // in their heights, so this label is the one piece of text in
+                  // the app that cannot push its container. See `type-scale.ts`.
+                  maxFontSizeMultiplier={RUNG_LABEL_SCALE}
                   numberOfLines={1}>
                   {rung}
                 </Text>
@@ -122,7 +127,13 @@ function LadderKey({
       // hands. Everything else in the row may shrink; these do not. Painted at
       // the minimum already, so no hitSlop — see `ui/hit-slop.ts`.
       className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
-      <Text className="text-2xl font-black leading-none text-ink">{glyph}</Text>
+      {/* The key stays 48dp at any font size, so the glyph is what gives — the
+          alternative is a target that grows past the thumb it was sized for. */}
+      <Text
+        className="text-2xl font-black leading-none text-ink"
+        maxFontSizeMultiplier={KEY_GLYPH_SCALE}>
+        {glyph}
+      </Text>
     </Pressable>
   );
 }

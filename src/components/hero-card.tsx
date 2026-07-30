@@ -259,7 +259,7 @@ export const HeroCard = memo(function HeroCard({
             accessibilityLabel={
               editingDone ? `save your change to set ${activeIndex + 1}` : `log set ${activeIndex + 1}`
             }
-            className="h-14 items-center justify-center rounded-control border-[3px] border-ink bg-action active:opacity-90">
+            className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-action py-3 active:opacity-90">
             <Text className="text-lg font-black tracking-wide text-action-ink">
               {editingDone ? 'SAVE CHANGE' : 'LOG SET'}
             </Text>
@@ -298,7 +298,7 @@ export const HeroCard = memo(function HeroCard({
           }}
           accessibilityRole="button"
           accessibilityLabel="add another set"
-          className="h-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip">
+          className="min-h-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
           <Text className="text-sm font-black text-ink">+ ANOTHER SET</Text>
         </Pressable>
       )}

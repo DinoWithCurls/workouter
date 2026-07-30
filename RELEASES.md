@@ -4,6 +4,17 @@ Shipped work, newest first — one line each. When a planning doc's work lands
 here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
+## 2026-07-30
+- **The app survives 200% system font size.** Twelve fixed-height text buttons
+  became `min-h-*` plus padding — identical at 1×, taller past it — so LOG SET,
+  EXPORT, IMPORT, TRY AGAIN, MAKE ACTIVE, DELETE and the dialog actions grow with
+  the setting instead of clipping. Three controls cap their multiplier instead,
+  because their geometry *is* the control: the ± keys (painted at the 48dp minimum
+  target), the rung labels (a fixed track above ticks whose heights carry meaning)
+  and the import screen's round `i`. The caps are derived from the box in
+  `ui/type-scale.ts`, not picked, and the derivation returns *no cap* when a box
+  already survives 2× — which is why the sheet's ✕ was left alone.
+
 ## 2026-07-29
 - **`hero-card.tsx` split, 554 → 364 lines.** The split lines already existed
   inside the file; they are files now. `hero/exercise-header.tsx`,

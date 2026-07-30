@@ -67,7 +67,7 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
           <Pressable
             onPress={onRetry}
             accessibilityRole="button"
-            className="h-14 items-center justify-center rounded-control border-[3px] border-ink bg-action">
+            className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-action py-3">
             <Text className="text-sm font-black tracking-wide text-action-ink">TRY AGAIN</Text>
           </Pressable>
         </View>

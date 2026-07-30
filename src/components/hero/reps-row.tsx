@@ -1,6 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, Text, View } from 'react-native';
 
+import { KEY_GLYPH_SCALE } from '@/components/ui/type-scale';
+
 /**
  * Reps stay a ± stepper rather than joining the ladder. There are only a handful
  * of values in play and no rack to model — a second sliding control would be two
@@ -35,7 +37,13 @@ function RepKey({ glyph, label, onPress }: { glyph: string; label: string; onPre
       accessibilityRole="button"
       accessibilityLabel={label}
       className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
-      <Text className="text-2xl font-black leading-none text-ink">{glyph}</Text>
+      {/* Same bargain as the ladder's keys: the 48dp target is the point of the
+          control, so the glyph is what stops growing. See `ui/type-scale.ts`. */}
+      <Text
+        className="text-2xl font-black leading-none text-ink"
+        maxFontSizeMultiplier={KEY_GLYPH_SCALE}>
+        {glyph}
+      </Text>
     </Pressable>
   );
 }

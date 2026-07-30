@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
 import { hitSlopTo } from '@/components/ui/hit-slop';
+import { ROUND_ICON_SCALE } from '@/components/ui/type-scale';
 import { RackPanel } from '@/components/ui/rack';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
@@ -159,7 +160,10 @@ export default function ImportScreen() {
               accessibilityRole="button"
               accessibilityLabel="What format does a plan need to be in?"
               className="h-10 w-10 items-center justify-center rounded-full border-[3px] border-ink bg-chip">
-              <Text className="font-black text-ink">i</Text>
+              {/* A circle that grows on one axis stops being a circle. */}
+              <Text className="font-black text-ink" maxFontSizeMultiplier={ROUND_ICON_SCALE}>
+                i
+              </Text>
             </Pressable>
           </View>
 
@@ -205,7 +209,7 @@ export default function ImportScreen() {
               <Pressable
                 onPress={clear}
                 accessibilityRole="button"
-                className="h-14 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-6">
+                className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-6 py-3">
                 <Text className="text-xs font-black tracking-wide text-ink">CLEAR</Text>
               </Pressable>
             ) : null}
@@ -214,7 +218,7 @@ export default function ImportScreen() {
               onPress={onImport}
               disabled={!valid}
               accessibilityRole="button"
-              className={`h-14 flex-1 items-center justify-center rounded-control border-[3px] border-ink ${
+              className={`min-h-14 flex-1 items-center justify-center rounded-control border-[3px] border-ink py-3 ${
                 valid ? 'bg-action' : 'bg-chip opacity-50'
               }`}>
               <Text
