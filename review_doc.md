@@ -15,15 +15,12 @@ Closed items are listed at the bottom, one line each.
 
 ## Ready to do — no build needed, pure JS on the dev client
 
-- **[gen 13] Clean the docs up.** Text still reads as todo-phase when the work
-  shipped. Includes trimming the 68-line header in `ui/type-scale.ts` down to ~12 and
-  pointing it at `decisions.md`, and fixing `decisions.md`'s "Newest first" header —
-  the file is actually oldest-first.
-- **[gen 10] A standard way to test components.** Only `hero-card` and the two
-  derivation modules have tests. Three of the four sheet-migration regressions were
-  invisible to CI and a component test would have caught the remount.
 - **[dialog 1] Could `dialog.tsx` be simpler?** Owed a concrete side-by-side, not an
   assertion.
+- **More component tests.** The harness now reaches any component (`test-utils.tsx`),
+  and `hero-card`, `rung-ladder` and the sheet's mounting rule use it. Untested
+  still: `dialog`, `day-selector`, `receipt`, `pill`, `error-boundary`. Not urgent —
+  worth doing as each is next touched rather than as a sweep.
 
 ## Needs you before I can start
 
@@ -41,7 +38,9 @@ Closed items are listed at the bottom, one line each.
 
 ---
 
-**Closed:** gen 8 (sheet opens without mounting the whole day) · gen 2 (ladder track
+**Closed:** gen 13 (README rewritten — it still described Material 3, the accordion
+and four deleted files) · gen 10 (harness reaches components needing providers;
+ladder + sheet-mounting tested) · gen 8 (sheet opens without mounting the whole day) · gen 2 (ladder track
 derives from `fontScale`, two boxes sized from the screen; the dialog's `maxWidth`
 stays and now says why) · hero-card 1 (split, PR #13) · sheet 1 (gorhom, PR #11) · error-boundary 1
 (PR #13) · gen 3 (font scaling, PR #14) · gen 4 (hitSlop, PR #13) · gen 5 (Court

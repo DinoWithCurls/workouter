@@ -101,6 +101,46 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
     setOpenExercise(index);
   };
 
+  /**
+   * The export dialog is three dialogs wearing one component, and this is the one
+   * place that decides which.
+   *
+   * It used to be decided three times over — a nested ternary in `title`, the same
+   * shape again in `supportingText`, and a third in `actions` — so reading any one
+   * of them told you nothing about the other two, and adding a fourth state meant
+   * finding all three. One object per state instead: the branch happens once and
+   * each case can be read as a whole.
+   */
+  const exportDialog = empty
+    ? {
+        title: 'Nothing logged yet',
+        supportingText: 'Log at least one set before exporting this week.',
+        action: { label: 'OK', onPress: () => setExporting(false) },
+        offerFormats: false,
+      }
+    : blocked
+      ? {
+          title: 'Rate how it felt first',
+          supportingText:
+            `${missingDifficulty.length} exercise${missingDifficulty.length === 1 ? '' : 's'} ` +
+            `${missingDifficulty.length === 1 ? 'has' : 'have'} sets logged but no difficulty ` +
+            `rating: ${missingDifficulty
+              .map((m) => getPattern(m.patternId)?.name ?? m.patternId)
+              .join(', ')}. That rating is what next week's plan is built on.`,
+          action: { label: 'Take me there', onPress: jumpToMissing },
+          offerFormats: false,
+        }
+      : {
+          title: `Export week ${plan.week}`,
+          supportingText: `${loggedExercises} exercise${
+            loggedExercises === 1 ? '' : 's'
+          } across ${log.days.length} day${
+            log.days.length === 1 ? '' : 's'
+          }. Hand this back to Claude to get next week's plan.`,
+          action: { label: 'Cancel', onPress: () => setExporting(false) },
+          offerFormats: true,
+        };
+
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <View className="flex-row items-start gap-3 px-4 pb-3 pt-2">
@@ -124,34 +164,10 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
       <Dialog
         visible={exporting}
         onDismiss={() => setExporting(false)}
-        title={
-          empty
-            ? 'Nothing logged yet'
-            : blocked
-              ? 'Rate how it felt first'
-              : `Export week ${plan.week}`
-        }
-        supportingText={
-          empty
-            ? 'Log at least one set before exporting this week.'
-            : blocked
-              ? `${missingDifficulty.length} exercise${missingDifficulty.length === 1 ? '' : 's'} ${
-                  missingDifficulty.length === 1 ? 'has' : 'have'
-                } sets logged but no difficulty rating: ${missingDifficulty
-                  .map((m) => getPattern(m.patternId)?.name ?? m.patternId)
-                  .join(', ')}. That rating is what next week's plan is built on.`
-              : `${loggedExercises} exercise${loggedExercises === 1 ? '' : 's'} across ${log.days.length} day${
-                  log.days.length === 1 ? '' : 's'
-                }. Hand this back to Claude to get next week's plan.`
-        }
-        actions={[
-          empty
-            ? { label: 'OK', onPress: () => setExporting(false) }
-            : blocked
-              ? { label: 'Take me there', onPress: jumpToMissing }
-              : { label: 'Cancel', onPress: () => setExporting(false) },
-        ]}>
-        {empty || blocked ? null : (
+        title={exportDialog.title}
+        supportingText={exportDialog.supportingText}
+        actions={[exportDialog.action]}>
+        {exportDialog.offerFormats ? (
           <>
             <DialogOption
               label="Copy JSON"
@@ -164,7 +180,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
               onPress={onShare}
             />
           </>
-        )}
+        ) : null}
       </Dialog>
 
       <Dialog
