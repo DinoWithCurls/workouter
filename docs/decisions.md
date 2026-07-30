@@ -7,7 +7,8 @@ says what was decided, why, and — where it matters — what would change the a
 line in `RELEASES.md` → delete the doc. This one persists: a plan describes work
 that stops existing once it's done, a decision keeps applying afterwards.
 
-Newest first.
+**Oldest first** — entries are appended, so the newest is at the bottom. (This said
+"newest first" for a long time while the file did the opposite.)
 
 ---
 
