@@ -10,6 +10,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -67,6 +68,7 @@ export default function ImportScreen() {
   const [parsed, setParsed] = useState<Stage>({ kind: 'empty' });
   const [busy, setBusy] = useState(false);
   const [showFormat, setShowFormat] = useState(false);
+  const { height: windowHeight } = useWindowDimensions();
 
   // An empty box is empty — that's derived from the text, not a third thing to
   // keep in sync with it.
@@ -238,8 +240,11 @@ export default function ImportScreen() {
         title="Expected format"
         supportingText="A plan is JSON with one or more days, numbered 1 to N with no gaps. Each exercise names a patternId from the movement library."
         actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
+        {/* A share of the screen rather than 240dp. The dialog around it is already
+            capped at 85% of the screen, so a fixed number here was the one part of
+            this stack that did not know how tall the phone was. */}
         <ScrollView
-          style={{ maxHeight: 240 }}
+          style={{ maxHeight: windowHeight * 0.3 }}
           className="rounded-control border-[2.5px] border-ink bg-chip"
           nestedScrollEnabled
           showsVerticalScrollIndicator

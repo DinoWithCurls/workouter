@@ -1,6 +1,13 @@
 import { vars } from 'nativewind';
 import React from 'react';
-import { Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { paletteVars } from '@/theme/palettes';
@@ -46,6 +53,7 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
   // default colourway: a screen whose entire job is working when other things have
   // failed cannot depend on a context.
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const { height: windowHeight } = useWindowDimensions();
 
   return (
     <View style={vars(paletteVars('court', scheme))} className="flex-1">
@@ -57,8 +65,11 @@ function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
             happening, the details below say what failed.
           </Text>
 
+          {/* A fifth of the screen, not 160dp: the point of this box is that the
+              message never pushes the retry button off the bottom, and what counts
+              as "too tall" is a share of the screen the button has to fit in. */}
           <ScrollView
-            style={{ maxHeight: 160 }}
+            style={{ maxHeight: windowHeight * 0.2 }}
             className="rounded-control border-[2.5px] border-ink bg-surface"
             contentContainerStyle={{ padding: 12 }}>
             <Text className="text-xs font-medium text-ink/60">{error.message}</Text>
