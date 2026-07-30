@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
+import { hitSlopTo } from '@/components/ui/hit-slop';
 import { RackPanel } from '@/components/ui/rack';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
@@ -154,7 +155,7 @@ export default function ImportScreen() {
 
             <Pressable
               onPress={() => setShowFormat(true)}
-              hitSlop={8}
+              hitSlop={hitSlopTo(40)}
               accessibilityRole="button"
               accessibilityLabel="What format does a plan need to be in?"
               className="h-10 w-10 items-center justify-center rounded-full border-[3px] border-ink bg-chip">

@@ -49,6 +49,16 @@ export type PaletteSlots = {
   state: string;
   /** Last week's rung on the ladder. Must never compete with `state`. */
   mark: string;
+  /**
+   * An empty slot waiting to be filled — the undone segments of the day strip.
+   *
+   * It exists because it is the only recessive fill that sits on **`ground`**
+   * rather than on `surface`. Every other quiet slot here (`chip`, `mark`) is
+   * authored against the card, and the day strip is on the sheet's ground: in
+   * Court light `mark` is *the same RGB as* `ground`, and the `ink/20` this
+   * replaced landed 15/255 away from it. Both vanished.
+   */
+  track: string;
 };
 
 export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
@@ -67,6 +77,9 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '26 12 4',
       state: '255 201 75',
       mark: '31 111 92',
+      // Darker than the ground, so an empty segment reads as a recess cut into
+      // the court rather than something laid on top of it.
+      track: '20 84 69',
     },
     dark: {
       ground: '13 26 23',
@@ -77,6 +90,9 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '26 12 4',
       state: '255 201 75',
       mark: '127 214 184',
+      // Lifted off the ground instead: on a near-black ground, cutting downwards
+      // has nowhere to go.
+      track: '38 66 58',
     },
   },
 
@@ -97,6 +113,7 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '255 243 244',
       state: '224 47 66',
       mark: '123 132 140',
+      track: '193 199 204',
     },
     dark: {
       ground: '16 20 22',
@@ -107,6 +124,7 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '26 4 7',
       state: '255 74 92',
       mark: '139 149 156',
+      track: '48 56 61',
     },
   },
 };
