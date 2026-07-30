@@ -452,3 +452,51 @@ registrations feeding keyboard handling only, never arbitration.
 
 **What would change this:** wanting off Expo entirely does *not* touch this — gorhom
 is not an Expo package and ships no native code, so it survives that migration intact.
+
+---
+
+## 2026-07-30 — Font scaling: buttons grow, the ± keys and rung labels cap
+
+**Decided:** system font scaling stays on everywhere (`allowFontScaling` is never
+turned off). Fixed-height *text buttons* become `min-h-*` plus padding and grow.
+Three controls cap their multiplier instead, and the cap is derived from the box in
+`ui/type-scale.ts` rather than picked.
+
+Prompted by `review_doc` general #3 — "a11y is good, but we have a bunch of buttons
+like View on YT, rung image, that might not scale well." They don't. Android's font
+setting reaches 2×, RN applies it to every `Text` by default, and this design
+language paints fixed 48dp boxes with 3px borders, so the text grows and the box
+doesn't. Nothing in the app set `maxFontSizeMultiplier`; only `exercise-sheet` read
+`fontScale` at all.
+
+**Growing is the default because it costs nothing at 1×.** `h-14` → `min-h-14 py-3`
+is the same 56dp until the text needs more, so LOG SET, EXPORT, IMPORT, TRY AGAIN,
+MAKE ACTIVE, DELETE and the dialog actions are pixel-identical today and simply get
+taller for someone who asked for bigger type. Twelve buttons, no visual change.
+
+**Capping is for controls whose geometry *is* the control.** The ± keys are painted
+at exactly 48dp because that is the minimum touch target (`hit-slop.ts`) — growing
+them past the thumb they were sized for trades a tap you can land for type you can
+read, on a control operated mid-set with tired hands, where a mis-hit silently logs
+the wrong weight. The rung labels sit in a fixed 56dp track above ticks whose
+*heights* encode current/marked/plain; the label growing eats the ticks, and the
+ticks are the display. The import screen's round `i` is a circle, and a circle that
+grows on one axis stops being one.
+
+**A cap is a real accessibility cost, so it is arithmetic, not taste.**
+`maxFontScaleIn(availableDp, fontPx, lineBox)` returns the largest multiplier whose
+line box still fits, and returns `undefined` — no cap at all — when that is 2× or
+more. Which is why the sheet's ✕ is untouched: 31dp of content for a 14px glyph
+derives to 2.2×, so it already survives the largest setting the OS offers and
+capping it would take something away for nothing. The three that do cap derive to
+1.75 (± keys), 1.45 (rung labels) and 1.7 (the `i`). Tests hold a floor at 1.3 — if
+a box ever shrinks enough to push a cap below the setting people actually use, that
+is a geometry bug to fix in the box, not a number to lower in the file.
+
+**What would change this:** a decision that the ladder should be sized from
+`fontScale` rather than fixed — which is the same shape as the "make the app
+responsive" work (general #2) and would delete `RUNG_LABEL_SCALE`, not adjust it.
+The `h-14` track and `h-full` tick columns are the hand-rolled sizing model here,
+exactly as the six dead sheet constants were, and the same argument applies.
+Deliberately not attempted in this change: it is the one control where a layout
+regression is silent and expensive, and it wants a device, not a test.

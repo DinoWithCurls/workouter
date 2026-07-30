@@ -38,7 +38,7 @@ export default function ThisWeekScreen() {
         </Text>
         <Pressable
           onPress={() => router.push('/import')}
-          className="mt-2 h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6">
+          className="mt-2 min-h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6 py-2.5">
           <Text className="font-black text-action-ink">GO TO IMPORT</Text>
         </Pressable>
       </SafeAreaView>
@@ -116,7 +116,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
           onPress={() => setExporting(true)}
           accessibilityRole="button"
           accessibilityLabel="Export this week's log"
-          className="h-11 justify-center rounded-control border-[3px] border-ink bg-chip px-4">
+          className="min-h-11 justify-center rounded-control border-[3px] border-ink bg-chip px-4 py-2.5">
           <Text className="text-xs font-black tracking-wide text-ink">EXPORT</Text>
         </Pressable>
       </View>

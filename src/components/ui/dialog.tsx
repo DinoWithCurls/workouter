@@ -82,7 +82,7 @@ export function Dialog({
                   key={action.label}
                   onPress={action.onPress}
                   accessibilityRole="button"
-                  className="h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-4">
+                  className="min-h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-4 py-2.5">
                   <Text
                     className={`text-xs font-black tracking-wide ${
                       action.tone === 'destructive' ? 'text-action' : 'text-ink'

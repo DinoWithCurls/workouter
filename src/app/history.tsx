@@ -121,7 +121,7 @@ export default function HistoryScreen() {
                       <Pressable
                         onPress={() => switchToWeek(week)}
                         accessibilityRole="button"
-                        className="h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip">
+                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
                         <Text className="text-xs font-black tracking-wide text-ink">
                           MAKE ACTIVE
                         </Text>
@@ -130,7 +130,7 @@ export default function HistoryScreen() {
                       <Pressable
                         onPress={() => setPendingDelete({ week, sets: setsLogged })}
                         accessibilityRole="button"
-                        className="h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-surface">
+                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-surface py-2.5">
                         <Text className="text-xs font-black tracking-wide text-action">DELETE</Text>
                       </Pressable>
                     </View>
