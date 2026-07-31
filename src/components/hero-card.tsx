@@ -1,5 +1,4 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
@@ -110,8 +109,6 @@ export const HeroCard = memo(function HeroCard({
   const promote = reduceMotion ? undefined : LinearTransition.springify().damping(18);
 
   const commitRow = (i: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
     const decision = commitDecision(exercise, draft.sets, rows, pending, i);
     if (decision.mode === 'update') {
       updateSet(dayNumber, exerciseIndex, i, decision.value);
@@ -135,7 +132,6 @@ export const HeroCard = memo(function HeroCard({
    * row index, so removing a row would slide a held edit onto its neighbour.
    */
   const removeRow = (i: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setPending({});
     setSelected(null);
 
@@ -221,9 +217,10 @@ export const HeroCard = memo(function HeroCard({
           {loaded && implement ? (
             <>
               {/* The log-set pop — the one piece of motion doing real work rather
-                  than decorating. Visible progress is the only fuel this app has,
-                  and logging a set used to be silent apart from a haptic: the
-                  number just stopped being there.
+                  than decorating, and now the *only* confirmation a set landed.
+                  Visible progress is the only fuel this app has, and with
+                  `expo-haptics` gone there is no buzz to fall back on: without
+                  this, the number would simply stop being there.
 
                   Keyed on the logged-set count so it replays on each log, which
                   makes it *declarative* — the alternative was driving a shared
@@ -267,10 +264,7 @@ export const HeroCard = memo(function HeroCard({
 
           <View className="flex-row items-center justify-between">
             <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setExtraRows((n) => n + 1);
-              }}
+              onPress={() => setExtraRows((n) => n + 1)}
               hitSlop={TEXT_ROW_SLOP}
               accessibilityRole="button"
               accessibilityLabel="add an empty set to fill in">
@@ -292,10 +286,7 @@ export const HeroCard = memo(function HeroCard({
         /* Every planned set is in. The card still has to offer one more, because
            a day that felt good is a real reason to add a set. */
         <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            setExtraRows((n) => n + 1);
-          }}
+          onPress={() => setExtraRows((n) => n + 1)}
           accessibilityRole="button"
           accessibilityLabel="add another set"
           className="min-h-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
@@ -323,12 +314,7 @@ export const HeroCard = memo(function HeroCard({
       </View>
 
       <Pressable
-        onPress={() => {
-          Haptics.impactAsync(
-            draft.completed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
-          );
-          patch({ completed: !draft.completed });
-        }}
+        onPress={() => patch({ completed: !draft.completed })}
         accessibilityRole="switch"
         accessibilityState={{ checked: draft.completed }}
         className={`h-12 items-center justify-center rounded-control border-[3px] border-ink ${

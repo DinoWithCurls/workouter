@@ -3,7 +3,6 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -207,7 +206,6 @@ export function ExerciseSheet({
     if (next === settledIndex.current) return;
     settledIndex.current = next;
     reveal(next);
-    Haptics.selectionAsync();
     onIndexChange(next);
   };
 
@@ -483,10 +481,7 @@ function SegmentBar({
         return (
           <Pressable
             key={i}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onSelect(i);
-            }}
+            onPress={() => onSelect(i)}
             accessibilityRole="button"
             accessibilityState={{ selected: current }}
             accessibilityLabel={`${getPattern(ex.patternId)?.name ?? ex.patternId}${

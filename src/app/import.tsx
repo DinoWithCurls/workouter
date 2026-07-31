@@ -1,6 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -88,10 +87,8 @@ export default function ImportScreen() {
     const timer = setTimeout(() => {
       const result = parsePlan(text);
       if (result.ok) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setParsed({ kind: 'valid', plan: result.value });
       } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setParsed({ kind: 'invalid', reason: result.reason, issues: result.issues });
       }
     }, PARSE_DEBOUNCE_MS);
@@ -133,7 +130,6 @@ export default function ImportScreen() {
   const onImport = async () => {
     if (stage.kind !== 'valid') return;
     await importPlan(stage.plan);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     clear();
     router.push('/');
   };

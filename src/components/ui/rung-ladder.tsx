@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { DEFAULT_LINE_BOX, KEY_GLYPH_SCALE } from '@/components/ui/type-scale';
@@ -72,7 +71,6 @@ export function RungLadder({
 
   const go = (next: number) => {
     if (next === value) return;
-    Haptics.selectionAsync();
     onChange(next);
   };
 

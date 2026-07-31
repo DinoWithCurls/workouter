@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -78,7 +77,6 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
 
   const onCopy = async () => {
     await copyLogToClipboard(log);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setExporting(false);
     setCopied(true);
   };
@@ -97,7 +95,6 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   };
 
   const openAt = (index: number) => {
-    Haptics.selectionAsync();
     setOpenExercise(index);
   };
 
