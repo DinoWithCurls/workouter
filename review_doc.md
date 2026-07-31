@@ -22,8 +22,6 @@ Closed items are listed at the bottom, one line each.
 
 ## Needs you before I can start
 
-- **[hero-card 2] Better use of the card's real estate.** Owed *rendered* previews.
-  This has been promised twice and not delivered.
 - **[gen 9] State management.** Plain context today (`store.tsx` 240 lines, `log.ts`
   254). Never actually argued. Judge it on the returns rubric, not on principle.
 
@@ -46,4 +44,6 @@ stays and now says why) · hero-card 1 (split, PR #13) · sheet 1 (gorhom, PR #1
 track slot, PR #13) · gen 6 (gorhom, PR #11) · gen 7 (bounce gone with it —
 `SHEET_MOTION` is 200ms `Easing.out(cubic)`) · gen 1b (haptics answered) · gen 12 (you
 were right about `react-native-bottom-tabs`; `decisions.md:30` now says so) · gen 14,
-gen 15 (your rulings).
+gen 15 (your rulings) · hero-card 2 (dropped 2026-07-31 — he wants to live with the
+updated card on the phone first) · palette ruling (`done → bg-ink` stands; he hit the
+vanishing-segment bug himself on a pre-#13 build).
