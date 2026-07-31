@@ -5,6 +5,17 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-07-31
+- **`expo-haptics` is gone, and not replaced.** 16 call sites across 8 files. Not
+  swapped for another haptics library — that would move the dependency without
+  moving off Expo, which is the point. Logging a set is silent now; the pop-in on
+  the weight number is the only confirmation left that it landed.
+- **`expo-router` replaced with React Navigation.** `src/app/` becomes `src/screens/`
+  plus `src/navigation/`, `App.tsx` owns the provider tree and `index.js` registers
+  it. The three-tab bar is still native, now via `react-native-bottom-tabs`. Route
+  types come from declaring `ReactNavigation.RootParamList` rather than
+  `typedRoutes`, so there is no codegen step. Tab icons are rasterised from the
+  Material font by `react-native-vector-icons` — the native bar takes an image
+  source on Android, not a symbol name the way `expo-router` did.
 - **The README describes the app that exists.** It still had a Design section about
   Material 3 seeded from cobalt and a Layout tree listing `exercise-card.tsx`,
   `ui/chip.tsx`, `ui/stepper.tsx` and `theme/` MD3 tokens — four things deleted on

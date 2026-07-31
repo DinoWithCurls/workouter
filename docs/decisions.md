@@ -634,3 +634,59 @@ icon libraries cannot be used here, and neither can this app's own
 **What would change this:** deciding to stay on Expo after all. Then none of it is
 worth doing — `expo-router`'s native tabs are strictly less work than the
 alternative, and the haptics were fine.
+
+---
+
+## 2026-07-31 — The tab navigator uses the dynamic API, not the static one
+
+**Decided:** build the tab navigator with `<Tab.Navigator>`/`<Tab.Screen>` and
+recover route types by declaring `ReactNavigation.RootParamList`, rather than using
+React Navigation 7's static `createNativeBottomTabNavigator({ screens: … })`.
+
+The static API is the one worth wanting: it infers screen and param types straight
+from the config, which is what replaces `expo-router`'s `typedRoutes` with less
+machinery and no codegen step. It cannot be used here for a concrete reason. A
+static config is evaluated once at module scope, and the tab bar takes its
+background, indicator and tint colours from the colourway — which lives in React
+context and does not exist at module scope. Freezing the bar's colours would break
+Court/Chalk and the light/dark switch, which is a real feature losing to a typing
+convenience.
+
+Declaration merging gets the types back:
+
+```ts
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootTabParamList {}
+  }
+}
+```
+
+That types `useNavigation` and `navigate` app-wide without any caller annotating
+itself, so `navigation.navigate('Import')` is checked against the real route list.
+
+**What would change this:** the tab bar no longer needing runtime colour. If the
+colourway ever collapses to a single palette, the static API becomes strictly
+better and this should be revisited.
+
+---
+
+## 2026-07-31 — A local declaration for `react-native-vector-icons`, not `@types`
+
+**Decided:** hand-write `vector-icons.d.ts` declaring the one entry point the app
+imports, instead of installing `@types/react-native-vector-icons`.
+
+The library ships Flow types. The DefinitelyTyped package exists but is pinned at
+**6.4.18 against a 10.3.0 library** — four majors behind, and predating
+`getImageSourceSync`, which is the entire reason the dependency is here. A stale
+declaration that compiles is worse than no declaration: it type-checks calls
+against an API that is not the installed one, and the failure surfaces at runtime
+on a device rather than in CI.
+
+The local file declares exactly `MaterialIcons.getImageSourceSync` and nothing
+else. Widening it to `any`, or adding icon sets nobody imports, would give back
+the same false confidence.
+
+**What would change this:** `react-native-vector-icons` shipping its own TypeScript
+types, or DefinitelyTyped catching up to v10. Then delete this file — do not keep
+both.

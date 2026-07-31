@@ -262,8 +262,12 @@ then have to lie about where it stopped.
 ## Layout
 
 ```
+App.tsx          the provider tree, and the one place their order is decided
+index.js         registers the root component
+
 src/
-  app/           three tabs: index (This Week), history, import
+  screens/       this-week, history, import
+  navigation/    the three-tab native bar, and the route types
   components/    exercise sheet, hero card, day selector, error boundary
     hero/        the card's parts: header, cues, receipts, reps row
     ui/          rack, rung ladder, dialog, pill, colourway toggle

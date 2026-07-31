@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
+import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -58,7 +58,7 @@ const EXAMPLE = `{
 }`;
 
 export default function ImportScreen() {
-  const router = useRouter();
+  const navigation = useNavigation();
   const { weeks } = useStore();
   const { importPlan } = useStoreActions();
   const { colourway, scheme } = useColourway();
@@ -131,7 +131,7 @@ export default function ImportScreen() {
     if (stage.kind !== 'valid') return;
     await importPlan(stage.plan);
     clear();
-    router.push('/');
+    navigation.navigate('ThisWeek');
   };
 
   const valid = stage.kind === 'valid';
