@@ -540,3 +540,48 @@ above.
 cost something, which a day's plan will never reach. If `HeroCard`'s uncommitted
 state ever moves into the store, the never-unmount half stops being load-bearing and
 a real window becomes available.
+
+---
+
+## 2026-07-31 — What the component tests are allowed to fake
+
+**Decided:** `jest.setup.js` mocks third-party native boundaries only, never our own
+code, and `renderWithProviders` supplies the real providers in `_layout.tsx`'s order
+rather than letting each test file grow its own wrapper.
+
+Prompted by `review_doc` general #10 — "I would prefer a standard way of testing all
+the components." The standard existed and reached almost nothing: it only covered
+components needing the palette and nothing else, so `HeroCard` was the only component
+with tests while the sheet, the ladder and the dialog had none.
+
+**Four things genuinely cannot run under Jest**, and each is a library reaching for a
+native module: `AsyncStorage`, gesture-handler's `install()`, `BottomSheetTextInput`
+(reads sheet keyboard context), and `BottomSheetScrollView` (builds a Reanimated
+scroll handler; worklet plumbing is not installed). All four are stubbed. **Nothing
+of ours is**, which is the line that matters — mocking our own components is how a
+suite reaches 100% green while the screen is broken, the exact failure these tests
+exist to close.
+
+**Both sheet swaps give up sheet behaviour and keep rendering.** Keyboard-aware
+focus reporting and scroll-position arbitration are gone; what a sheet puts on screen
+and when is not. That is the right side of the line, because gesture arbitration and
+keyboard insets are precisely the two things this environment cannot answer honestly
+— they belong on a device, and [[device-testing-lesson]] is what happens when that is
+forgotten.
+
+**Provider order is copied, not invented.** gorhom's portal re-renders children at
+the *host's* position, so anything the sheet consumes must sit above
+`BottomSheetModalProvider` in the test wrapper exactly as in the app; get it wrong
+and `HeroCard` throws on a context that is plainly present. `SafeAreaProvider` needs
+explicit `initialMetrics` because the native measurement never arrives, and without
+it every inset read throws a message that names the provider rather than the metrics.
+
+**A behavioural test is only as good as its falsification.** The sheet's mounting
+tests were confirmed by reverting the window to mount every page and watching three
+of the four fail — the fourth stays green because it asserts about pages, not cards.
+An assertion that has never been seen to fail is a guess.
+
+**What would change this:** `StoreProvider` is still deliberately absent, because
+components take data as props and reach into the store only for actions. If a
+component ever needs real store *state* to render, that is the signal to add it here
+rather than to mock deeper.
