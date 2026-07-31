@@ -22,12 +22,12 @@ reasoning, and a list of solved problems is not a list of known issues.
 - **`pending` is keyed by row index** (`hero-card.tsx` — the accordion it used to
   live in is gone). Index-as-identity; removing a row shifts the ones below it.
   Mitigated by clearing all pending edits on removal — a guard, not a model.
-- **History is `ScrollView` + `.map()`**, no `FlatList`. Same in the exercise
-  sheet's pager: every exercise in the day is mounted at once. Fine at 5-8 per
-  day; neither grows unbounded in practice. Since the sheet moved to
-  `@gorhom/bottom-sheet` those pages are `BottomSheetScrollView`s, so all of them
-  also register with the sheet's gesture coordinator. Harmless while
-  `enableContentPanningGesture` is off; it would not be if that were ever turned on.
+- **History is `ScrollView` + `.map()`**, no `FlatList`. Fine at a handful of weeks
+  and it does not grow unbounded in practice. The sheet's pager used to share this
+  problem and no longer does — it mounts a card for the current page and its
+  neighbours (`decisions.md`, 2026-07-30). The pager's *pages* are still all present,
+  so every `BottomSheetScrollView` registers with the sheet's gesture coordinator;
+  harmless while `enableContentPanningGesture` is off, and not if it were turned on.
 - **`HeroCard` only renders inside the sheet.** Its notes field is a
   `BottomSheetTextInput`, which reads the enclosing sheet's context and throws
   without one — that reporting is what keeps the field clear of the keyboard. Not a

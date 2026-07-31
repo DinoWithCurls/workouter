@@ -32,12 +32,12 @@ Everything follows from one number: **taps to log a set.** That's the metric thi
 app lives or dies on, because it's what you're doing when you're tired, mid-set,
 and want to be doing literally anything else.
 
-So the plan's target pre-fills every row (one tap when things go to plan). The
-diagram, the form cues and the video link sit behind a collapsed drawer, because
-after week two you don't read them and they shouldn't cost you a scroll. Numbers
-are entered with steppers rather than the keyboard, because the soft keyboard
-covers the very rows you're editing. Where a pretty choice and a fast choice
-conflicted, the fast one won.
+So the plan's target pre-fills every set (one tap when things go to plan). One lift
+fills the screen and the rest of the day gets out of the way. Weight is chosen from
+a ladder of the rungs your gym actually owns and reps from a ± stepper, because the
+soft keyboard covers the very thing you're editing. The written cues sit behind a
+collapsed drawer, because after week two you don't read them. Where a pretty choice
+and a fast choice conflicted, the fast one won.
 
 ## Running it
 
@@ -50,7 +50,7 @@ Expo SDK 57 / React Native 0.86. **Expo Go will not work** — it only supports 
 54, so you need a development build (see below).
 
 ```sh
-npm test          # 98 tests: schema, day mapping, prefill rule, export, library
+npm test          # schema, day mapping, prefill rule, export, library, palettes
 npx tsc --noEmit  # typecheck
 npm run lint
 ```
@@ -94,8 +94,14 @@ Two things that will bite you, both learned the hard way:
   the skill.
 - **`RELEASES.md`** — what shipped, one line each.
 - **`docs/known-issues.md`** — what's known to be wrong right now.
-- **`docs/`** — plans for work not yet built. A doc lives here only until the
-  thing exists; then it becomes a line in `RELEASES.md` and the doc is deleted.
+- **`docs/decisions.md`** — choices that were argued once and shouldn't be argued
+  again, each with what would change the answer.
+- **`review_doc.md`** — the open review queue.
+
+Anything else in `docs/` is a plan for work not yet built, and lives there only
+until the thing exists — then it becomes a line in `RELEASES.md` and the doc is
+deleted. `decisions.md` is the deliberate exception: a plan stops existing once
+it's built, a decision keeps applying afterwards.
 
 ## Importing a plan
 
@@ -122,19 +128,23 @@ against that. Train on your own schedule and it follows you. Skip a session
 entirely and the week doesn't slide: that day just stays unlogged, which is the
 truth, and the plan generator knows how to read it.
 
-Tap an exercise to expand it. Its set rows are already filled in with the weight
-and reps the plan asked for, so **a set that went as planned is one tap on the
-check.** If you go heavier or lighter than the plan, the rows below re-fill with
-what you *actually* just lifted — your real working weight becomes the baseline
-for the rest of the exercise, while the plan's target stays above as a reference.
+Tap an exercise and it opens in a sheet, **one lift at a time** — mid-workout you
+don't need the rest of the day on screen, and accordions are clicks. Swipe sideways
+to move between lifts, or tap the strip along the top of the sheet.
 
-Also on each card: a completed toggle, a difficulty picker and a notes field. A
-dedicated ✕ button next to a set removes it.
+Inside, only the set you're on is expanded. It's pre-filled with the weight and reps
+the plan asked for, so a set that went as planned is **one tap on Log set**. Weight
+is set on the ladder rather than typed; reps are a ± stepper. Sets you've logged
+collapse to receipts above it — tap one to reopen and correct it.
 
-The diagram, the plain-English "how to spot this machine in a gym" description,
-and the YouTube link live behind **+ How to do it**, collapsed by default —
-you'll stop needing them after a couple of weeks, and they shouldn't sit between
-you and the set rows.
+If you go heavier or lighter than the plan, the sets below re-fill with what you
+*actually* just lifted, so your real working weight becomes the baseline for the
+rest of the exercise while the plan's target stays on the ladder as a mark.
+
+Also on each card: a difficulty picker, a completed toggle, a notes field, and
+**+ Add set** for a day that felt good. The diagram shows by default — it's
+recognition, not instruction — while the written cues and the video link stay one
+tap away behind **+ How to do it**.
 
 Everything saves as you go. There is no save button, and closing the app won't
 lose a set.
@@ -233,26 +243,34 @@ test fails if the two ever drift apart.
 
 ## Design
 
-Material 3, seeded from cobalt `#2563EB`, which generates the whole tonal palette
-for both light and dark. The app follows your system theme. `tertiary` is
-overridden to amber and reserved for advisory warnings, so it can't be confused
-with `error` (something is wrong) or `primary` (something is logged).
+The app's own language, **Rack × Rung**. Rack is the surface treatment: ~3px ink
+outlines, flat saturated fills, and hard offset shadows — never a blur. Dark is the
+same drawing with the ink and the paper swapped.
 
-Numbers are entered with steppers rather than the keyboard, because the soft
-keyboard covers the very rows you're editing. The number is still tappable if you
-need to type an odd value.
+Colour is data, not decoration. Eight semantic slots (`ground surface ink chip
+action actionInk state mark track`) are authored by hand into four palettes —
+**Court** (deep green, orange action) and **Chalk** (cool grey, one hot red), each
+in light and dark. No component holds a hex. The light/dark scheme follows the OS;
+the colourway is the one thing you pick, from a two-state control in the This Week
+header.
+
+Rung is the weight control: the load ladder is the card's spine, drawn as the rungs
+your gym actually owns, with the plan's target as a fixed mark you slide past. A
+free slider was rejected outright — it would let a thumb land between two plates and
+then have to lie about where it stopped.
 
 ## Layout
 
 ```
 src/
   app/           three tabs: index (This Week), history, import
-  components/    exercise card, day selector, error boundary
-    ui/          chip, dialog, stepper
+  components/    exercise sheet, hero card, day selector, error boundary
+    hero/        the card's parts: header, cues, receipts, reps row
+    ui/          rack, rung ladder, dialog, pill, colourway toggle
     diagrams/    72 SVG movement diagrams
   data/          the movement library and the gym's equipment profile
   schema/        zod schemas — the contract with the Claude skill
   store/         AsyncStorage persistence, day mapping, prefill logic
   lib/           log export
-  theme/         MD3 tokens
+  theme/         the four palettes and the colourway provider
 ```

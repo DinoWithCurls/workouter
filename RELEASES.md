@@ -4,6 +4,22 @@ Shipped work, newest first — one line each. When a planning doc's work lands
 here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
+## 2026-07-31
+- **The README describes the app that exists.** It still had a Design section about
+  Material 3 seeded from cobalt and a Layout tree listing `exercise-card.tsx`,
+  `ui/chip.tsx`, `ui/stepper.tsx` and `theme/` MD3 tokens — four things deleted on
+  2026-07-26 — plus a logging walkthrough built on the accordion. Rewritten to the
+  sheet, the ladder, receipts and Rack × Rung. `decisions.md` also stopped claiming
+  to be newest-first while being appended to.
+- **The component-test harness reaches components that need providers.**
+  `renderWithProviders` mirrors `_layout.tsx` in the same order and supplies safe-area
+  metrics, so anything can be rendered, not just what needs the palette alone. With it:
+  `RungLadder` (which weights the control can express) and the sheet's mounting rule
+  (checked by falsification — reverting the window fails three of four).
+- **The export dialog decides its three states once.** `dialog.tsx` was already
+  simple; `index.tsx` was branching between "nothing logged", "ratings missing" and
+  "ready" separately in `title`, `supportingText`, `actions` and the children.
+
 ## 2026-07-30
 - **The sheet opens without mounting the whole day.** Tapping an exercise used to
   mount every `HeroCard` and SVG figure in that day — 5-8 of them — before the sheet

@@ -1,32 +1,14 @@
 /**
- * What happens to this app at 200% system font size, and which controls are
- * allowed to say no.
+ * Caps on system font scaling, for the few controls whose box cannot move.
  *
- * Android's font size setting goes to **2×** (Settings → Display → Font size,
- * largest step), and React Native applies it to every `Text` by default. That is
- * the correct default and the app keeps it. The problem is only ever the
- * container: a `Text` inside a box with a *fixed* height grows until it clips,
- * and this app is full of fixed heights because the design language is built on
- * painted 48dp targets with 3px borders.
- *
- * There are two honest answers, and which one applies is a property of the
- * control, not a matter of taste:
- *
- * 1. **Let it grow.** The box stops being `h-14` and becomes `min-h-14` plus
- *    padding: identical at 1×, taller past it. Every full-width text button in
- *    the app works this way — LOG SET, EXPORT, IMPORT, DELETE. Nothing depends
- *    on their exact height.
- *
- * 2. **Cap the multiplier.** Used only where the geometry *is* the control and
- *    growing would break it: the ± keys are painted at exactly 48dp because
- *    that is the minimum target (`hit-slop.ts`), and the rung labels sit in a
- *    fixed track above ticks whose heights encode current/marked/plain. A
- *    mis-hit here silently logs the wrong weight, which is worse than a glyph
- *    that stops growing.
+ * The app's default is to let text grow: fixed heights are `min-h-*` plus padding,
+ * so a button gets taller instead of clipping. A cap is the exception, for controls
+ * where the geometry *is* the control — a ± key painted at exactly the 48dp minimum
+ * target (`hit-slop.ts`), a circle that would stop being one.
  *
  * A cap is a real accessibility cost, so it is derived from the box rather than
- * picked, and only applied where the arithmetic says the text would actually
- * clip. Where it wouldn't — the sheet's ✕ has room for 2.2× — nothing is capped.
+ * picked. The argument for which controls get one is in `docs/decisions.md`,
+ * 2026-07-30.
  */
 
 /** The largest multiplier Android's font size setting can produce. */
@@ -66,14 +48,6 @@ export const maxFontScaleIn = (
  * control twice. Derives to 1.75.
  */
 export const KEY_GLYPH_SCALE = maxFontScaleIn(48 - 3 * 2, 24, 1);
-
-/*
- * The rung labels used to cap here too, at 1.45. They don't any more: the ladder's
- * track derives its own height from `fontScale` (see `rung-ladder.tsx`), so the
- * container gives instead of the type. That is the better trade wherever it is
- * available — a cap is only right when the box genuinely cannot move, which is true
- * of the keys below and was never really true of the track.
- */
 
 /**
  * The circular `i` on the import screen: 40dp, 3px border, default `text-base`.
