@@ -1,5 +1,4 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
+import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +23,7 @@ import {
 import { useStore } from '@/store/store';
 
 export default function ThisWeekScreen() {
-  const router = useRouter();
+  const navigation = useNavigation();
   const { ready, plan, draft } = useStore();
 
   if (!ready) return <View className="flex-1 bg-ground" />;
@@ -37,7 +36,7 @@ export default function ThisWeekScreen() {
           Ask Claude for this week&apos;s plan, then bring the JSON in from the Import tab.
         </Text>
         <Pressable
-          onPress={() => router.push('/import')}
+          onPress={() => navigation.navigate('Import')}
           className="mt-2 min-h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6 py-2.5">
           <Text className="font-black text-action-ink">GO TO IMPORT</Text>
         </Pressable>
@@ -78,7 +77,6 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
 
   const onCopy = async () => {
     await copyLogToClipboard(log);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setExporting(false);
     setCopied(true);
   };
@@ -97,7 +95,6 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   };
 
   const openAt = (index: number) => {
-    Haptics.selectionAsync();
     setOpenExercise(index);
   };
 

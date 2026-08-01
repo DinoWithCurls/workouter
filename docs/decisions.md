@@ -16,6 +16,10 @@ that stops existing once it's done, a decision keeps applying afterwards.
 
 **Decided:** keep `expo-router`, `expo-haptics`, `expo-sharing`, `expo-clipboard`.
 
+> **Superseded 2026-07-31** for `expo-haptics` and `expo-router` — see *"Leave Expo,
+> starting with haptics and the router"* at the bottom of this file. This entry stays
+> because its reasoning was never wrong; what changed is the goal it was serving.
+
 Prompted by "could these not be done via React Navigation or in-housing?"
 
 - **`expo-router` → React Navigation** is the only swap with a real argument: its
@@ -585,3 +589,104 @@ An assertion that has never been seen to fail is a guess.
 components take data as props and reach into the store only for actions. If a
 component ever needs real store *state* to render, that is the signal to add it here
 rather than to mock deeper.
+
+---
+
+## 2026-07-31 — Leave Expo, starting with haptics and the router
+
+**Decided:** remove `expo-haptics` outright — not replace it — and replace
+`expo-router` with React Navigation. Both on one branch.
+
+This reverses the 2026-07-25 entry above, and the reversal is about the *goal*, not
+about new facts. That entry weighed each module on whether it earned its place while
+staying on Expo. The goal is now to be off Expo, which changes what "earns its place"
+means: a module that is one thin file over a native API is no longer a fair trade if
+the platform underneath it is the thing being left.
+
+**Haptics is deleted, not swapped.** The 07-25 entry defended it against RN's crude
+`Vibration`, and that comparison still holds — which is exactly why there is no
+replacement. Trading `expo-haptics` for `react-native-haptic-feedback` would move
+the dependency without moving off anything. 16 call sites across 8 files are simply
+gone.
+
+**What this costs, stated plainly:** logging a set is now silent. The pop-in on the
+weight number in `hero-card.tsx` becomes the only confirmation the set landed, which
+is noted at that comment. If the silence turns out to matter mid-session, that is a
+real finding and the answer is a native module, not a return to Expo's.
+
+**The router is a spine replacement, and that was always true.** In SDK 57
+`expo-router` no longer sits on React Navigation — it ships its own
+`standard-navigation`, and `@react-navigation/*` is not installed at all. So this is
+adopting a different stack: new deps, a rewrite of `src/app/`, and losing
+`typedRoutes`. React Navigation 7 answers the last one on its own: the static API
+infers screen and param types from the navigator config via module augmentation of
+`RootNavigator`, with no codegen step.
+
+**A cost found the hard way, worth recording so it is not rediscovered:** the tab bar
+today is already native, via `expo-router/unstable-native-tabs`, which resolves icons
+from platform *symbol names* (`fitness_center`). `react-native-bottom-tabs` has no
+equivalent on Android — `tabBarIcon` goes through `Image.resolveAssetSource`, so an
+icon must be an image source. `react-native-vector-icons` covers this with
+`getImageSourceSync`, which rasterises a font glyph at module scope. Component-based
+icon libraries cannot be used here, and neither can this app's own
+`components/diagrams` SVGs, for the same reason: the native bar mounts nothing.
+
+**What would change this:** deciding to stay on Expo after all. Then none of it is
+worth doing — `expo-router`'s native tabs are strictly less work than the
+alternative, and the haptics were fine.
+
+---
+
+## 2026-07-31 — The tab navigator uses the dynamic API, not the static one
+
+**Decided:** build the tab navigator with `<Tab.Navigator>`/`<Tab.Screen>` and
+recover route types by declaring `ReactNavigation.RootParamList`, rather than using
+React Navigation 7's static `createNativeBottomTabNavigator({ screens: … })`.
+
+The static API is the one worth wanting: it infers screen and param types straight
+from the config, which is what replaces `expo-router`'s `typedRoutes` with less
+machinery and no codegen step. It cannot be used here for a concrete reason. A
+static config is evaluated once at module scope, and the tab bar takes its
+background, indicator and tint colours from the colourway — which lives in React
+context and does not exist at module scope. Freezing the bar's colours would break
+Court/Chalk and the light/dark switch, which is a real feature losing to a typing
+convenience.
+
+Declaration merging gets the types back:
+
+```ts
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootTabParamList {}
+  }
+}
+```
+
+That types `useNavigation` and `navigate` app-wide without any caller annotating
+itself, so `navigation.navigate('Import')` is checked against the real route list.
+
+**What would change this:** the tab bar no longer needing runtime colour. If the
+colourway ever collapses to a single palette, the static API becomes strictly
+better and this should be revisited.
+
+---
+
+## 2026-07-31 — A local declaration for `react-native-vector-icons`, not `@types`
+
+**Decided:** hand-write `vector-icons.d.ts` declaring the one entry point the app
+imports, instead of installing `@types/react-native-vector-icons`.
+
+The library ships Flow types. The DefinitelyTyped package exists but is pinned at
+**6.4.18 against a 10.3.0 library** — four majors behind, and predating
+`getImageSourceSync`, which is the entire reason the dependency is here. A stale
+declaration that compiles is worse than no declaration: it type-checks calls
+against an API that is not the installed one, and the failure surfaces at runtime
+on a device rather than in CI.
+
+The local file declares exactly `MaterialIcons.getImageSourceSync` and nothing
+else. Widening it to `any`, or adding icon sets nobody imports, would give back
+the same false confidence.
+
+**What would change this:** `react-native-vector-icons` shipping its own TypeScript
+types, or DefinitelyTyped catching up to v10. Then delete this file — do not keep
+both.

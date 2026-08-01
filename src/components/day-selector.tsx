@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -37,10 +36,7 @@ export function DaySelector({
         return (
           <Pressable
             key={day.dayNumber}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onSelect(day.dayNumber);
-            }}
+            onPress={() => onSelect(day.dayNumber)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             className={`min-w-[128px] gap-0.5 rounded-control border-[3px] border-ink px-3 py-2 ${

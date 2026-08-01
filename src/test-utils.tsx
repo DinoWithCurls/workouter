@@ -23,7 +23,7 @@ const METRICS: Metrics = {
 /**
  * Render a component with the providers the app actually gives it.
  *
- * Use this rather than `render` directly. The wrapper mirrors `_layout.tsx` in the
+ * Use this rather than `render` directly. The wrapper mirrors `App.tsx` in the
  * same order, because these are order-sensitive in ways that fail confusingly:
  *
  * - `ColourwayProvider` paints the palette variables, and `useColourway` throws

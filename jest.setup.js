@@ -46,11 +46,3 @@ jest.mock('@gorhom/bottom-sheet', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   BottomSheetScrollView: require('react-native').ScrollView,
 }));
-
-jest.mock('expo-haptics', () => ({
-  selectionAsync: jest.fn(),
-  impactAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
-  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
-}));

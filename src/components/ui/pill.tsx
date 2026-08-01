@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Pressable, Text } from 'react-native';
 
 /**
@@ -17,10 +16,7 @@ export function Pill({
 }) {
   return (
     <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress();
-      }}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       className={`rounded-full border-[2.5px] border-ink px-3 py-1.5 ${

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Pressable, Text, View } from 'react-native';
 
 import { KEY_GLYPH_SCALE } from '@/components/ui/type-scale';
@@ -12,7 +11,6 @@ export function RepsRow({ reps, onChange }: { reps: number; onChange: (next: num
   const bump = (dir: 1 | -1) => {
     const next = Math.max(0, reps + dir);
     if (next === reps) return;
-    Haptics.selectionAsync();
     onChange(next);
   };
 

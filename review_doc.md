@@ -5,9 +5,12 @@ Closed items are listed at the bottom, one line each.
 
 ## Blocked — needs a build (⛔ no Android EAS builds until 1 Aug)
 
-- **[gen 1a] Drop `expo-haptics`?** You enabled on-device haptics; the question was
-  whether the app needs to set anything up. It doesn't — but removing the dep is a
-  native change, so it can't be tested before the quota resets. 8 references in `src`.
+- **Leaving Expo, step one.** `refactor/drop-haptics-and-router` removes
+  `expo-haptics` outright and swaps `expo-router` for React Navigation with a native
+  `react-native-bottom-tabs` bar. Lint, `tsc` and 176 tests are green, but **none of
+  it has run on a device**: both halves are native changes, so Metro over the dev
+  client cannot verify them. Needs a prebuild and a fresh EAS build once the quota
+  resets.
 
 > ⚠ Everything merged since PR #11 (that's #13 hero-card split and #14 font scaling)
 > is **not on your phone**. It runs on the emulator over Metro, which is how it's
