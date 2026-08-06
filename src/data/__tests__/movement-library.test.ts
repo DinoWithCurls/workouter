@@ -1,6 +1,6 @@
 import { DIAGRAM_PATTERN_IDS, hasDiagram } from '@/components/diagrams';
 import { implementsFor } from '../gym-profile';
-import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern, isKneeSensitive } from '../movement-library';
+import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern } from '../movement-library';
 
 describe('movement library', () => {
   // A bare `length === N` assertion is a change-detector, not a coverage check:
@@ -111,17 +111,14 @@ describe('movement library', () => {
     expect(cuesFor('straight_arm_pulldown')).toContain('straight');
   });
 
-  it('carries a knee warning on each knee-sensitive movement', () => {
-    for (const p of MOVEMENT_LIBRARY.filter((m) => m.kneeSensitive)) {
-      expect(p.cues.join(' ').toLowerCase()).toContain('knee');
+  // The `kneeSensitive` boolean is gone (2026-08-06) — it hardcoded one person's
+  // joint into a shared library. The *cues* it used to pair with are not: a knee
+  // warning on a deep-knee-flexion movement is a fact about the movement, true for
+  // whoever is standing at the machine, so it stays and stays asserted.
+  it('warns about the knees on the movements that load them deeply', () => {
+    for (const id of ['leg_press', 'leg_extension', 'goblet_squat']) {
+      expect(getPattern(id)!.cues.join(' ').toLowerCase()).toContain('knee');
     }
-  });
-
-  it('flags the knee-sensitive movements the profile calls out', () => {
-    expect(isKneeSensitive('leg_press')).toBe(true);
-    expect(isKneeSensitive('leg_extension')).toBe(true);
-    expect(isKneeSensitive('goblet_squat')).toBe(true);
-    expect(isKneeSensitive('lateral_raise')).toBe(false);
   });
 
   it('looks patterns up by id', () => {
