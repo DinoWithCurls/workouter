@@ -69,6 +69,17 @@ export function Tabs() {
 
   return (
     <Tab.Navigator
+      // No cross-fade between tabs, which is what the white flash was.
+      //
+      // Android's `setSelectedIndex` wraps the visibility swap in a
+      // `MaterialFadeThrough` (`RCTTabView.kt`): the outgoing scene animates to
+      // alpha 0 while the incoming comes up from alpha 0, so mid-fade *both* are
+      // translucent and the window background shows through. No background on the
+      // scene can fix that — the scene itself is the thing being faded.
+      //
+      // The prop's doc comment says iOS only. It is not: Android reads it in
+      // `setSelectedIndex` and skips the transition entirely.
+      disablePageAnimations
       tabBarStyle={{ backgroundColor: colour('surface') }}
       activeIndicatorColor={colour('state')}
       tabBarActiveTintColor={colour('ink')}
