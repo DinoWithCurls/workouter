@@ -556,3 +556,34 @@ the flag.
 *What would change this:* nothing brings the boolean back. If the conversational model
 proves unworkable, the replacement is still per-*person* constraint data, not a column
 on the movement.
+
+---
+
+## 2026-08-06 — The tab transition is a JS slide, not a native fade
+
+**Decided:** `disablePageAnimations` turns off the native tab transition, and the motion
+is rebuilt in JS as a slide (`src/navigation/slide-scene.tsx`).
+
+The native side offers exactly one transition, `MaterialFadeThrough`, and that cross-fade
+*was* the white flicker — mid-fade both scenes sit at partial alpha and the window
+background shows through. So the choice was never "fade or slide", it was "this fade or
+something we build".
+
+**Only the incoming screen moves.** Android's `setSelectedIndex` sets the outgoing scene
+to `GONE` the instant the index changes, so there is no outgoing view left to animate
+against. This is a slide-in over a static background rather than two screens travelling
+together.
+
+**`sceneStyle` is load-bearing here and was useless before.** The gap the incoming screen
+opens is filled by the scene wrapper's background; without it that gap shows the window
+background and the flicker returns in a new form. It works only because a translate
+leaves the view fully opaque — the identical background could not survive the alpha fade
+it replaced. That distinction is the whole lesson from three attempts at this bug.
+
+**200ms, `Easing.out(Easing.cubic)`** — the same curve as `SHEET_MOTION`. One app, one
+deceleration.
+
+*What would change this:* wanting a true paired slide, where the outgoing screen travels
+too. That needs the library's Kotlin patched to use `Slide()` instead of
+`MaterialFadeThrough`, which is a native change and therefore a build — deliberately not
+spent on this.
