@@ -20,7 +20,6 @@ export type MovementPattern = {
    */
   cues: string[];
   youtube: string;
-  kneeSensitive?: boolean;
   /**
    * A genuine second axis, distinct from implement — e.g. calf_raise's
    * toes-on-a-platform vs flat-footed range of motion. Only present on
@@ -61,7 +60,3 @@ export function defaultRomVariantFor(patternId: string): string | undefined {
  * bad plan is rejected at the door rather than rendering a blank card.
  */
 export const PATTERN_IDS = MOVEMENT_LIBRARY.map((p) => p.id);
-
-export function isKneeSensitive(patternId: string): boolean {
-  return byId.get(patternId)?.kneeSensitive === true;
-}

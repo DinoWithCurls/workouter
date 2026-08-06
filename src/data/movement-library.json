@@ -546,7 +546,6 @@
       "name": "Leg Press",
       "spotIt": "Reclined seat, you push a weighted platform away with your feet.",
       "youtube": "https://www.youtube.com/results?search_query=leg+press+form",
-      "kneeSensitive": true,
       "cues": [
         "Feet placed a little high on the platform — it spares the knees",
         "NEVER lock the knees out at the top",
@@ -560,7 +559,6 @@
       "name": "Leg Extension",
       "spotIt": "Seated, pad rests on top of your shins, you straighten your legs against resistance.",
       "youtube": "https://www.youtube.com/results?search_query=leg+extension+machine+form",
-      "kneeSensitive": true,
       "cues": [
         "Go light and slow — of everything here, this loads the knee joint most directly",
         "Pause at the top; don't kick or swing the weight up",
@@ -659,7 +657,6 @@
       "name": "Goblet Squat",
       "spotIt": "Hold one dumbbell vertically against your chest, squat down and stand back up.",
       "youtube": "https://www.youtube.com/results?search_query=goblet+squat+form",
-      "kneeSensitive": true,
       "cues": [
         "Dumbbell held vertically against the chest, elbows tucked in",
         "Sit back and down, chest up — knees track over the toes, never inward",
@@ -672,7 +669,6 @@
       "name": "Hack Squat",
       "spotIt": "Angled sled machine, shoulders under the pads, back flat against the sloped backrest, squat down and drive up.",
       "youtube": "https://www.youtube.com/results?search_query=hack+squat+machine+form",
-      "kneeSensitive": true,
       "cues": [
         "Back stays flat against the pad the whole rep — the pad is doing the balancing so you don't have to",
         "Feet a little higher on the platform takes load off the knee and puts it on the glutes and hamstrings",
@@ -686,7 +682,6 @@
       "name": "Smith Machine Squat",
       "spotIt": "Barbell fixed on vertical rails, bar across your upper back, squat down and stand up — the bar can only travel straight.",
       "youtube": "https://www.youtube.com/results?search_query=smith+machine+squat+form",
-      "kneeSensitive": true,
       "cues": [
         "The rails hold the bar's path, so you only manage depth and effort — this is the safest way to learn a squat",
         "Feet slightly in front of the bar, not underneath it, so your knees aren't forced forward",
@@ -700,7 +695,6 @@
       "name": "Barbell Back Squat",
       "spotIt": "Free barbell from a rack, across your upper back, squat down and stand up with nothing guiding the bar.",
       "youtube": "https://www.youtube.com/results?search_query=barbell+back+squat+form",
-      "kneeSensitive": true,
       "cues": [
         "Nothing is guiding the bar here — this is the version to earn after the Smith machine feels boring, not before",
         "Set the rack's safety pins to just below your bottom position every single time",
@@ -715,7 +709,6 @@
       "name": "Bulgarian Split Squat",
       "spotIt": "Standing a stride in front of a bench with your rear foot resting on it, you lower straight down on the front leg.",
       "youtube": "https://www.youtube.com/results?search_query=bulgarian+split+squat+form",
-      "kneeSensitive": true,
       "cues": [
         "Bodyweight alone is a real set here — nothing to unrack, nothing to bail out of, and you can stand up out of it at any moment",
         "Stand far enough forward that the front shin stays close to vertical; too close to the bench is what makes the knee complain",
@@ -729,7 +722,6 @@
       "name": "Walking Lunge",
       "spotIt": "Open floor space. You step forward into a lunge, stand up out of it, and step through onto the other leg.",
       "youtube": "https://www.youtube.com/results?search_query=walking+lunge+form",
-      "kneeSensitive": true,
       "cues": [
         "Take a long step — a short one drives the knee out over the toes, which is what makes lunges hurt",
         "Drop the back knee toward the floor rather than pushing the front knee forward",
@@ -743,7 +735,6 @@
       "name": "Step-Up",
       "spotIt": "A bench or sturdy box about knee height. You step up onto it with one leg and lower back down under control.",
       "youtube": "https://www.youtube.com/results?search_query=step+up+exercise+form",
-      "kneeSensitive": true,
       "cues": [
         "Start with a low box. Knee height is the target, not the starting point — a high box is what puts the knee in a deep loaded bend",
         "Drive through the heel of the foot on the box; don't push off the floor with the back leg to help",

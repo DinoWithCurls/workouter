@@ -490,3 +490,100 @@ one — see the tab-transition flicker, reported 2026-08-01 and deliberately not
 
 *What would change this:* a bug bad enough to make the installed build unusable
 mid-week.
+
+---
+
+## 2026-08-06 — Plain context stays; no state-management library
+
+**Decided:** `store.tsx` + `log.ts` stay as they are. Zustand/Redux/Jotai are not
+adopted, and gen 9 is closed.
+
+Judged on returns, not on principle. The four things a store library sells:
+
+- *Escaping re-render cascades* — already bought. State and actions are separate
+  contexts, and the actions are `useMemo(…, [])` reading state through refs, so their
+  identity never changes. That is the same win `useStore(selector)` offers.
+- *Selector subscriptions* — nothing to subscribe to. Four consumers exist in the whole
+  app (`import`, `history`, `this-week`, `hero-card`); only `this-week` reads `draft`,
+  the field that actually moves. `hero-card`, which re-renders on every stepper tap,
+  touches only the actions context. Selectors optimise a fan-out this app does not have.
+- *Devtools / time travel* — the one honest gain, worth ~nothing here: one user, one
+  device, and the interesting state is already dumped verbatim by `buildLogJson`.
+- *Taming derived state* — not in the store. It lives in `log.ts` as pure functions over
+  `(plan, draft)`, which is the right place and the best-tested file in the repo. A
+  store library would not touch it.
+
+Against that, the migration cost is concrete: AsyncStorage hydration and the 250ms
+debounced auto-save are hand-written against `useState`, and that code is what stands
+between him and losing a logged session.
+
+**The real cost is elsewhere.** `this-week.tsx` calls `buildLogJson` and
+`findMissingDifficulty` in the render body, unmemoised — both walk the whole week, on
+every stepper tap. That is two `useMemo`s (if React Compiler isn't already covering it),
+not a dependency.
+
+*What would change this:* a second screen starting to read `draft`, or the store gaining
+remote state from the AI connection. Remote state brings cache invalidation, retries and
+staleness — a genuinely different problem from what context is doing here.
+
+---
+
+## 2026-08-06 — `kneeSensitive` deleted; constraints become a stated problem
+
+**Decided:** the `kneeSensitive` boolean is gone from `movement-library.json` (9
+patterns), from the `MovementPattern` type, and `isKneeSensitive()` is deleted. The
+skill's mirror is synced and its rules no longer mention the flag.
+
+It was the last survivor of the per-joint boolean model — `kneeCaution` and `kneePain`
+went in PR #4, and this one was kept only because its fate was parked in
+`ai-connection.md` §2.6. Deciding it now: **a boolean named for one joint cannot be the
+shape of a constraint model.** It hardcodes one person's body into a library that is
+otherwise a set of facts about movements, and it can express neither a shoulder nor a
+lower back nor "flares up some weeks and not others". Keeping dead data that reads as
+authoritative to the next consumer is worse than either using it or removing it.
+
+**What replaces it is a stated problem, not a flag.** The person says "my knee is off
+this week"; the coach works around it and keeps working around it until they say they're
+ready to go back to the normal track. That is §2.6's constraints-as-conversation, and it
+is now the *only* plan for this — there is no structured fallback.
+
+**What deliberately stays:** the knee *cues* on `leg_press`, `leg_extension`,
+`goblet_squat` and the rest. A warning about deep knee flexion is a fact about the
+movement, true for whoever is at the machine — the exact thing that belongs in a shared
+library. The movement-library test now asserts those cues directly instead of asserting
+the flag.
+
+*What would change this:* nothing brings the boolean back. If the conversational model
+proves unworkable, the replacement is still per-*person* constraint data, not a column
+on the movement.
+
+---
+
+## 2026-08-06 — The tab transition is a JS slide, not a native fade
+
+**Decided:** `disablePageAnimations` turns off the native tab transition, and the motion
+is rebuilt in JS as a slide (`src/navigation/slide-scene.tsx`).
+
+The native side offers exactly one transition, `MaterialFadeThrough`, and that cross-fade
+*was* the white flicker — mid-fade both scenes sit at partial alpha and the window
+background shows through. So the choice was never "fade or slide", it was "this fade or
+something we build".
+
+**Only the incoming screen moves.** Android's `setSelectedIndex` sets the outgoing scene
+to `GONE` the instant the index changes, so there is no outgoing view left to animate
+against. This is a slide-in over a static background rather than two screens travelling
+together.
+
+**`sceneStyle` is load-bearing here and was useless before.** The gap the incoming screen
+opens is filled by the scene wrapper's background; without it that gap shows the window
+background and the flicker returns in a new form. It works only because a translate
+leaves the view fully opaque — the identical background could not survive the alpha fade
+it replaced. That distinction is the whole lesson from three attempts at this bug.
+
+**200ms, `Easing.out(Easing.cubic)`** — the same curve as `SHEET_MOTION`. One app, one
+deceleration.
+
+*What would change this:* wanting a true paired slide, where the outgoing screen travels
+too. That needs the library's Kotlin patched to use `Slide()` instead of
+`MaterialFadeThrough`, which is a native change and therefore a build — deliberately not
+spent on this.

@@ -16,9 +16,6 @@ reasoning, and a list of solved problems is not a list of known issues.
   nearest rung and says nothing, so nothing distinguishes "snapped" from "entered".
   The 3kg dumbbell that exposed this is now a real rung, but the behaviour is
   unchanged for the next weight the ladder does not model.
-- **`kneeSensitive` is dead data.** Live on 14 patterns + `MovementPattern`, read
-  by nothing since the KNEE CAUTION chip was removed. Don't delete or wire it —
-  it's part of the AI constraint-model decision (`ai-connection.md` §2.6).
 - **`pending` is keyed by row index** (`hero-card.tsx` — the accordion it used to
   live in is gone). Index-as-identity; removing a row shifts the ones below it.
   Mitigated by clearing all pending edits on removal — a guard, not a model.

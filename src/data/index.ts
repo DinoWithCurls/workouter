@@ -53,7 +53,6 @@ export {
   PATTERN_IDS,
   defaultRomVariantFor,
   getPattern,
-  isKneeSensitive,
   romVariantsFor,
   type MovementPattern,
   type RomVariant,
