@@ -3,14 +3,6 @@
 Open items only. Original numbering kept in brackets so older notes still map.
 Closed items are listed at the bottom, one line each.
 
-## Known issues — logged, not scheduled
-
-- **Tab transition flicker.** Changing screens shows a frame of default white between
-  page colours. Almost certainly `NavigationContainer`'s default theme, whose
-  background is hardcoded white and was never given one derived from the colourway.
-  Pure JS, no build needed to fix. **Deliberately not being worked on** — reported
-  2026-08-01, rides the next weekend merge, and only when he says so.
-
 ## Ready to do — no build needed, pure JS on the dev client
 
 - **More component tests.** The harness reaches any component (`test-utils.tsx`), and
@@ -18,10 +10,10 @@ Closed items are listed at the bottom, one line each.
   `dialog`, `day-selector`, `receipt`, `pill`, `error-boundary`. Not urgent — worth
   doing as each is next touched rather than as a sweep.
 
-## Needs you before I can start
-
-- **[gen 9] State management.** Plain context today (`store.tsx` 240 lines, `log.ts`
-  254). Never actually argued. Judge it on the returns rubric, not on principle.
+- **Unmemoised week walks.** `this-week.tsx` calls `buildLogJson` and
+  `findMissingDifficulty` in the render body; both walk the whole week on every stepper
+  tap. Two `useMemo`s — but check whether React Compiler already covers it before
+  touching anything. Fell out of the gen 9 argument.
 
 ## The actual goal
 
@@ -32,13 +24,20 @@ Closed items are listed at the bottom, one line each.
 
 ---
 
-**Workflow:** work merges to `dev` through the week; `main` takes one merge and one EAS
-build at the weekend. Fixes queue here against the next build rather than triggering
-one.
+**Workflow:** every feature this cycle branches off `dev/0.0.1` and merges back into it.
+`main` takes one merge at the weekend, and that merge is what fires the EAS build. Fixes
+queue here against the next build rather than triggering one.
 
 ---
 
-**Closed:** leaving Expo step one (PR #17 — `expo-haptics` removed, `expo-router` →
+**Closed:** tab transition flicker (2026-08-06 — Android wrapped every tab swap in a
+`MaterialFadeThrough` cross-fade, so mid-fade *both* scenes were translucent and the
+window background showed through; `disablePageAnimations` skips the transition.
+Confirmed fixed on the emulator by him. Two earlier attempts missed: theming
+`NavigationContainer` reaches nothing when the tab bar is native, and a `sceneStyle`
+background cannot survive the scene itself being alpha-faded) · `kneeSensitive` deleted and skill synced (2026-08-06, `decisions.md`) · gen 9 (state management — plain context stays, argued on returns in
+`docs/decisions.md` 2026-08-06; reopens only if a second screen reads `draft` or the
+store gains remote state) · leaving Expo step one (PR #17 — `expo-haptics` removed, `expo-router` →
 React Navigation; built and installed 2026-08-01, tab bar confirmed working on device) ·
 gen 1a / gen 1b (haptics — the silence is fine on device, settled, not reopening) ·
 dialog 1 (the export dialog's call site decided its three states three times, now once) ·
