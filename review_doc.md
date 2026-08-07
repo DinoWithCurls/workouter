@@ -51,12 +51,40 @@ Closed items are listed at the bottom, one line each.
   stand: step 0 is the plan creator, written at home ([gen 15]), and connectivity is
   not an architectural fork ([gen 14]).
 
-- **The backend / multi-user thread — parked mid-discussion 2026-08-06.** Your positions
-  on EC2 (one instance, several backends) over Render, a DB for training history with
-  Google login, and a general growable movement library; plus my counter that the
-  retrieval you want is SQL rather than RAG, and that gym-profile-as-config is the real
-  multi-user blocker, not auth. Written up in full so it resumes rather than restarts —
-  ask me to read `backend-and-multiuser-thread` from memory.
+- **The backend / multi-user thread — PARKED 2026-08-07, and this is where we pick up.**
+  The decoupling question that parked it on 2026-08-06 is **closed**. Read
+  `backend-and-multiuser-thread` from memory before saying anything; the short version:
+
+  **Settled 2026-08-07.** The app is the view layer, the API is the data layer. Generate
+  Plan is a button — generation online, execution in the gym offline. Identity is the
+  device ID, one person one device, credentials deferred. Fresh install is an empty app
+  plus four onboarding questions. No gym inventory and no stations: rungs belong to the
+  person and are discovered from what gets logged. Implement is not part of a movement's
+  identity — only of what its number means.
+
+  **Two routes left, and he wants both — one session, in this order:**
+  1. **Config layering** — what resources exist and who owns each (global library /
+     global loading defaults / thin per-user diff / person profile).
+  2. **API shape** — endpoints, bodies, where the rules live, what the app caches.
+
+  They aren't independent: 1 decides what exists, 2 is the wire format for it. Doing 2
+  first means guessing 1.
+
+  **Owed before either finishes:** does v1 need a DB at all (the app already holds every
+  week in AsyncStorage, so a stateless server is a real option and it collapses the
+  2026-08-06 ruling that the DB owns past weeks); do diagrams stay build-gated (they
+  cannot cross the wire — `src/components/diagrams/index.tsx` is 72 compiled SVG
+  components keyed by `patternId`, and that is the hard floor under the whole
+  decoupling); and the unmeasured token budget from 2026-08-06.
+
+- **Two rulings owed from 2026-08-07, both flagged and neither answered:**
+  - `docs/decisions.md` (`332b2c9`, *"A movement and a station are different things"*)
+    argues for stations and puts them ahead of the DB. Your rulings since contradict it.
+    Amend or supersede?
+  - **The load basis still confuses him every training day** — *"whether I have to do 5kg
+    total or 5kg each side"*, on curls and hammer curls, the two most frequent movements
+    in the week. The `KG / DUMBBELL` label is a **failed** fix, not an applied one. Not
+    yet queued as an item because you hadn't ruled; it belongs here.
 
 - **Plan-generator diagnosis — done 2026-08-06** against weeks 1-3 in
   `../plans and logs/`. The knee half is **closed by your ruling**: plans don't need to
