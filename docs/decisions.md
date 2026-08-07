@@ -587,3 +587,46 @@ deceleration.
 too. That needs the library's Kotlin patched to use `Slide()` instead of
 `MaterialFadeThrough`, which is a native change and therefore a build — deliberately not
 spent on this.
+
+---
+
+## 2026-08-06 — A movement and a station are different things
+
+**Decided:** the two seated chest presses merge. They are one movement,
+`seated_chest_press`, served by two *stations* — the pin-stack machine and the
+plate-loaded one. `chest_press_machine` becomes a retired id that resolves to it.
+
+`patternId` had been doing three jobs: naming the movement, naming the machine, and
+deciding how to read the number. Week 3's data is what exposed it:
+
+- Two chest presses, resolved by minting a second id.
+- Two lat pulldowns on one id, one of them unnumbered — so the numbers are not
+  comparable and nothing says so. His note, W3D1: *"Why is the number not comparable"*.
+- Two guided squat frames: a counterbalanced Smith (bar ≈ 0) and a locked barbell
+  (bar = 20kg, confirmed on the floor 2026-08-06). `gym-profile.json` cannot describe
+  both, because bar weight lives on the *implement* rather than the machine.
+- `seated_chest_press`'s own `spotIt` — *"this is the seated one, not a bench press you
+  lie down for"* — is prose doing structural work.
+
+**The model.** A *movement* is what the body does: name, diagram, cues, `romVariants`.
+Gym-independent, and that is what the library already is. A *station* is a physical thing
+in one gym; it carries the load basis and the bar weight, and several stations can serve
+one movement. Numbers compare within a station and never across it.
+
+**The test for a new id:** does the body do something different? Seated vs lying leg curl
+— different hip angle, genuinely two movements. Pin-stack vs plate chest press — identical
+movement, one id, two stations. This is why the merge is narrow: `machine_bench_press`
+does *not* fold in, because you lie down for it.
+
+**Why it comes before the database, not after.** A stateless proxy does not care about
+this. A schema does — keying training history on today's `patternId` would permanently
+encode that `chest_press_machine` and `seated_chest_press` are unrelated, which is exactly
+what breaks multi-week context and therefore the monotony fix the database exists to
+enable. Order: stations and lineage → proxy → DB → auth.
+
+**A lineage map is owed regardless.** Weeks 1-3 are logged against ids the library no
+longer has: `chest_press_machine`, `leg_curl`, `hip_adductor_abductor`.
+
+*What would change this:* nothing about the movement/station split. The open part is
+where stations live — `gym-profile.json` is bundled config today and stations are
+per-person facts, so they are the same problem as the gym profile itself.
