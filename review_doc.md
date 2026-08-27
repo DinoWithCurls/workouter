@@ -102,8 +102,13 @@ Closed items are listed at the bottom, one line each.
 
   **Both routes are now closed. Nothing is scaffolded yet — next is milestone 1.**
 
-- **[BE] Trim the rules — DONE 2026-08-11.** v2 lives at `~/Documents/personal/workout/skill-v2/`
-  and is **not** promoted to `~/.claude/skills/`. `SKILL.md` 5,280 → ~2,250 tokens, the person
+- **[BE] Trim the rules — DONE 2026-08-11, PROMOTED 2026-08-27.** v2 lives at
+  `~/Documents/personal/workout/skill-v2/` and is now **the installed skill** —
+  `npm run promote-skill` copies it, `:check` reports drift. v1 is archived at
+  `../skill-v1-archive` (deliberately *not* under `~/.claude/skills`: any directory
+  there with a SKILL.md registers as a skill, so an archive left in place becomes a
+  second competing workout skill). Promotion also carries `user-profile.json`, which
+  v1 had no equivalent of — the person was inline prose there. `SKILL.md` 5,280 → ~2,250 tokens, the person
   extracted to `references/user-profile.json`. Writeup in `docs/decisions.md`
   (*"Shrinking the skill to fit a small model"*). Three things worth carrying forward:
   - **The references were always the bigger prize.** Projecting the movement library to what

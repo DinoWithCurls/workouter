@@ -5,6 +5,15 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-08-27
+- **Skill v2 is the installed skill.** It had been staged since 2026-08-11 while v1
+  stayed live, so every rule written into it in that time reached nobody — including
+  the pain-override clearing clause and the reshaped `openIssues`. v1 kept the person
+  inline as prose (bodyweight, height, an undated "slight knee issue") and forbade
+  three fields that no longer exist. `npm run promote-skill` does the copy and
+  `:check` reports drift, because two unversioned directories outside the repo is
+  exactly the drift no test could see. v1 is archived at `../skill-v1-archive` —
+  outside `~/.claude/skills`, since any directory there with a SKILL.md is registered
+  as a skill and an archive left in place becomes a second competing one.
 - **The exercise sheet no longer comes back parked between two exercises.**
   Reported from real use: leave the sheet open on a lift, background the app, come
   back, and the pager looks stuck mid-swipe. A `ScrollView` holds its offset in
