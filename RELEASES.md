@@ -100,12 +100,15 @@ keep planning docs around after they're built.
   an app that derives every other target from `MIN_TARGET_DP`. It renders the
   difficulty rating — the input the export gate blocks the week on, and the one the
   coach weights above the numbers. Smallest target, highest-value tap.
-- **Two Android permissions dropped, and auto-backup turned off.**
-  `READ_/WRITE_EXTERNAL_STORAGE` were never needed: the picker goes through the
-  Storage Access Framework, the log is written to the app's own cache directory,
-  and sharing hands it out via FileProvider. `allowBackup: false` stops every
-  logged week going to Google Drive via Android Auto Backup, which the README's
-  "no accounts, no cloud" said was not happening.
+- **Two Android permissions dropped.** `READ_/WRITE_EXTERNAL_STORAGE` were never
+  needed: the picker goes through the Storage Access Framework, the log is written
+  to the app's own cache directory, and sharing hands it out via FileProvider.
+- **Android Auto Backup stays on, and the README stops claiming otherwise.** It was
+  turned off earlier the same day to make "no accounts, no cloud" true, then turned
+  back on: the design law is that the app has no *server*, which is still exactly
+  true, and trading real protection against a lost phone for the literal accuracy of
+  one word is the wrong side of that trade while a training history has no other
+  home. The README now says what actually happens instead.
 
 ## 2026-07-31
 - **`expo-haptics` is gone, and not replaced.** 16 call sites across 8 files. Not
