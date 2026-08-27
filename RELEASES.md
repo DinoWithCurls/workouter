@@ -5,6 +5,14 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-08-27
+- **The EAS build workflow installs `eas-cli` with npm.** The first merge to `main`
+  under the new CI trigger produced no APK: `expo/expo-github-action@v8` defaults to
+  yarn for its global install and exited 1 on `eas-cli` 22.6.0, before the token was
+  ever read, so `eas build` never ran. That global install was the only thing in this
+  repo touching yarn — nothing else in CI, nothing locally — and it failed on a machine
+  where npm is what the lockfile is written for. `packager: npm`. The token itself is
+  still unproven: the run died upstream of it, so a missing `EXPO_TOKEN` would look
+  like the next failure, not this one.
 - **Skill v2 is the installed skill.** It had been staged since 2026-08-11 while v1
   stayed live, so every rule written into it in that time reached nobody — including
   the pain-override clearing clause and the reshaped `openIssues`. v1 kept the person

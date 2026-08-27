@@ -30,9 +30,17 @@ jobs:
 
       - run: npm ci
 
+      # `packager: npm` is not cosmetic. The action's default is yarn, and its
+      # global install of eas-cli is the only thing in this repo that touches
+      # yarn at all — nothing else in CI, and nothing locally. On 2026-08-27 it
+      # exited 1 while installing eas-cli 22.6.0, before the token was ever
+      # read, so the first merge to main under the new CI trigger produced no
+      # APK. npm is the packager the rest of the repo already uses, and the
+      # lockfile npm ci installs from is the one it will resolve against.
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
+          packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
 
       - run: eas build --platform android --profile preview --non-interactive --no-wait
