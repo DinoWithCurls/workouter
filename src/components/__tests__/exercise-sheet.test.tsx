@@ -1,9 +1,10 @@
 import React from 'react';
+import { ScrollView } from 'react-native';
 
 import { ExerciseSheet } from '@/components/exercise-sheet';
 import type { PlanExercise } from '@/schema';
 import { emptyWeekDraft } from '@/store/log';
-import { renderWithProviders, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders, waitFor } from '@/test-utils';
 
 // Per the convention in `test-utils.tsx`: components reach into the store only for
 // actions, so tests mock the boundary rather than driving AsyncStorage. Nothing
@@ -79,6 +80,13 @@ const sheetAt = (index: number) =>
     />,
   );
 
+/** The horizontal pager — the only `ScrollView` here that sets `pagingEnabled`. */
+function pagerOf(r: Awaited<ReturnType<typeof sheetAt>>) {
+  const found = r.root?.queryAll((n) => n.props.pagingEnabled === true) ?? [];
+  if (found.length === 0) throw new Error('no paging ScrollView in the tree');
+  return found[0] as Parameters<typeof fireEvent>[0];
+}
+
 describe('ExerciseSheet mounting', () => {
   it('does not mount the whole day to show one exercise', async () => {
     const { queryAllByText } = await openSheet(0);
@@ -100,6 +108,32 @@ describe('ExerciseSheet mounting', () => {
     const { queryAllByText } = await openSheet(0);
 
     expect(mountedCards(queryAllByText)).toBe(2);
+  });
+
+  /**
+   * The bug: a sheet left open, the app backgrounded, and the sheet coming back
+   * parked between two exercises.
+   *
+   * A `ScrollView` holds its offset in pixels while a page index is
+   * `offset / width`, so a width change re-points the same offset at a different
+   * place. Placement used to be one-shot — latched behind a `placed` ref on first
+   * layout — and afterwards a layout pass updated the width and nothing re-scrolled.
+   * Android re-lays this out going in and out of the background, so the pages
+   * resized underneath an offset that stayed put.
+   */
+  it('re-anchors on its page when the width changes underneath it', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    const r = await openSheet(2);
+    const pager = pagerOf(r);
+    scrollTo.mockClear();
+
+    // What a background/foreground round trip does: a layout pass at a new width.
+    await act(async () => {
+      fireEvent(pager, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    });
+
+    // Page 2 at the new width — not the pixel offset it was holding for the old one.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: 600 }));
   });
 
   it('still renders every page, so the pager geometry never shifts', async () => {

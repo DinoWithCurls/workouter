@@ -5,6 +5,19 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-08-27
+- **The exercise sheet no longer comes back parked between two exercises.**
+  Reported from real use: leave the sheet open on a lift, background the app, come
+  back, and the pager looks stuck mid-swipe. A `ScrollView` holds its offset in
+  pixels while a page index is `offset / width`, so a width change re-points the
+  same offset somewhere else — and placement was one-shot, latched behind a
+  `placed` ref on the first layout, after which a layout pass updated the width and
+  nothing re-scrolled. Android re-lays this out on the way in and out of the
+  background. The existing guard could not catch it either: `pageWidth` was in the
+  effect's deps, but `settledIndex.current === index` returned early whenever only
+  the width had moved. The pager now re-anchors on a width change as well as an
+  index change, and again when the app returns to the foreground — which also
+  covers the second route in, a swipe whose momentum was interrupted by
+  backgrounding so `onMomentumScrollEnd` never fired and the page never settled.
 - **The movement library describes movements again.** Seven cues were written for
   one person's knee rather than for the movement — two of them instructing the
   reader to "flag it in the app", one recommending a recumbent bike as "a fine
