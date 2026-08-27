@@ -43,3 +43,8 @@ jobs:
       # Deliberately after `npm test`: a failing test is the more useful signal to
       # read first when both break.
       - run: npm run lint
+
+      # The README documented `tsc --noEmit` as one of three checks from the day it
+      # was written, and CI ran the other two. `strict: true` is on and the tree has
+      # been clean throughout, but nothing was holding it that way.
+      - run: npm run typecheck

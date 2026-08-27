@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "note": "Fixed set of movement patterns. The app bundles one diagram, description and set of form cues per patternId, generated once. The weekly plan JSON only ever references a patternId plus numbers (sets/reps/weight) — never a gym-specific machine name. Do not invent new patternIds unless the app has been updated to support them; stick to this list. This file is canonical — the Claude skill's copy is a mirror. After editing, run `npm run sync-skill-data`.",
   "patterns": [
     {
@@ -333,11 +333,15 @@
       "romVariants": {
         "upright": {
           "label": "Upright (triceps)",
-          "cues": ["Torso stays vertical and the elbows stay tucked close to your sides — this is the triceps version"]
+          "cues": [
+            "Torso stays vertical and the elbows stay tucked close to your sides — this is the triceps version"
+          ]
         },
         "leaning": {
           "label": "Leaning (chest)",
-          "cues": ["Lean the chest forward over the hands and let the elbows drift out a little — this is the chest version"]
+          "cues": [
+            "Lean the chest forward over the hands and let the elbows drift out a little — this is the chest version"
+          ]
         }
       },
       "defaultRomVariant": "upright"
@@ -549,8 +553,7 @@
       "cues": [
         "Feet placed a little high on the platform — it spares the knees",
         "NEVER lock the knees out at the top",
-        "Only go as deep as the knee stays happy; never let the knees cave inward",
-        "If the knee complains, stop the set and flag it in the app"
+        "Never let the knees cave inward, and stop short of the depth where the hips curl off the pad"
       ]
     },
     {
@@ -562,7 +565,7 @@
       "cues": [
         "Go light and slow — of everything here, this loads the knee joint most directly",
         "Pause at the top; don't kick or swing the weight up",
-        "Any knee pain at all: stop, and flag it"
+        "Control the way down as well as the way up — the lowering is where the joint is loaded longest"
       ]
     },
     {
@@ -660,7 +663,7 @@
       "cues": [
         "Dumbbell held vertically against the chest, elbows tucked in",
         "Sit back and down, chest up — knees track over the toes, never inward",
-        "Only go as deep as feels good on the knee; depth is not the goal here"
+        "Depth is not the goal here — stop where the lower back starts to round"
       ]
     },
     {
@@ -672,7 +675,7 @@
       "cues": [
         "Back stays flat against the pad the whole rep — the pad is doing the balancing so you don't have to",
         "Feet a little higher on the platform takes load off the knee and puts it on the glutes and hamstrings",
-        "Only go as deep as feels good; stop the rep the moment the knee complains, not after",
+        "Stop the descent before the hips curl under and the lower back leaves the pad",
         "The escape: the handles release the catches — know where they are before you start, and if it goes wrong you re-rack, you don't fight it"
       ]
     },
@@ -710,8 +713,8 @@
       "spotIt": "Standing a stride in front of a bench with your rear foot resting on it, you lower straight down on the front leg.",
       "youtube": "https://www.youtube.com/results?search_query=bulgarian+split+squat+form",
       "cues": [
-        "Bodyweight alone is a real set here — nothing to unrack, nothing to bail out of, and you can stand up out of it at any moment",
-        "Stand far enough forward that the front shin stays close to vertical; too close to the bench is what makes the knee complain",
+        "Bodyweight alone is a real set here — unloaded, this is harder than it looks",
+        "Stand far enough forward that the front shin stays close to vertical; too close to the bench drives the front knee past the toes",
         "Drop straight down, not forward, and drive up through the front heel",
         "Hold the bench or a rail with one hand while you are learning the balance — that is not cheating, the legs still do the work"
       ]
@@ -866,11 +869,15 @@
       "romVariants": {
         "upright": {
           "label": "Upright",
-          "cues": ["Sit tall, light grip on the bars — don't hang your weight on your wrists"]
+          "cues": [
+            "Sit tall, light grip on the bars — don't hang your weight on your wrists"
+          ]
         },
         "recumbent": {
           "label": "Recumbent",
-          "cues": ["Back against the rest, and it is easier on the knee than the upright — a fine default on a leg day"]
+          "cues": [
+            "Back against the rest, which supports the spine and shortens the reach to the pedals"
+          ]
         }
       },
       "defaultRomVariant": "upright"

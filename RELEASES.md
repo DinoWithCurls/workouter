@@ -5,6 +5,23 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-08-27
+- **The movement library describes movements again.** Seven cues were written for
+  one person's knee rather than for the movement — two of them instructing the
+  reader to "flag it in the app", one recommending a recumbent bike as "a fine
+  default on a leg day". The `kneeSensitive` boolean went on 2026-08-06 for exactly
+  this reason; its *selection* survived in a test that iterated
+  `['leg_press', 'leg_extension', 'goblet_squat']` — his profile's `watch` list,
+  character for character — under the name "movements that load them deeply", while
+  five movements that load the knee as deeply were absent. The real warnings stay,
+  now asserted across all nine, and a second test fails the build on any cue that
+  names a person or an app. Library `version` 2 → 3.
+- **`sync-skill-data` knows about both skills.** It only ever wrote to the installed
+  skill, so `skill-v2`'s references were being kept by hand and had fallen behind.
+  It now writes to both, skips a destination that isn't installed, and takes
+  `--check` to report drift without writing. Local only: CI can see neither
+  destination, which is why the drift was invisible.
+- **CI typechecks.** `npm run typecheck` exists and runs in CI. The README had
+  documented `tsc --noEmit` as one of three checks since it was written; CI ran two.
 - **Re-importing a changed week no longer re-attaches its log to the wrong
   movements.** The draft is keyed by position, so a replan that reordered or
   replaced an exercise slid every logged set onto whatever took that slot — a

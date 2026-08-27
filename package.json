@@ -50,7 +50,9 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "test": "jest",
-    "sync-skill-data": "node scripts/sync-skill-data.js"
+    "sync-skill-data": "node scripts/sync-skill-data.js",
+    "typecheck": "tsc --noEmit",
+    "sync-skill-data:check": "node scripts/sync-skill-data.js --check"
   },
   "jest": {
     "preset": "jest-expo",
