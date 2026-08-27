@@ -1,11 +1,19 @@
 name: CI
 
-# Item 1: every PR into main runs the test suite so nothing merges broken.
+# Every PR into an integration branch runs the suite so nothing merges broken.
 # The pull_request event re-runs automatically on each new commit pushed to
 # the PR, so this doubles as the branch tester.
+#
+# `dev/0.0.1` is listed alongside `main` because that is where the work actually
+# lands. Features branch off `dev/0.0.1` and merge back into it through the week;
+# `main` takes one merge at the weekend, and that merge is what fires the EAS
+# build. Gating only on `main` meant a week of PRs ran no tests and no lint at
+# all, and five features arrived at the weekend merge untested together — the
+# same gap that let a lint error sit on main for days before the lint step below
+# existed, reopened one branch down.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'dev/**']
 
 concurrency:
   group: ci-${{ github.ref }}

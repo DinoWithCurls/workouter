@@ -144,13 +144,31 @@ export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft)
   return draft.completed || draft.sets.length >= exercise.targetSets;
 }
 
+/**
+ * A day is done when every exercise in it is done — **by the same definition of
+ * done the rest of the app uses.**
+ *
+ * This used to read `d.completed` directly, which made "done" mean two different
+ * things on one screen. `this-week.tsx` ticks each exercise row with
+ * `isExerciseComplete` (the flag *or* every planned set logged), while the day
+ * chip and the day banner asked this, which wanted the flag alone. So a day where
+ * every set was logged showed a column of ✓ against a day that claimed to be
+ * unfinished — and `initialDayNumber` reads this, so the app reopened on a
+ * finished day the next morning rather than moving on.
+ *
+ * Resolved toward `isExerciseComplete` rather than the other way, because the
+ * app's one metric is taps: if the sets are all in, demanding an extra
+ * confirmation tap per exercise is a tap that buys nothing. MARK COMPLETED keeps
+ * its job — it is how an exercise done *without numbers* gets recorded, which is
+ * exactly the `completedWithoutSets` case the Log schema already names.
+ */
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
   if (!day || day.exercises.length === 0) return false;
 
   return day.exercises.every((exercise, i) => {
     const d = draft.exercises[exerciseKey(dayNumber, i)];
-    return d ? d.completed : false;
+    return d ? isExerciseComplete(exercise, d) : false;
   });
 }
 

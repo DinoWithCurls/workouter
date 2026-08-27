@@ -4,6 +4,40 @@ Shipped work, newest first — one line each. When a planning doc's work lands
 here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
+## 2026-08-27
+- **A corrupt stored value no longer bricks the app at the splash screen.** The
+  hydration effect in `store.tsx` had no `try`/`catch` and `setReady(true)` as its
+  last line, so a single truncated write — the OS killing the app mid-`setItem` —
+  threw, rejected the promise, and left `ready` false forever. `App.tsx` holds the
+  splash until `ready`, so the only way out was clearing app data, which is the
+  log. Reads now go through `readJson`, which treats anything unparseable as
+  absent, and `setReady(true)` moved into a `finally`. The `ErrorBoundary` could
+  never have caught this: it catches render throws, and this was an async
+  rejection.
+- **"Done" means one thing again.** `isDayComplete` asked for the `completed` flag
+  alone while the exercise rows above it ticked on `isExerciseComplete` (the flag
+  *or* every planned set logged), so a fully logged day showed a column of ✓ under
+  a day that claimed to be unfinished — and `initialDayNumber` reads it, so the app
+  reopened on that finished day the next morning. Resolved toward
+  `isExerciseComplete`: if the sets are in, an extra confirmation tap per exercise
+  buys nothing. MARK COMPLETED keeps its real job, which is work done without
+  numbers. Three tests, where the case was previously pinned in neither direction.
+- **CI runs on the branch the work actually happens on.** It gated on
+  `pull_request: branches: [main]` while every feature branches off `dev/0.0.1` and
+  merges back into it — so a week of PRs ran no tests and no lint, and five
+  features met at the weekend merge untested together. The same gap that let a lint
+  error sit on main for days, reopened one branch down.
+- **The difficulty chip is a 48dp target.** `Pill` was ~28dp with no `hitSlop`, in
+  an app that derives every other target from `MIN_TARGET_DP`. It renders the
+  difficulty rating — the input the export gate blocks the week on, and the one the
+  coach weights above the numbers. Smallest target, highest-value tap.
+- **Two Android permissions dropped, and auto-backup turned off.**
+  `READ_/WRITE_EXTERNAL_STORAGE` were never needed: the picker goes through the
+  Storage Access Framework, the log is written to the app's own cache directory,
+  and sharing hands it out via FileProvider. `allowBackup: false` stops every
+  logged week going to Google Drive via Android Auto Backup, which the README's
+  "no accounts, no cloud" said was not happening.
+
 ## 2026-07-31
 - **`expo-haptics` is gone, and not replaced.** 16 call sites across 8 files. Not
   swapped for another haptics library — that would move the dependency without
