@@ -12,30 +12,12 @@ reasoning, and a list of solved problems is not a list of known issues.
 
 ## Code-level (actionable now)
 
-- **Re-importing a week whose exercises changed silently re-attaches its log.**
-  `importPlan` keeps the existing draft on purpose — losing a session because the
-  plan was re-pasted would be unforgivable, and that reasoning stands. But the
-  draft is keyed `${dayNumber}:${exerciseIndex}`, so it is keyed to a *position*,
-  not to a movement. Re-import a corrected week that reorders or replaces an
-  exercise and every logged set slides onto whatever now occupies that index: sets
-  performed on a leg press are exported as sets on whatever replaced it, with the
-  new exercise's targets attached. Nothing warns, nothing fails, and the Log looks
-  perfectly well-formed — the coach reads a lift that never happened.
-
-  Safe for a typo fix, silently wrong for a replan, and there is nothing in the UI
-  that distinguishes the two. Found 2026-08-27 while planning the week 5 redo,
-  which is exactly this case. **Workaround until it is ruled on: issue a replan as
-  the next week number rather than re-importing the old one.** Real fixes, none
-  chosen: key the draft by `patternId` + occurrence; or diff the incoming plan
-  against the stored one and warn on the exercises that moved; or refuse to keep a
-  draft when the day's `patternId` sequence changed.
-
 - **`history.tsx` cannot be rendered under the test harness.** Even its empty
   state — which returns before any `Animated.View` mounts — times out RNTL's async
   `render` at 5s. `this-week.tsx` renders fine through the same
   `renderWithProviders`, so it is something in this screen, not the harness.
   Untriaged; suspects are `useReducedMotion` plus the `LinearTransition` import, or
-  the effect's `Promise.all`. It means the staleness fix below shipped on code
+  the effect's `Promise.all`. It meant the 2026-08-27 staleness fix shipped on code
   evidence rather than a falsification test, which is the wrong way round.
 
 - **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the

@@ -5,6 +5,36 @@ here, that doc is deleted. This file plus git history is the record; we don't
 keep planning docs around after they're built.
 
 ## 2026-08-27
+- **Re-importing a changed week no longer re-attaches its log to the wrong
+  movements.** The draft is keyed by position, so a replan that reordered or
+  replaced an exercise slid every logged set onto whatever took that slot — a
+  well-formed Log describing a lift that never happened. `remapDraftToPlan` now
+  carries the log across by `patternId` and occurrence, so a movement that moved is
+  followed and a movement that is gone is dropped rather than misattributed.
+  Keeping the log on re-import was always right; keying it to an index was not.
+- **The store has tests.** It was the only module that could lose a week of
+  training and the only one with none. Seven, covering hydration through a corrupt
+  value, the remap, and each `deleteWeek` fallback — and they immediately found
+  that `importPlan` and `deleteWeek` read a `weeksRef` synced in an effect, so two
+  imports before it flushed dropped the earlier week from the index while its plan
+  stayed on disk, orphaned. Both now read the canonical list from storage; the
+  refs are gone.
+- **Typing a note no longer re-renders the week.** Notes were written through per
+  keystroke, so each character produced a new `WeekDraft`: the screen re-walked the
+  whole week twice and the sheet's `handleComponent` changed identity, which React
+  reads as a new component type — remounting the grabber, title and segment bar on
+  every character. Notes are held locally and committed on blur, and the segment
+  bar takes a `done` array rather than the draft.
+- **History reflects what you just logged.** Its rows came from an effect keyed on
+  `[weeks]`, so after the first visit every set logged afterwards was invisible.
+- **The screen no longer shows a new week's header over the old week's day.**
+  `Week` is keyed on `plan.week`.
+- **Smaller:** trailing prose after a plan's JSON is now stripped rather than
+  reported as a truncated paste; `loggedAt` is stamped in local time instead of UTC,
+  which was dating any export before 05:30 to the previous day; export, import,
+  clipboard and week-switch failures surface instead of silently doing nothing;
+  IMPORT is guarded against a double tap; and the exercise rows on This Week have
+  accessibility labels.
 - **A corrupt stored value no longer bricks the app at the splash screen.** The
   hydration effect in `store.tsx` had no `try`/`catch` and `setReady(true)` as its
   last line, so a single truncated write — the OS killing the app mid-`setItem` —

@@ -1,5 +1,5 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import React, { memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
@@ -97,6 +97,34 @@ export const HeroCard = memo(function HeroCard({
     (p: Partial<ExerciseDraft>) => updateExercise(dayNumber, exerciseIndex, p),
     [updateExercise, dayNumber, exerciseIndex],
   );
+
+  /**
+   * Notes are held here while you type and committed on blur — the same bargain
+   * the set steppers already make with `pending`.
+   *
+   * Writing through on every keystroke put a new `WeekDraft` into the store per
+   * character, and the store is what the whole screen hangs off: `this-week.tsx`
+   * re-walked the entire week twice (`buildLogJson`, `findMissingDifficulty`) and
+   * the sheet's `handleComponent` changed identity, which React reads as a new
+   * component *type* — so the grabber, the title and the segment bar unmounted and
+   * remounted, per character, while you typed.
+   *
+   * Seeded from the draft and re-seeded when the draft's own value changes, so a
+   * card revealed later, or one whose notes were replaced by a remap, still shows
+   * the stored text rather than a stale local copy.
+   */
+  const [notes, setNotes] = useState(draft.notes);
+  const committed = useRef(draft.notes);
+  if (draft.notes !== committed.current) {
+    committed.current = draft.notes;
+    setNotes(draft.notes);
+  }
+
+  const commitNotes = useCallback(() => {
+    if (notes === committed.current) return;
+    committed.current = notes;
+    patch({ notes });
+  }, [notes, patch]);
 
   const reduceMotion = useReducedMotion();
 
@@ -336,9 +364,11 @@ export const HeroCard = memo(function HeroCard({
           started all of this. This component only ever renders inside the sheet,
           so the coupling is real rather than incidental. */}
       <BottomSheetTextInput
-        value={draft.notes}
-        onChangeText={(notes) => patch({ notes })}
+        value={notes}
+        onChangeText={setNotes}
+        onBlur={commitNotes}
         placeholder="Notes"
+        accessibilityLabel="notes for this exercise"
         placeholderTextColor={paletteColor(colourway, scheme, 'mark')}
         multiline
         className="min-h-16 rounded-control border-[2.5px] border-ink bg-chip p-3 text-sm font-medium text-ink"

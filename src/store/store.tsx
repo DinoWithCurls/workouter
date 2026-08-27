@@ -1,8 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import { Difficulty, LoggedSet, Plan } from '@/schema';
-import { emptyExerciseDraft, emptyWeekDraft, ExerciseDraft, exerciseKey, WeekDraft } from './log';
+import {
+  emptyExerciseDraft,
+  emptyWeekDraft,
+  ExerciseDraft,
+  exerciseKey,
+  remapDraftToPlan,
+  WeekDraft,
+} from './log';
 
 const K = {
   plan: (week: number) => `workouter:plan:${week}`,
@@ -33,6 +40,25 @@ async function readJson<T>(key: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * The list of weeks that exist, read from storage rather than from React state.
+ *
+ * Storage is the canonical copy — every action that changes this list writes it
+ * here — and reading it back is the only version that cannot lag. `importPlan` and
+ * `deleteWeek` used to read a `weeksRef` synced in an effect, which is correct
+ * exactly as long as no two actions run before that effect flushes. Two imports in
+ * the same tick read the same stale list and the second overwrote the first, so
+ * the earlier week vanished from the index while its plan sat on disk, orphaned
+ * and unreachable from History.
+ *
+ * Shape-checked because a parsed value can still be the wrong type, and this list
+ * is indexed and sorted by its callers.
+ */
+async function readWeeks(key: string): Promise<number[]> {
+  const stored = await readJson<number[]>(key);
+  return Array.isArray(stored) ? stored.filter((w): w is number => typeof w === 'number') : [];
 }
 
 export type StoreState = {
@@ -74,35 +100,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<WeekDraft | null>(null);
   const [weeks, setWeeks] = useState<number[]>([]);
 
-  // Actions read the current state through refs rather than closing over it, so
-  // their identity stays stable for the lifetime of the provider. Closing over
-  // `weeks` and `plan` directly would rebuild the actions on every change and
-  // reintroduce exactly the re-render cascade this split exists to prevent.
-  //
-  // Synced in an effect, not during render: a render may be discarded, and writing
-  // to a ref during one is how you end up acting on state that never committed.
-  // Actions only ever run from event handlers, which is strictly after commit.
-  const weeksRef = useRef(weeks);
-  const planRef = useRef(plan);
-
-  useEffect(() => {
-    weeksRef.current = weeks;
-    planRef.current = plan;
-  }, [weeks, plan]);
+  // The actions close over nothing that changes, so their identity is stable for
+  // the lifetime of the provider and subscribing to them costs nothing. What they
+  // need to *read* — which weeks exist, which one is current — they read from
+  // storage, which is both canonical and impossible to have stale. See `readWeeks`
+  // for the bug the previous ref-and-effect version had.
 
   useEffect(() => {
     (async () => {
       try {
-        const [storedWeeks, currentRaw] = await Promise.all([
-          readJson<number[]>(K.weeks),
+        const [knownWeeks, currentRaw] = await Promise.all([
+          readWeeks(K.weeks),
           AsyncStorage.getItem(K.currentWeek),
         ]);
 
-        // Shape-checked, not merely parsed. A value can survive `JSON.parse` and
-        // still be the wrong type, and this list is indexed and sorted below.
-        const knownWeeks = Array.isArray(storedWeeks)
-          ? storedWeeks.filter((w): w is number => typeof w === 'number')
-          : [];
         setWeeks(knownWeeks);
 
         const current = currentRaw ? Number(currentRaw) : knownWeeks[knownWeeks.length - 1];
@@ -159,24 +170,44 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       loadWeek,
 
       importPlan: async (next: Plan) => {
-        const existingDraftRaw = await AsyncStorage.getItem(K.draft(next.week));
+        const { plan: previous, draft: existing } = await loadWeek(next.week);
+
+        /**
+         * Carry an existing log across by movement, not by position.
+         *
+         * Keeping the log on re-import is deliberate — see `setDraft` below. But
+         * the draft is keyed by index, so a replacement that reorders or swaps an
+         * exercise used to slide every logged set onto whatever took that slot.
+         * `remapDraftToPlan` re-homes them by `patternId`; anything whose movement
+         * is gone from that day is dropped rather than misattributed.
+         */
+        const carried =
+          existing && previous ? remapDraftToPlan(previous, next, existing).draft : existing;
 
         // Computed and persisted here rather than inside a setWeeks updater.
         // Updaters must be pure — React is free to invoke them twice, which would
         // write to storage twice.
-        const merged = Array.from(new Set([...weeksRef.current, next.week])).sort((a, b) => a - b);
+        const merged = Array.from(new Set([...(await readWeeks(K.weeks)), next.week])).sort(
+          (a, b) => a - b,
+        );
+
+        const draft = carried ?? emptyWeekDraft(next.week);
 
         await AsyncStorage.multiSet([
           [K.plan(next.week), JSON.stringify(next)],
           [K.currentWeek, String(next.week)],
           [K.weeks, JSON.stringify(merged)],
+          // Written, not just held: the remap happened here, and leaving the old
+          // index-keyed draft on disk would mean a crash before the next debounced
+          // save restores exactly the misattribution this just undid.
+          [K.draft(next.week), JSON.stringify(draft)],
         ]);
 
         setWeeks(merged);
         setPlan(next);
         // Re-importing a week you've already logged against keeps the log — losing
         // a session because the plan was re-pasted would be unforgivable.
-        setDraft(existingDraftRaw ? JSON.parse(existingDraftRaw) : emptyWeekDraft(next.week));
+        setDraft(draft);
       },
 
       switchToWeek: async (week: number) => {
@@ -194,11 +225,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       deleteWeek: async (week: number) => {
         await AsyncStorage.multiRemove([K.plan(week), K.draft(week)]);
 
-        const remaining = weeksRef.current.filter((w) => w !== week);
+        const remaining = (await readWeeks(K.weeks)).filter((w) => w !== week);
         await AsyncStorage.setItem(K.weeks, JSON.stringify(remaining));
         setWeeks(remaining);
 
-        if (planRef.current?.week !== week) return;
+        // Whether this was the active week is a fact on disk, not in a ref.
+        if ((await AsyncStorage.getItem(K.currentWeek)) !== String(week)) return;
 
         const fallback = remaining[remaining.length - 1];
         if (fallback == null) {

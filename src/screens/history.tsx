@@ -139,7 +139,7 @@ export default function HistoryScreen() {
 
                     <View className="mt-1 flex-row gap-2">
                       <Pressable
-                        onPress={() => switchToWeek(week)}
+                        onPress={() => void switchToWeek(week)}
                         accessibilityRole="button"
                         className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
                         <Text className="text-xs font-black tracking-wide text-ink">
@@ -179,7 +179,7 @@ export default function HistoryScreen() {
             label: 'Delete',
             tone: 'destructive',
             onPress: () => {
-              if (pendingDelete) deleteWeek(pendingDelete.week);
+              if (pendingDelete) void deleteWeek(pendingDelete.week);
               setOpen(null);
               setPendingDelete(null);
             },

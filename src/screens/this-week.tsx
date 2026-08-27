@@ -74,6 +74,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
 
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const day = useMemo(
     () => plan.days.find((d) => d.dayNumber === selectedDay) ?? null,
@@ -87,15 +88,26 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   const blocked = !empty && missingDifficulty.length > 0;
   const dayComplete = isDayComplete(plan, draft, selectedDay);
 
+  // The dialog closes first in both, and the `catch` is what guarantees it: a
+  // throw used to leave the export dialog open with no feedback at all, which
+  // reads as the button having done nothing.
   const onCopy = async () => {
-    await copyLogToClipboard(log);
     setExporting(false);
-    setCopied(true);
+    try {
+      await copyLogToClipboard(log);
+      setCopied(true);
+    } catch {
+      setFailed(true);
+    }
   };
 
   const onShare = async () => {
     setExporting(false);
-    await shareLog(log);
+    try {
+      await shareLog(log);
+    } catch {
+      setFailed(true);
+    }
   };
 
   const jumpToMissing = () => {
@@ -193,6 +205,14 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
       </Dialog>
 
       <Dialog
+        visible={failed}
+        onDismiss={() => setFailed(false)}
+        title="Couldn't export"
+        supportingText="Something went wrong handing the log out. Nothing was lost — it's still on this device, so try again."
+        actions={[{ label: 'OK', onPress: () => setFailed(false) }]}
+      />
+
+      <Dialog
         visible={copied}
         onDismiss={() => setCopied(false)}
         title="Copied"
@@ -226,7 +246,11 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
           const setsDone = d?.sets.length ?? 0;
 
           return (
-            <Pressable key={`${exercise.patternId}-${i}`} onPress={() => openAt(i)}>
+            <Pressable
+              key={`${exercise.patternId}-${i}`}
+              onPress={() => openAt(i)}
+              accessibilityRole="button"
+              accessibilityLabel={`${getPattern(exercise.patternId)?.name ?? exercise.patternId}, ${setsDone} of ${exercise.targetSets} sets${done ? ', done' : ''}`}>
               <RackPanel className="flex-row items-center gap-3 p-3" offset={3}>
                 <View
                   className={`h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink ${

@@ -3,7 +3,7 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -235,6 +235,28 @@ export function ExerciseSheet({
   const exercise = exercises[index];
 
   /**
+   * Which exercises are done, as a primitive the handle can be memoised on.
+   *
+   * The segment bar genuinely depends on the draft — a segment fills when its
+   * exercise is finished. But `handleComponent` takes a *function*, and React
+   * reads a new function identity as a new component type, so it unmounts and
+   * remounts the whole header. Depending on `draft` directly meant that happened
+   * on every write to the week, which included every keystroke in the notes field
+   * before those were held locally.
+   *
+   * A string of ones and zeroes changes only when a segment's fill actually
+   * changes, which is the thing the header is allowed to react to.
+   */
+  const doneKey = exercises
+    .map((ex, i) => {
+      const d = draft.exercises[exerciseKey(dayNumber, i)];
+      return d && isExerciseComplete(ex, d) ? '1' : '0';
+    })
+    .join('');
+
+  const done = useMemo(() => [...doneKey].map((c) => c === '1'), [doneKey]);
+
+  /**
    * The sheet's outline is drawn **once**, here, rather than on the handle and the
    * content separately.
    *
@@ -261,15 +283,14 @@ export function ExerciseSheet({
     () => (
       <Header
         exercises={exercises}
-        draft={draft}
-        dayNumber={dayNumber}
+        done={done}
         index={index}
         exercise={exercise}
         onSelect={onIndexChange}
         onClose={leave}
       />
     ),
-    [exercises, draft, dayNumber, index, exercise, onIndexChange, leave],
+    [exercises, done, index, exercise, onIndexChange, leave],
   );
 
   return (
@@ -393,16 +414,15 @@ export function ExerciseSheet({
  */
 function Header({
   exercises,
-  draft,
-  dayNumber,
+  done,
   index,
   exercise,
   onSelect,
   onClose,
 }: {
   exercises: PlanExercise[];
-  draft: WeekDraft;
-  dayNumber: number;
+  /** Parallel to `exercises` — see `doneKey` in the sheet. */
+  done: boolean[];
   index: number;
   exercise: PlanExercise;
   onSelect: (next: number) => void;
@@ -439,13 +459,7 @@ function Header({
         </Pressable>
       </View>
 
-      <SegmentBar
-        exercises={exercises}
-        draft={draft}
-        dayNumber={dayNumber}
-        index={index}
-        onSelect={onSelect}
-      />
+      <SegmentBar exercises={exercises} done={done} index={index} onSelect={onSelect} />
     </View>
   );
 }
@@ -460,22 +474,19 @@ function Header({
  */
 function SegmentBar({
   exercises,
-  draft,
-  dayNumber,
+  done: doneFlags,
   index,
   onSelect,
 }: {
   exercises: PlanExercise[];
-  draft: WeekDraft;
-  dayNumber: number;
+  done: boolean[];
   index: number;
   onSelect: (next: number) => void;
 }) {
   return (
     <View className="flex-row gap-1 px-4 pb-3 pt-1">
       {exercises.map((ex, i) => {
-        const d = draft.exercises[exerciseKey(dayNumber, i)];
-        const done = d ? isExerciseComplete(ex, d) : false;
+        const done = doneFlags[i] ?? false;
         const current = i === index;
 
         return (
