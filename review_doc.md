@@ -10,6 +10,22 @@ Closed items are listed at the bottom, one line each.
   `dialog`, `day-selector`, `receipt`, `pill`, `error-boundary`. Not urgent — worth
   doing as each is next touched rather than as a sweep.
 
+- **Four FE items falling out of the schema design, 2026-08-11** (`docs/decisions.md`,
+  *"workouter-api: language, transport…"*). All small, all pure JS, all independent:
+  - **Day-level notes input.** `LogDay` gains `notes` — his channel to say what happened,
+    the counterpart to `coachNotes`. Kills the need to hang a note on an exercise he never
+    did. Week-level `generalNotes` goes when this lands.
+  - **Export the *effective* implement, not just the override.** `buildLogJson` writes
+    `implement` only when a pill was tapped, so 62 of 74 logged rows say nothing about what
+    their number means. The Hero card already computes the resolved value for display
+    (`hero-card.tsx:68`) — resolve the same fallback at export. Same for `romVariant`.
+  - **Empty-state copy is wrong.** Says *"Log at least one set before exporting"*, but a
+    note-only week exports fine — the gate is `loggedExercises === 0` over `hasAnyData`.
+  - **`bodyweightKg` has no input at all** — and neither did `generalNotes`. `setWeekMeta`
+    is declared and implemented in the store with **zero callers**. His call whether to
+    build the input (cheapest: one number on the export screen) or drop the skill's
+    weight-trend rule, which has never had data.
+
 - **Unmemoised week walks.** `this-week.tsx` calls `buildLogJson` and
   `findMissingDifficulty` in the render body; both walk the whole week on every stepper
   tap. Two `useMemo`s — but check whether React Compiler already covers it before
@@ -62,29 +78,68 @@ Closed items are listed at the bottom, one line each.
   person and are discovered from what gets logged. Implement is not part of a movement's
   identity — only of what its number means.
 
-  **Two routes left, and he wants both — one session, in this order:**
-  1. **Config layering** — what resources exist and who owns each (global library /
-     global loading defaults / thin per-user diff / person profile).
-  2. **API shape** — endpoints, bodies, where the rules live, what the app caches.
+  **Route A — config layering — CLOSED 2026-08-09** (`docs/decisions.md`). Three layers,
+  not four: global movement library + global loading defaults, both bundled and
+  build-gated, and the person (profile + history) over the wire. His ruling killed the
+  per-user equipment diff — a missing 3kg rung costs one rounding step; a config layer to
+  describe its absence costs a screen, a sync path and a migration. Diagrams stay
+  build-gated by construction. Falls out: `gym-profile.json`'s `movements` map belongs in
+  the movement library.
 
-  They aren't independent: 1 decides what exists, 2 is the wire format for it. Doing 2
-  first means guessing 1.
+  **Route B — API shape — CLOSED 2026-08-09** (`docs/decisions.md`). The DB holds profile
+  + history keyed by device ID; requests don't carry them, so a generation request costs
+  the same in week 40 as in week 4. Four endpoints, `PUT` on a week so amending works,
+  `libraryVersion` the one guard, prompt and digest server-side, response is the existing
+  `PlanSchema`. Paste-import stays as the fallback.
 
-  **Owed before either finishes:** does v1 need a DB at all (the app already holds every
-  week in AsyncStorage, so a stateless server is a real option and it collapses the
-  2026-08-06 ruling that the DB owns past weeks); do diagrams stay build-gated (they
-  cannot cross the wire — `src/components/diagrams/index.tsx` is 72 compiled SVG
-  components keyed by `patternId`, and that is the hard floor under the whole
-  decoupling); and the unmeasured token budget from 2026-08-06.
+  **Token budget — MEASURED 2026-08-09** (was owed since 2026-08-06). A naive request
+  that sends everything the skill reads is ~22.5k input tokens. The 72-id enum was never
+  the problem (~309). The waste is the full movement library at ~9.9k, of which cues /
+  `spotIt` / `youtube` are ~8.7k the model does not need — the app already renders them.
+  Trimmed lands ~11k, and **history is the growth term**: ~1.7-2.2k per logged week, so it
+  passes the rules in weight around week 8. That is the argument for a per-movement digest
+  rather than raw logs — same lookup the unplanned-exercise picker needs.
 
-- **Two rulings owed from 2026-08-07, both flagged and neither answered:**
-  - `docs/decisions.md` (`332b2c9`, *"A movement and a station are different things"*)
-    argues for stations and puts them ahead of the DB. Your rulings since contradict it.
-    Amend or supersede?
-  - **The load basis still confuses him every training day** — *"whether I have to do 5kg
-    total or 5kg each side"*, on curls and hammer curls, the two most frequent movements
-    in the week. The `KG / DUMBBELL` label is a **failed** fix, not an applied one. Not
-    yet queued as an item because you hadn't ruled; it belongs here.
+  **Both routes are now closed. Nothing is scaffolded yet — next is milestone 1.**
+
+- **[BE] Trim the rules — DONE 2026-08-11.** v2 lives at `~/Documents/personal/workout/skill-v2/`
+  and is **not** promoted to `~/.claude/skills/`. `SKILL.md` 5,280 → ~2,250 tokens, the person
+  extracted to `references/user-profile.json`. Writeup in `docs/decisions.md`
+  (*"Shrinking the skill to fit a small model"*). Three things worth carrying forward:
+  - **The references were always the bigger prize.** Projecting the movement library to what
+    the generator actually uses and folding in `gym-profile`'s movement map: **~11,380 → ~1,280
+    tokens.** Not new — it was measured 2026-08-09 and is in the token-budget note above.
+  - **A real rule gap, present in both versions:** rule 4 says when a pain override *fires*
+    and never says how it *clears*. A clean later exposure of the same movement at the same
+    load should retire it, or one pain report parks a load forever. Clause added to v2 only.
+  - **Confidence is low and specifically unmeasured.** What was tested was Claude reading a
+    shorter file, not `gpt-oss-120b` reading it. ~85% safe for a frontier model, **~30% and
+    unmeasured for the target.** The cut prose was disproportionately *justification*, which
+    is exactly the scaffolding a small model might need.
+
+- **[BE milestone 1] Replay weeks 1-3 offline and diff against week 4.** New repo
+  `workouter-api` under `~/Documents/personal/workout/`, not a monorepo. **Language: Go
+  (decided 2026-08-11).** Prompt assembly + the digest + validation, run against the real
+  weeks in `../plans and logs/`. **Needs no API key, no network, no DB, no app change** — it
+  answers the only question that can sink the whole design: does a non-Claude model,
+  constrained to the schema, produce something as good as the week 4 you actually trained?
+  Everything else (routes, EC2, Caddy) is plumbing that is worthless if the answer is no.
+
+  **Nothing is scaffolded — no directory, no `git init`.** He has declined repo creation
+  twice; do not run it unprompted.
+
+  **Blocked on payload size, not on a key.** Groq's free tier needs no card, but 8K TPM is
+  per-request-fatal and v1-rules + one week's log is ~9,800 tokens *before* references. The
+  projection above plus a compacted log is what makes the request legal — the digest is a
+  precondition, not an optimisation. **The log is now the largest single item.**
+
+- **[BE] Contract between the Go validator and the app's Zod one — OPEN, no ruling.**
+  Proposal on the table: golden fixture JSONs (valid + invalid plans) that both test suites
+  read, so drift fails CI instead of reaching the phone. Raised 2026-08-11, not decided.
+
+- **One ruling owed from 2026-08-07:** `docs/decisions.md` (`332b2c9`, *"A movement and a
+  station are different things"*) argues for stations and puts them ahead of the DB. Your
+  rulings since contradict it. Amend or supersede?
 
 - **Plan-generator diagnosis — done 2026-08-06** against weeks 1-3 in
   `../plans and logs/`. The knee half is **closed by your ruling**: plans don't need to
@@ -101,10 +156,13 @@ Closed items are listed at the bottom, one line each.
   `hip_adductor_abductor` → `hip_abduction` + `hip_adduction`. Not drift — the library
   got *more precise*, and correctly. But feed three weeks to a model as-is and it sees
   new movements with no history exactly where history matters. A DB keyed on `patternId`
-  inherits this. Related: the gym has **two guided squat frames** (counterbalanced Smith,
-  and a locked barbell whose 20kg bar counts) and **two chest presses** and **two lat
-  pulldowns** — `gym-profile.json` puts bar weight on the *implement*, so it cannot tell
-  them apart.
+  inherits this.
+
+  **The squat-frame half is CLOSED by his ruling 2026-08-11:** a horizontally-locked free
+  bar *is* free-bar squats — it blocks fore-aft travel only, so it takes the `barbell` basis
+  (bar not counted) and the Smith keeps its own. Two implements, not one unrepresentable
+  machine. Still open: **two chest presses** and **two lat pulldowns**, where the numbers
+  genuinely are not comparable and nothing in the log says which machine was used.
 
 ---
 

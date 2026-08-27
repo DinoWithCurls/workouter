@@ -630,3 +630,319 @@ longer has: `chest_press_machine`, `leg_curl`, `hip_adductor_abductor`.
 *What would change this:* nothing about the movement/station split. The open part is
 where stations live — `gym-profile.json` is bundled config today and stations are
 per-person facts, so they are the same problem as the gym profile itself.
+
+---
+
+## 2026-08-09 — Config layering: there is no per-user equipment config
+
+**Decided:** the equipment ladder is **global and shipped**. There is no per-user diff
+layer, no rung editor, no gym config to sync. What is per-user is exactly two things: the
+**person profile** and the **history**.
+
+The 3kg dumbbell pair was the last candidate for a per-user override — it is the one rung
+in `gym-profile.json` documented as unusual. His ruling closes it: *"Gyms do have a 3kg
+special dumbbell. If they don't for some other user, they will take the ceiling or the
+floor, and it won't matter much. At least we gave the option."* A rung that a gym lacks
+costs a user one rounding step. A config layer to describe its absence costs a screen, a
+sync path, a wire format and a migration — for a difference that cancels out on the floor.
+This is [[commercial-gyms-are-alike]] applied to its last holdout.
+
+**So the layers are three, not four:**
+
+| Layer | Holds | Ships how |
+|---|---|---|
+| Movement library | patterns, cues, ROM variants, legal implements per movement | bundled, versioned with the app |
+| Loading defaults | implement semantics, rung ladders, `beyondStep` | bundled, versioned with the app |
+| Person | profile (body, goals, split, time budget, live constraints) + logged history | per-user, over the wire |
+
+**The consequence for the API, and it is the useful one:** the server never sends
+equipment or movement data. Both are build-gated anyway — `src/schema/index.ts` builds
+`z.enum(IMPLEMENT_IDS)` and the `patternId` refine at *module scope*, and the diagram
+registry is 72 SVG components compiled in and keyed by `patternId`. A layer that could
+change the id set would have had to defeat both. A layer that only changes numbers was the
+alternative, and it now does not exist either. So the id set is fixed at build time by
+construction, not by discipline, and the app and server agree by shipping the same version.
+
+**One file change falls out:** `gym-profile.json`'s `movements` map (which implements a
+movement accepts) is a property of the *movement*, not of a gym, and belongs in the
+movement library. The gym profile then holds only implement semantics and ladders.
+
+*What would change this:* a user in a gym whose ladder is a different **shape**, not
+merely missing a rung — pounds rather than kilos being the real case. That is a unit
+problem, not a config-layer problem, and it would be answered by shipping a second ladder,
+not by inventing per-user config.
+
+---
+
+## 2026-08-09 — API shape: the server reads user data, it is not sent it
+
+**Decided:** the DB holds the person — profile and logged history, keyed by device ID.
+Generation requests do **not** carry them. His ruling: *"As long as we offload the user
+data to the DB as well — we do not need to send it on every request."*
+
+This restores the 2026-08-06 ruling that the DB owns past weeks (the stateless-v1
+shortcut considered on 2026-08-07 is declined) and it answers the token-growth problem
+structurally rather than by compaction on the wire: history is ~1.7-2.2k tokens per logged
+week and grows forever, so a request that carries it is a request that gets more expensive
+every week you train. A request that carries a device ID does not.
+
+**Endpoints, v1:**
+
+| | | |
+|---|---|---|
+| `POST /v1/profile` | upsert the person | onboarding, and whenever a fact changes |
+| `PUT /v1/weeks/:week` | upload or amend one logged week | idempotent overwrite; Upload is the boundary |
+| `POST /v1/plan` | `{ deviceId, libraryVersion }` → `{ plan }` | the Generate Plan button |
+| `GET /v1/health` | | |
+
+`PUT` rather than `POST` for a week because amending is a real case — he corrected a Smith
+load after the fact in week 3. One person, one device ([[device-id-identity]]) means
+last-write-wins needs no conflict resolution.
+
+**`libraryVersion` is the only guard that matters.** A server generating against a library
+the app does not have would emit a `patternId` with no diagram. A mismatch is a refusal
+that tells the app to update, never a best-effort plan.
+
+**Prompt assembly and history compaction are server-side**, which is where they belong
+given the server already owns the key, the prompt and the rules. The per-movement digest
+(last numbers, trend, last two exposures) is derived there from stored logs.
+
+**The client keeps its own copy of that lookup, and this is not duplication.** The
+unplanned-exercise picker prefills recommended values from his last logged numbers, in the
+gym, offline, mid-session. Same shape, different reason: the server's digest exists to
+shrink a prompt, the client's exists because there is no network on the gym floor.
+
+**The response is the existing `PlanSchema`**, so the import path is already built and
+tested — a generated plan and a pasted plan arrive through the same validator. Paste-import
+stays as the fallback when the backend is down.
+
+*What would change this:* credentials arriving. Device ID as identity is what makes every
+endpoint above safe without auth, and it is deferred, not free.
+
+---
+
+## 2026-08-11 — Shrinking the skill to fit a small model, and what that measuring found
+
+**Context:** the plan is to run generation on `openai/gpt-oss-120b` via Groq rather than
+Claude. Groq's free tier caps that model at **8K tokens per minute, which is fatal per
+request** — a prompt over the line does not degrade, it fails. The skill as written could
+not fit. This entry records what was cut, how it was verified, and how much of that
+verification is actually worth trusting.
+
+### What the tokens were actually in
+
+The first useful result was that the intuition was wrong. Effort had gone into the prose
+file; the prose file was the third-largest item.
+
+| | approx tokens |
+|---|---|
+| `movement-library.json`, full | 10,011 |
+| `SKILL.md` (v1) | 5,280 |
+| one week's Log JSON | 4,530 |
+| `gym-profile.json`, full | 1,370 |
+
+**A single week's log plus v1's rules is ~9,800 tokens before a reference file is
+attached.** The old skill was not "tight against" the ceiling; it could never have run.
+
+### Three cuts, in order of what they returned
+
+**1. Project the library down to what the generator uses — ~10,011 → ~674 tokens.**
+Every pattern carries `spotIt`, `youtube` and a `cues` array. All three exist for the
+exercise card, which the app renders from its own bundled copy. To *choose* a movement the
+model needs `id` and `muscle`. Collapsing to `{muscle: {id: [implements]}}` also folds
+`gym-profile.json`'s movement map in, so one ~674-token structure replaces both files
+(~11,380). The implements block with its `rungs` and `basis` stays in full at ~604 —
+that is the part the model reasons with.
+
+**2. Delete what was duplicating a data file — ~5,280 → ~2,140 in `SKILL.md`.**
+The whole "what each number means on the gym floor" section — dumbbells-are-per-hand, the
+Smith bar, the EZ bar, pin stacks — was already sitting in `gym-profile.json` as
+`implements[].basis`. It was not a rule that had drifted; it was the same sentences twice.
+Same for the Confirmed/Ruled-out movement lists: `gym-profile.json`'s `movements` map
+**is** the availability list. The rest of the cut was narrative justification (the week-1
+misdiagnosis, the ten-new-names draft) and rules forbidding fields that no longer exist
+(`kneeCaution`, `kneePain`, `kneeSensitive`) — negative space costing tokens to prohibit
+what the schema already cannot express.
+
+**3. Move the person out of the ruleset — into `references/user-profile.json`.**
+The rules now read agnostically and take the person as data. Regenerating a week against
+this file showed most of that data is inert: **goals, height, weight and training age
+drove zero prescriptions.** Every load came from the logs — reps-vs-target, `difficulty`,
+`notes`, `performedOrder`. The shoulder hold came from a logged note, not the profile's
+injury entry; the choice of cable core over floor core came from *"did not want to do
+this"* next to a dead bug.
+
+**One profile field is load-bearing and is not derivable from logs: `excludedMovements`.**
+A log cannot distinguish "withheld because it is dangerous for him" from "never came up".
+Without it a model sees `deadlift` and `barbell_bench_press` in the gym profile, marked
+available, and prescribes them to someone who trains alone. Keep the exclusions and the
+split; the humane-sounding fields are the droppable ones.
+
+### How it was tested
+
+A blind regeneration. Week 4 was produced from the weeks 1-3 logs under the trimmed rules,
+**with the existing week-4 plan deliberately unread until the candidate was written**, then
+diffed. Objective checks ran first, by script rather than by eye: every `patternId` in the
+library, every `targetWeightKg` on a real rung of its mapped implement, no excluded
+movement prescribed, day sizes against the session budget, new-movement count against the
+stated cap.
+
+**Result:** candidate passed all objective checks. 17 of ~30 shared prescriptions matched
+the real plan exactly, including both arriving independently at `lying_triceps_extension`
+at 7.5kg as the replacement for the overhead extension that had locked up a shoulder.
+
+Divergences were more useful than the matches. The candidate held `leg_press` at 70 where
+the real plan went to 75 — and 75 was right, confirmed by it being trained successfully.
+The cause was a genuine gap present in **both** versions of the rules: **rule 4 says when a
+pain override fires and says nothing about how it clears.** A clean second exposure of the
+same movement at the same load, with no pain, should retire the override. Without that
+clause a single pain report parks a load indefinitely, which is the same downward ratchet
+rule 1 exists to prevent, arriving by a different door. The trimmed skill did not cause
+this; regenerating against a real week is what exposed it.
+
+The reverse also happened: the real plan carried 6 new movements against its own cap of
+2-3, and put 6 exercises on a weekday against a 5-exercise budget. The rules were being
+under-followed in the direction of variety.
+
+### Confidence: low, and specifically about the thing that matters
+
+**The trim has not been tested against the model it was written for.** What ran was Claude
+reading a shorter file. Claude reconstructs missing scaffolding from general training
+knowledge; a 20B-class model is precisely the thing that cannot. The ~3,100 tokens cut from
+`SKILL.md` were disproportionately *justification*, which is redundant for a strong model
+and plausibly the only thing keeping a weak one on the rails.
+
+Second contamination: the trim and the test were done in one session, so the regeneration
+had the annotations that motivated the trim already in context. A cold run has none of that
+steering.
+
+- Trim is safe for a frontier model: **high (~85%)**, evidenced above.
+- Trim is safe for `gpt-oss-120b`: **low (~30%), unmeasured.**
+
+Nothing here should be read as "the rules are sufficient" until the second number is
+measured. The honest summary is that the skill got 60% smaller, the references 89% smaller,
+and one real rule gap was found — none of which is evidence about the target model.
+
+*What would change this:* running both rulesets through `gpt-oss-120b` on the same logs and
+diffing, scored by the objective checks above rather than by reading the output. That test
+is now *possible* where it was not before — the projected references plus the trimmed rules
+plus one compacted week's log is the first payload that fits under 8K at all. **The log is
+now the largest single item**, which is independent confirmation of the compaction already
+decided for the server in the entry above: the per-movement digest is not an optimisation,
+it is what makes the request legal.
+
+---
+
+## 2026-08-11 — `workouter-api`: language, transport, and what the Log JSON actually needs
+
+Design settled before any code was written, at his call — *"let's clear this before anything
+gets written."* Milestone 1 (offline replay) is the seed of `workouter-api`, not a throwaway:
+prompt assembly, the digest and validation are the server's core, and Express-equivalent
+routes wrap them later.
+
+### Go, and why the TypeScript argument collapsed
+
+**Decided: Go.** The first argument for TypeScript was that `PlanSchema` could be shared
+verbatim with the app so the two could never disagree about a valid plan. **He killed it in
+one line: with two repos, Node needs a published package, a submodule, or a copy-plus-sync
+script anyway** — which is what `sync-skill-data` already does for the library. TS's sharing
+is not free, it is the same work wearing a different hat. That made the schema question
+orthogonal to the language, and the language free to be chosen on its own merits.
+
+Go wins those on: stdlib `net/http` covers all four endpoints, so the learning goes into the
+language rather than a framework; it compiles to one static binary with no runtime to install
+on a small EC2 box; and he already knows some, so the ramp is a revisit rather than a start.
+Rust was more learning than four endpoints justify, FastAPI was the runner-up (Pydantic maps
+almost 1:1 onto Zod), Elixir was built for concurrency this app does not have.
+
+### GraphQL: no
+
+Four endpoints, one client, one user, no over-fetching — the app wants the whole plan — and no
+n+1. React Query is transport-agnostic, so it gains nothing there.
+
+The interesting argument *for* it was that SDL plus codegen is a shared contract across Go and
+TS. **That argument is now weaker than when it was first rejected.** It was rejected because
+paste-import means the app must validate raw JSON that never came through GraphQL; he then
+pointed out paste-import dies with the skill. The conclusion stands on the remaining grounds —
+a resolver layer and gqlgen to serve one command and two writes — but the record should show
+the strong version of the objection did not survive.
+
+### Semantic rulings — the whole class, closed by decree
+
+A *semantic* change is one where field name, type and presence are identical and only the
+meaning of the number moves. No validator catches it; nothing fails; the number just quietly
+means something else. Three had already happened here. **All three are now ruled, and the
+loading-basis versioning previously proposed is dropped as unnecessary:**
+
+- **The Smith stays as specified** — counterbalanced, plates are the whole load.
+- **A horizontally-locked free bar is free-bar squats in essence.** It blocks fore-aft travel
+  only because he cannot hold the weight on his shoulders otherwise. So it takes the `barbell`
+  basis (bar not counted, `0` = empty bar), which makes his week-3 entry of `5` for
+  2.5kg-a-side correct as logged. This also resolves the two-guided-squat-frames item in
+  `review_doc.md`: they are different *implements*, not an unrepresentable machine.
+- **Dumbbells are per-hand, always.**
+- **`assist_stack` stays inverted.**
+
+**The rule that outlives them:** if a field's meaning changes, rename it. That converts a
+silent break into a loud one and costs nothing.
+
+### Versioning: stamp, do not negotiate
+
+Old data is *"not even a P2"* — it is one person's three weeks and he will accept safeguards
+rather than guarantees. Combined with the rulings above, the whole versioning apparatus goes:
+no min/max supported, no refusal logic, no migration framework.
+
+What survives is one integer. **Stamp `schemaVersion`; never negotiate on it.** The reason is
+narrow: a version cannot be applied retroactively to data already stored, and stamping costs
+one field. `libraryVersion` continues to guard the `patternId` value set, which is the guard
+that has actually earned its keep.
+
+### What the Log JSON needs — measured over 74 exercise rows, weeks 1-3
+
+| field | present | ruling |
+|---|---|---|
+| `patternId` | 74/74 | required |
+| `setsLogged` | 74/74 (5 empty) | required |
+| `difficulty` | 70/74 | required — drives progression more than the numbers |
+| `performedOrder` | 53/74 | required — absent only on week 1, which predates it; the server cannot derive it |
+| `notes` | 35/74 | optional, per exercise — carries every pain report |
+| `implement` | 12/74 | **keep, and fix the export** — see below |
+| `romVariant` | 0/74 | **keep** — working code, no prescribed movement has variants yet |
+| `targetSets` / `targetReps` / `targetWeightKg` | 74/74 | **drop from the wire** — the server issued the plan and stored it |
+| `completed` | 74/74 | drop — derivable from `setsLogged` vs `targetSets` |
+| `completedWithoutSets` | 3/74 | replace with day-level notes, below |
+| `bodyweightKg` | 0/3 weeks | no input exists — see below |
+| `generalNotes` | 0/3 weeks | **move to the day** |
+
+Eleven per-exercise fields become six. The targets drop only because paste-import is going
+away: `schema.md` made them mandatory so a Log could be read standalone, and once the server
+owns the plan it already knows them.
+
+### Three findings from that audit that are app bugs, not schema questions
+
+**1. `bodyweightKg` and `generalNotes` are plumbed with no last mile.** Schema, draft type,
+`setWeekMeta` in the store (declared line 33, implemented line 212), and correct serialization
+in `buildLogJson` — and **zero callers**. No screen can set either. They were planned, then
+stalled on where they go and what they are for, and nothing failed because a missing optional
+field looks like a week you skipped. **The skill's weight-trend rule has therefore never once
+had data.** A coaching rule written against an input that does not exist.
+
+**2. `implement` records only overrides, never the effective value.** The Hero card computes
+`draft.implement ?? exercise.implement ?? defaultImplementFor(...)`, displays it, and throws
+it away; `buildLogJson` writes the field only when the draft carries an explicit tap. Hence
+12/74 — those twelve are the times he switched. **The other 62 rows are silent about what
+their number means**, which is the semantic ambiguity above, arriving through the front door.
+Fix: export the resolved value, not the override. Same for `romVariant`.
+
+**3. Day-level notes are the missing counterpart to `coachNotes`.** The coach has a per-plan
+channel to say what changed; he has no per-day channel to say what happened, only per-exercise
+notes. So *"my forearms went during the triceps extension and I could not do the face pulls
+either"* has to be smuggled onto an exercise record for work that never happened — or marked
+complete, which is a lie. **`LogDay` gains `notes`; the week-level `generalNotes` goes.** Then
+the aborted exercise carries its sets and a `couldn't complete` rating, the face pulls are
+simply absent, and the day note says why. This keeps the unplanned-exercise picker cleanly
+separate: the picker is *"I did something else"*, the day note is *"here is what happened."*
+
+*Still open:* how the Go validator and the app's Zod validator are held to the same behaviour.
+The proposal on the table is golden fixture JSONs — valid and invalid plans — that both test
+suites read, so drift fails CI rather than reaching the phone. Not ruled on yet.
