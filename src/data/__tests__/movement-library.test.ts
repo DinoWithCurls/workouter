@@ -111,14 +111,75 @@ describe('movement library', () => {
     expect(cuesFor('straight_arm_pulldown')).toContain('straight');
   });
 
-  // The `kneeSensitive` boolean is gone (2026-08-06) — it hardcoded one person's
-  // joint into a shared library. The *cues* it used to pair with are not: a knee
-  // warning on a deep-knee-flexion movement is a fact about the movement, true for
-  // whoever is standing at the machine, so it stays and stays asserted.
-  it('warns about the knees on the movements that load them deeply', () => {
-    for (const id of ['leg_press', 'leg_extension', 'goblet_squat']) {
+  /**
+   * The `kneeSensitive` boolean went on 2026-08-06 for hardcoding one person's
+   * joint into a shared library. The *cues* stayed, correctly — a knee warning on a
+   * deep-knee-flexion movement is a fact about the movement, true for whoever is at
+   * the machine.
+   *
+   * **But the flag's selection survived, wearing this test.** It used to iterate
+   * `['leg_press', 'leg_extension', 'goblet_squat']` — character for character the
+   * `watch` list in his profile — under the name "movements that load them deeply",
+   * while `hack_squat`, `barbell_back_squat`, `bulgarian_split_squat`,
+   * `walking_lunge` and `step_up` load the knee at least as deeply and were not in
+   * it. That list was not a fact about movements. It was one person's watch list,
+   * enforced by CI.
+   *
+   * The list below is chosen by what the movement does to the joint.
+   */
+  it('warns about the knees on every movement that loads them deeply', () => {
+    const deepKneeFlexion = [
+      'leg_press',
+      'leg_extension',
+      'goblet_squat',
+      'hack_squat',
+      'smith_machine_squat',
+      'barbell_back_squat',
+      'bulgarian_split_squat',
+      'walking_lunge',
+      'step_up',
+    ];
+
+    for (const id of deepKneeFlexion) {
       expect(getPattern(id)!.cues.join(' ').toLowerCase()).toContain('knee');
     }
+  });
+
+  /**
+   * The library describes movements. It does not describe the person doing them,
+   * and it does not know that an app is rendering it.
+   *
+   * Seven cues had drifted the other way — "if the knee complains, stop the set and
+   * flag it in the app", "only go as deep as the knee stays happy", and a recumbent
+   * bike recommended as "a fine default on a leg day". Each was written for one
+   * person's knee, and each read as authoritative to anything else opening the file:
+   * the coach, a future in-app model, or the next person to add a movement.
+   *
+   * A constraint belongs to the person, dated and with a way to clear it. This is
+   * the boundary, asserted, because a convention nobody enforces decays.
+   */
+  it('carries no cue written for a particular person or a particular app', () => {
+    const forbidden = [
+      /\bflag it\b/i, // reporting instructions — the library has no UI
+      /\bthe app\b/i,
+      /stays happy/i, // a joint's comfort is a fact about a person
+      /feels good on the/i,
+      /if the knee complains/i,
+      /\bhe\b|\bhis\b|\bhim\b/i, // one person, in shared data
+    ];
+
+    const offenders: string[] = [];
+    for (const pattern of MOVEMENT_LIBRARY) {
+      const texts = [
+        ...pattern.cues,
+        ...Object.values(pattern.romVariants ?? {}).flatMap((v) => v.cues),
+      ];
+      for (const text of texts) {
+        if (forbidden.some((re) => re.test(text))) offenders.push(`${pattern.id}: ${text}`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
   });
 
   it('looks patterns up by id', () => {

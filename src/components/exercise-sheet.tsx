@@ -3,8 +3,9 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   Keyboard,
   Pressable,
   ScrollView,
@@ -147,7 +148,16 @@ export function ExerciseSheet({
    * changes. This survived the migration unchanged — it was never a sheet bug.
    */
   const settledIndex = useRef(index);
-  const placed = useRef(false);
+
+  /**
+   * The page width the pager's current offset was computed against.
+   *
+   * A horizontal `ScrollView` holds its offset in **pixels**, but a page index is
+   * `offset / width` — so the moment the width changes underneath it, the offset it
+   * is still holding points at a different place. Remembering what the offset was
+   * last anchored to is what makes "the width moved" detectable at all.
+   */
+  const anchoredAt = useRef(0);
 
   /**
    * Which pages have a `HeroCard` in them. The pages themselves all exist from the
@@ -176,30 +186,73 @@ export function ExerciseSheet({
     [exercises.length],
   );
 
+  // Measure only. Placing the pager is the effect's job below, because placement
+  // has to happen again on every width change and not only on the first one.
   const onPagerLayout = (e: NativeSyntheticEvent<{ layout: { width: number } }>) => {
     const w = e.nativeEvent.layout.width;
     if (w === 0) return;
     setPageWidth(w);
-    // Put the pager on the exercise that was actually opened. Done from layout
-    // rather than an effect, because scrolling to an offset is meaningless until
-    // there is a width to scroll within — and that width is what this measures.
-    if (placed.current) return;
-    placed.current = true;
-    if (index > 0) pagerRef.current?.scrollTo({ x: index * w, animated: false });
   };
 
-  // Keep the pager on the index the segment bar (or the caller) asked for.
-  // Latched against what we last settled on, or reacting to our own scroll
-  // events would fight the finger mid-swipe.
+  /**
+   * Keep the pager anchored on the page it is supposed to be on.
+   *
+   * Two separate reasons to re-anchor, and the second used to be missed entirely:
+   *
+   * **The index changed** — the segment bar was tapped, or the caller jumped us
+   * somewhere. Animated, because that is a navigation the finger asked for.
+   *
+   * **The width changed.** This is the one that produced a sheet "stuck mid-swipe"
+   * after backgrounding the app and coming back. Placement used to be one-shot,
+   * latched behind a `placed` ref in `onPagerLayout`; afterwards a layout pass
+   * updated `pageWidth` and nothing re-scrolled. Android re-lays this out on the
+   * way in and out of the background — the recents animation, edge-to-edge insets
+   * settling, and the sheet's own `keyboardBehavior="fillParent"` all trigger it —
+   * so the pages resized while the offset stayed the pixel value it had before, and
+   * the pager came back parked between two exercises. The old guard could not catch
+   * it either: `pageWidth` was in the deps, but `settledIndex.current === index`
+   * returned early whenever only the width had moved. Not animated, because nothing
+   * navigated; the page is being put back where it already was.
+   */
   useEffect(() => {
-    if (settledIndex.current === index || pageWidth === 0) return;
+    if (pageWidth === 0) return;
+
+    const movedIndex = settledIndex.current !== index;
+    const movedWidth = anchoredAt.current !== pageWidth;
+    if (!movedIndex && !movedWidth) return;
+
     settledIndex.current = index;
+    anchoredAt.current = pageWidth;
     // Reveal before scrolling, not after: a jump from the segment bar can cross
     // several pages, and the one being scrolled *to* has to have a card in it by
     // the time the animation lands.
     reveal(index);
-    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
+    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: movedIndex && !movedWidth });
   }, [index, pageWidth, reveal]);
+
+  /**
+   * Put the pager back on its page when the app returns to the foreground.
+   *
+   * A page is only *settled* by `onMomentumScrollEnd`. Background the app mid-swipe
+   * — finger already lifted, momentum still running — and that callback never
+   * arrives: the scroll stops wherever it was, `settledIndex` still names the page
+   * before the swipe, and nothing afterwards reconciles the two. Coming back to a
+   * pager frozen between two exercises is exactly what that looks like.
+   *
+   * Re-anchoring on `settledIndex` rather than on the raw offset is deliberate. It
+   * is the page the parent's `openExercise` also believes is open, so this restores
+   * the agreement between them instead of picking a third answer. An interrupted
+   * swipe resolves as "you are still on the exercise you were on", which is the
+   * predictable outcome — and the swipe was never completed.
+   */
+  useEffect(() => {
+    if (pageWidth === 0) return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+      pagerRef.current?.scrollTo({ x: settledIndex.current * pageWidth, animated: false });
+    });
+    return () => subscription.remove();
+  }, [pageWidth]);
 
   const onPagerSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.round(e.nativeEvent.contentOffset.x / page);
@@ -235,6 +288,28 @@ export function ExerciseSheet({
   const exercise = exercises[index];
 
   /**
+   * Which exercises are done, as a primitive the handle can be memoised on.
+   *
+   * The segment bar genuinely depends on the draft — a segment fills when its
+   * exercise is finished. But `handleComponent` takes a *function*, and React
+   * reads a new function identity as a new component type, so it unmounts and
+   * remounts the whole header. Depending on `draft` directly meant that happened
+   * on every write to the week, which included every keystroke in the notes field
+   * before those were held locally.
+   *
+   * A string of ones and zeroes changes only when a segment's fill actually
+   * changes, which is the thing the header is allowed to react to.
+   */
+  const doneKey = exercises
+    .map((ex, i) => {
+      const d = draft.exercises[exerciseKey(dayNumber, i)];
+      return d && isExerciseComplete(ex, d) ? '1' : '0';
+    })
+    .join('');
+
+  const done = useMemo(() => [...doneKey].map((c) => c === '1'), [doneKey]);
+
+  /**
    * The sheet's outline is drawn **once**, here, rather than on the handle and the
    * content separately.
    *
@@ -261,15 +336,14 @@ export function ExerciseSheet({
     () => (
       <Header
         exercises={exercises}
-        draft={draft}
-        dayNumber={dayNumber}
+        done={done}
         index={index}
         exercise={exercise}
         onSelect={onIndexChange}
         onClose={leave}
       />
     ),
-    [exercises, draft, dayNumber, index, exercise, onIndexChange, leave],
+    [exercises, done, index, exercise, onIndexChange, leave],
   );
 
   return (
@@ -393,16 +467,15 @@ export function ExerciseSheet({
  */
 function Header({
   exercises,
-  draft,
-  dayNumber,
+  done,
   index,
   exercise,
   onSelect,
   onClose,
 }: {
   exercises: PlanExercise[];
-  draft: WeekDraft;
-  dayNumber: number;
+  /** Parallel to `exercises` — see `doneKey` in the sheet. */
+  done: boolean[];
   index: number;
   exercise: PlanExercise;
   onSelect: (next: number) => void;
@@ -439,13 +512,7 @@ function Header({
         </Pressable>
       </View>
 
-      <SegmentBar
-        exercises={exercises}
-        draft={draft}
-        dayNumber={dayNumber}
-        index={index}
-        onSelect={onSelect}
-      />
+      <SegmentBar exercises={exercises} done={done} index={index} onSelect={onSelect} />
     </View>
   );
 }
@@ -460,22 +527,19 @@ function Header({
  */
 function SegmentBar({
   exercises,
-  draft,
-  dayNumber,
+  done: doneFlags,
   index,
   onSelect,
 }: {
   exercises: PlanExercise[];
-  draft: WeekDraft;
-  dayNumber: number;
+  done: boolean[];
   index: number;
   onSelect: (next: number) => void;
 }) {
   return (
     <View className="flex-row gap-1 px-4 pb-3 pt-1">
       {exercises.map((ex, i) => {
-        const d = draft.exercises[exerciseKey(dayNumber, i)];
-        const done = d ? isExerciseComplete(ex, d) : false;
+        const done = doneFlags[i] ?? false;
         const current = i === index;
 
         return (

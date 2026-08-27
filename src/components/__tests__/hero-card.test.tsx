@@ -81,11 +81,39 @@ describe('HeroCard', () => {
     expect(mockActions.updateExercise).toHaveBeenCalledWith(1, 1, { difficulty: 'moderate' });
   });
 
-  it('writes notes through to the draft', async () => {
+  /**
+   * Notes are held locally while you type and written on blur, the same bargain
+   * the set steppers make with `pending`.
+   *
+   * Writing through per keystroke put a new `WeekDraft` into the store per
+   * character. The store is what the screen hangs off, so that re-walked the whole
+   * week twice and changed the identity of the sheet's `handleComponent` — which
+   * React reads as a new component type, remounting the grabber, title and segment
+   * bar on every character typed.
+   */
+  it('holds notes while typing rather than writing every keystroke through', async () => {
     const { getByPlaceholderText } = await renderCard();
 
     await fireEvent.changeText(getByPlaceholderText('Notes'), 'dropped to 15kg');
 
+    expect(mockActions.updateExercise).not.toHaveBeenCalled();
+  });
+
+  it('writes notes through to the draft on blur', async () => {
+    const { getByPlaceholderText } = await renderCard();
+    const field = getByPlaceholderText('Notes');
+
+    await fireEvent.changeText(field, 'dropped to 15kg');
+    await fireEvent(field, 'blur');
+
     expect(mockActions.updateExercise).toHaveBeenCalledWith(1, 1, { notes: 'dropped to 15kg' });
+  });
+
+  it('does not write on blur when the notes were not touched', async () => {
+    const { getByPlaceholderText } = await renderCard();
+
+    await fireEvent(getByPlaceholderText('Notes'), 'blur');
+
+    expect(mockActions.updateExercise).not.toHaveBeenCalled();
   });
 });
