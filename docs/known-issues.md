@@ -30,6 +30,14 @@ reasoning, and a list of solved problems is not a list of known issues.
   against the stored one and warn on the exercises that moved; or refuse to keep a
   draft when the day's `patternId` sequence changed.
 
+- **`history.tsx` cannot be rendered under the test harness.** Even its empty
+  state — which returns before any `Animated.View` mounts — times out RNTL's async
+  `render` at 5s. `this-week.tsx` renders fine through the same
+  `renderWithProviders`, so it is something in this screen, not the harness.
+  Untriaged; suspects are `useReducedMotion` plus the `LinearTransition` import, or
+  the effect's `Promise.all`. It means the staleness fix below shipped on code
+  evidence rather than a falsification test, which is the wrong way round.
+
 - **Off-ladder loads snap silently, with no trace.** `snapToRung` rounds to the
   nearest rung and says nothing, so nothing distinguishes "snapped" from "entered".
   The 3kg dumbbell that exposed this is now a real rung, but the behaviour is
