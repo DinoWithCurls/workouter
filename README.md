@@ -22,9 +22,18 @@ of the week you hand the log back, Claude sees you found the lateral raises easy
 and left a note about your shoulder, and next week's plan reflects both.
 
 **The app is deliberately stupid.** It never decides what you should train, never
-suggests a weight, never nudges you. It has no accounts, no cloud, no streaks, no
+suggests a weight, never nudges you. It has no accounts, no server, no streaks, no
 badges, and no analytics. It is a very good notepad that happens to know what
 your coach said.
+
+The one exception, stated plainly because it used to say "no cloud" and that was
+not true: **Android's own Auto Backup is left on.** The OS copies the app's storage
+— every plan, every set, every note — into your Google Drive, and restores it when
+you set up a new phone. Nothing in the app talks to it and nothing else can read it.
+It stays on because it is the only thing standing between a lost phone and every
+week you have ever logged; the weekly export is a hand-off to your coach, not a
+backup you can rely on remembering. Turn it off with `android.allowBackup: false`
+in `app.json` if you would rather it did not leave the device.
 
 ## Why it's built this way
 

@@ -13,7 +13,7 @@ import { useStore, useStoreActions } from '@/store/store';
 type LoadedWeek = { week: number; plan: Plan | null; draft: WeekDraft | null };
 
 export default function HistoryScreen() {
-  const { weeks } = useStore();
+  const { weeks, plan: activePlan, draft: activeDraft } = useStore();
   const { loadWeek, switchToWeek, deleteWeek } = useStoreActions();
   const reduceMotion = useReducedMotion();
 
@@ -36,6 +36,26 @@ export default function HistoryScreen() {
     };
   }, [weeks, loadWeek]);
 
+  /**
+   * The active week comes from the store, the rest from disk.
+   *
+   * `loaded` is filled by an effect keyed on `[weeks, loadWeek]`, and `weeks` only
+   * changes when a week is imported or deleted. So once this tab had been opened,
+   * every set logged afterwards was invisible here — the counts stayed frozen at
+   * whatever was on disk that first time, for the life of the app. Nothing looked
+   * wrong; History simply reported an older number than This Week, quietly.
+   *
+   * Widening the effect's deps to include the draft would re-read *every* stored
+   * week off disk on every stepper tap. Only one week can be live at a time, and
+   * the store already holds it in memory, so it is read from there and the others
+   * are left alone.
+   */
+  const shown = loaded.map((w) =>
+    activePlan && activeDraft && w.week === activePlan.week
+      ? { week: w.week, plan: activePlan, draft: activeDraft }
+      : w,
+  );
+
   if (weeks.length === 0) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-2 bg-ground p-8">
@@ -52,7 +72,7 @@ export default function HistoryScreen() {
       <Text className="px-4 py-2 text-3xl font-black text-ink">History</Text>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64, gap: 12 }}>
-        {loaded.map(({ week, plan, draft }) => {
+        {shown.map(({ week, plan, draft }) => {
           const isOpen = open === week;
           const log = plan && draft ? buildLogJson(plan, draft) : null;
           const daysTrained = log?.days.length ?? 0;
@@ -119,7 +139,7 @@ export default function HistoryScreen() {
 
                     <View className="mt-1 flex-row gap-2">
                       <Pressable
-                        onPress={() => switchToWeek(week)}
+                        onPress={() => void switchToWeek(week)}
                         accessibilityRole="button"
                         className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
                         <Text className="text-xs font-black tracking-wide text-ink">
@@ -159,7 +179,7 @@ export default function HistoryScreen() {
             label: 'Delete',
             tone: 'destructive',
             onPress: () => {
-              if (pendingDelete) deleteWeek(pendingDelete.week);
+              if (pendingDelete) void deleteWeek(pendingDelete.week);
               setOpen(null);
               setPendingDelete(null);
             },

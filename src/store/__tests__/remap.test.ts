@@ -1,0 +1,115 @@
+import type { Plan, PlanExercise } from '@/schema';
+import { emptyWeekDraft, exerciseKey, remapDraftToPlan, type WeekDraft } from '../log';
+
+const exercise = (patternId: string, targetSets = 3): PlanExercise => ({
+  patternId,
+  targetSets,
+  targetReps: '10-12',
+  targetWeightKg: 20,
+  restSeconds: 60,
+  notes: '',
+});
+
+const planOf = (...ids: string[]): Plan => ({
+  week: 5,
+  phase: 'build',
+  generatedAt: '2026-08-27',
+  coachNotes: '',
+  days: [{ dayNumber: 1, label: 'Legs', exercises: ids.map((id) => exercise(id)) }],
+});
+
+/** A draft with one identifiable set against the exercise at `index` on day 1. */
+function draftAt(index: number, reps: number): WeekDraft {
+  const draft = emptyWeekDraft(5);
+  draft.exercises[exerciseKey(1, index)] = {
+    sets: [{ weightKg: 60, reps }],
+    completed: false,
+    notes: '',
+  };
+  return draft;
+}
+
+const setsAt = (draft: WeekDraft, index: number) => draft.exercises[exerciseKey(1, index)]?.sets;
+
+describe('remapDraftToPlan', () => {
+  it('follows a movement that moved to a different slot', () => {
+    const previous = planOf('leg_press', 'leg_extension', 'seated_calf_raise');
+    const next = planOf('seated_calf_raise', 'leg_press', 'leg_extension');
+
+    // The set was logged against leg_press, which sat first and now sits second.
+    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+
+    expect(setsAt(draft, 1)).toEqual([{ weightKg: 60, reps: 8 }]);
+    expect(setsAt(draft, 0)).toBeUndefined();
+    expect(dropped).toBe(0);
+  });
+
+  /**
+   * The case that made this necessary: without the remap, the sets performed on a
+   * leg press are exported as sets on whatever replaced it, carrying that
+   * exercise's targets, and the Log is perfectly well-formed while describing a
+   * lift that never happened.
+   */
+  it('drops a log rather than reattaching it to the movement that replaced it', () => {
+    const previous = planOf('leg_press', 'plank');
+    const next = planOf('hack_squat', 'plank');
+
+    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+
+    expect(setsAt(draft, 0)).toBeUndefined();
+    expect(dropped).toBe(1);
+  });
+
+  it('keeps everything when the plan is corrected without moving anything', () => {
+    const previous = planOf('leg_press', 'plank');
+    const next = planOf('leg_press', 'plank');
+    next.days[0].exercises[0].targetWeightKg = 85; // the typo'd load, fixed
+
+    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+
+    expect(setsAt(draft, 0)).toEqual([{ weightKg: 60, reps: 8 }]);
+    expect(dropped).toBe(0);
+  });
+
+  /**
+   * A day may prescribe the same movement twice — a heavy and a light exposure.
+   * Those are separate slots with separate logs, so matching on `patternId` alone
+   * would collapse them onto each other.
+   */
+  it('keeps repeated movements in the same order they were logged', () => {
+    const previous = planOf('leg_press', 'plank', 'leg_press');
+    const next = planOf('plank', 'leg_press', 'leg_press');
+
+    const draft = emptyWeekDraft(5);
+    draft.exercises[exerciseKey(1, 0)] = { sets: [{ weightKg: 60, reps: 5 }], completed: false, notes: '' };
+    draft.exercises[exerciseKey(1, 2)] = { sets: [{ weightKg: 40, reps: 15 }], completed: false, notes: '' };
+
+    const remapped = remapDraftToPlan(previous, next, draft).draft;
+
+    // First leg_press -> first leg_press in the new day (index 1), second -> 2.
+    expect(setsAt(remapped, 1)).toEqual([{ weightKg: 60, reps: 5 }]);
+    expect(setsAt(remapped, 2)).toEqual([{ weightKg: 40, reps: 15 }]);
+  });
+
+  it('does not count an untouched slot as a dropped log', () => {
+    const previous = planOf('leg_press', 'plank');
+    const next = planOf('leg_press');
+
+    // Nothing was ever logged against the plank, so removing it loses nothing.
+    const { dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+
+    expect(dropped).toBe(0);
+  });
+
+  it('leaves week-level fields alone', () => {
+    const previous = planOf('leg_press');
+    const next = planOf('leg_press');
+    const draft = { ...draftAt(0, 8), bodyweightKg: 91, generalNotes: 'felt strong' };
+
+    const remapped = remapDraftToPlan(previous, next, draft).draft;
+
+    expect(remapped.bodyweightKg).toBe(91);
+    expect(remapped.generalNotes).toBe('felt strong');
+    expect(remapped.week).toBe(5);
+  });
+});

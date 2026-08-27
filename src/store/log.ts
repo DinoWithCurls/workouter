@@ -69,6 +69,76 @@ export const emptyWeekDraft = (week: number): WeekDraft => ({
   exercises: {},
 });
 
+/* --------------------------------------------------------- draft migration */
+
+export type DraftRemap = { draft: WeekDraft; dropped: number };
+
+/**
+ * Moves a week's log from the plan it was recorded against onto a replacement.
+ *
+ * **Why this is needed at all.** The draft is keyed `${dayNumber}:${exerciseIndex}`
+ * — a *position*, not a movement. Re-importing a week keeps its log on purpose,
+ * because losing a session to a re-paste would be unforgivable. That is right when
+ * the correction is a typo'd load, and silently wrong when the replacement moves,
+ * replaces or reorders an exercise: every set slides onto whatever now occupies
+ * that index, and the exported Log claims a lift that never happened. It does not
+ * fail, it does not warn, and the result is well-formed — the worst shape a bug
+ * can take here, because it looks like data.
+ *
+ * So the log is carried across by **movement**, not by position: for each entry,
+ * find where that `patternId` now sits on the same day.
+ *
+ * **Matched by occurrence, not just by id.** A day may legitimately prescribe the
+ * same movement twice — a heavy and a light exposure — and those are different
+ * slots with different logs. The nth occurrence in the old day maps to the nth in
+ * the new one.
+ *
+ * Entries whose movement is gone from that day have nowhere to go and are dropped;
+ * `dropped` counts them so the caller can say so rather than swallowing it. Losing
+ * the sets for an exercise that is no longer prescribed is a real loss, but it is a
+ * *visible* one, and the alternative is attributing them to a movement that was
+ * never performed.
+ */
+export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): DraftRemap {
+  /** Where each (day, patternId, occurrence) sits in a plan. */
+  const positions = (plan: Plan) => {
+    const map = new Map<string, number>();
+    for (const day of plan.days) {
+      const seen = new Map<string, number>();
+      day.exercises.forEach((exercise, i) => {
+        const n = seen.get(exercise.patternId) ?? 0;
+        seen.set(exercise.patternId, n + 1);
+        map.set(`${day.dayNumber}:${exercise.patternId}:${n}`, i);
+      });
+    }
+    return map;
+  };
+
+  const destination = positions(next);
+  const exercises: WeekDraft['exercises'] = {};
+  let dropped = 0;
+
+  for (const day of previous.days) {
+    const seen = new Map<string, number>();
+    day.exercises.forEach((exercise, i) => {
+      const n = seen.get(exercise.patternId) ?? 0;
+      seen.set(exercise.patternId, n + 1);
+
+      const entry = draft.exercises[exerciseKey(day.dayNumber, i)];
+      if (!entry) return;
+
+      const to = destination.get(`${day.dayNumber}:${exercise.patternId}:${n}`);
+      if (to == null) {
+        if (hasAnyData(entry)) dropped++;
+        return;
+      }
+      exercises[exerciseKey(day.dayNumber, to)] = entry;
+    });
+  }
+
+  return { draft: { ...draft, exercises }, dropped };
+}
+
 /* ------------------------------------------------------- prefill / baseline */
 
 /**
@@ -144,13 +214,31 @@ export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft)
   return draft.completed || draft.sets.length >= exercise.targetSets;
 }
 
+/**
+ * A day is done when every exercise in it is done — **by the same definition of
+ * done the rest of the app uses.**
+ *
+ * This used to read `d.completed` directly, which made "done" mean two different
+ * things on one screen. `this-week.tsx` ticks each exercise row with
+ * `isExerciseComplete` (the flag *or* every planned set logged), while the day
+ * chip and the day banner asked this, which wanted the flag alone. So a day where
+ * every set was logged showed a column of ✓ against a day that claimed to be
+ * unfinished — and `initialDayNumber` reads this, so the app reopened on a
+ * finished day the next morning rather than moving on.
+ *
+ * Resolved toward `isExerciseComplete` rather than the other way, because the
+ * app's one metric is taps: if the sets are all in, demanding an extra
+ * confirmation tap per exercise is a tap that buys nothing. MARK COMPLETED keeps
+ * its job — it is how an exercise done *without numbers* gets recorded, which is
+ * exactly the `completedWithoutSets` case the Log schema already names.
+ */
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
   if (!day || day.exercises.length === 0) return false;
 
   return day.exercises.every((exercise, i) => {
     const d = draft.exercises[exerciseKey(dayNumber, i)];
-    return d ? d.completed : false;
+    return d ? isExerciseComplete(exercise, d) : false;
   });
 }
 
@@ -181,7 +269,19 @@ export function findMissingDifficulty(plan: Plan, draft: WeekDraft): MissingDiff
   return missing;
 }
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+/**
+ * Today, in the lifter's own timezone.
+ *
+ * Not `toISOString()`, which is UTC: at +05:30 every export before 05:30 local
+ * stamped `loggedAt` with yesterday's date. The coach reads that field, and a
+ * training week that appears to start the day before it did is a small lie in the
+ * one place the log is supposed to be the truth.
+ */
+const todayISO = () => {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+};
 
 /**
  * Builds the Log JSON to hand back to the plan-generator skill.

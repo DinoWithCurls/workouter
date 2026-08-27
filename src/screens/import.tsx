@@ -102,8 +102,16 @@ export default function ImportScreen() {
   };
 
   const onPasteFromClipboard = async () => {
-    const clip = await Clipboard.getStringAsync();
-    if (clip) setText(clip);
+    try {
+      const clip = await Clipboard.getStringAsync();
+      if (clip) setText(clip);
+    } catch (e) {
+      setParsed({
+        kind: 'invalid',
+        reason: 'malformed',
+        issues: [{ path: '(clipboard)', message: `couldn't read the clipboard — ${(e as Error).message}` }],
+      });
+    }
   };
 
   const onPickFile = async () => {
@@ -128,10 +136,23 @@ export default function ImportScreen() {
   };
 
   const onImport = async () => {
-    if (stage.kind !== 'valid') return;
-    await importPlan(stage.plan);
-    clear();
-    navigation.navigate('ThisWeek');
+    if (stage.kind !== 'valid' || busy) return;
+    // `busy` also guards the double-tap: importing twice races two writes of the
+    // same week index against each other for no gain.
+    setBusy(true);
+    try {
+      await importPlan(stage.plan);
+      clear();
+      navigation.navigate('ThisWeek');
+    } catch (e) {
+      setParsed({
+        kind: 'invalid',
+        reason: 'malformed',
+        issues: [{ path: '(storage)', message: `couldn't save that plan — ${(e as Error).message}` }],
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const valid = stage.kind === 'valid';
@@ -214,7 +235,7 @@ export default function ImportScreen() {
 
             <Pressable
               onPress={onImport}
-              disabled={!valid}
+              disabled={!valid || busy}
               accessibilityRole="button"
               className={`min-h-14 flex-1 items-center justify-center rounded-control border-[3px] border-ink py-3 ${
                 valid ? 'bg-action' : 'bg-chip opacity-50'

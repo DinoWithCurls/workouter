@@ -188,10 +188,14 @@ export function stripCodeFences(text: string): string {
   const fenced = trimmed.match(/^```(?:json)?\s*\n([\s\S]*?)\n?```$/);
   if (fenced) return fenced[1].trim();
 
-  // Prose either side of the JSON — take the outermost braces.
+  // Prose either side of the JSON — take the outermost braces. `>= 0`, not `> 0`:
+  // this used to skip the whole branch when the JSON started at index 0, so a
+  // paste that opened with `{` and ended with "let me know how it goes" failed as
+  // `malformed` — reported to the user as "your paste was cut short", which is the
+  // wrong diagnosis for a paste that is merely too long.
   const first = trimmed.indexOf('{');
   const last = trimmed.lastIndexOf('}');
-  if (first > 0 && last > first) return trimmed.slice(first, last + 1);
+  if (first >= 0 && last > first) return trimmed.slice(first, last + 1);
 
   return trimmed;
 }

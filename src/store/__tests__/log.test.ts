@@ -144,7 +144,7 @@ describe('isDayComplete', () => {
     exercises,
   });
 
-  it('is false until every exercise in the day is marked completed', () => {
+  it('is false until every exercise in the day is done', () => {
     const d = draft({ [exerciseKey(1, 0)]: draftWith({ completed: true }) });
     expect(isDayComplete(validPlan, d, 1)).toBe(false); // day 1 has two exercises
   });
@@ -159,6 +159,43 @@ describe('isDayComplete', () => {
 
   it('is false for a day with nothing logged at all', () => {
     expect(isDayComplete(validPlan, emptyWeekDraft(3), 2)).toBe(false);
+  });
+
+  // The day and the exercise rows above it have to agree about what "done" means.
+  // They did not: the rows tick on `isExerciseComplete` (the flag *or* every
+  // planned set logged) while this asked for the flag alone, so a fully logged day
+  // rendered a column of ✓ under a day that claimed to be unfinished — and
+  // `initialDayNumber` reads this, so the app reopened on it the next morning.
+  const threeSets = [
+    { weightKg: 5, reps: 15 },
+    { weightKg: 5, reps: 15 },
+    { weightKg: 5, reps: 12 },
+  ];
+
+  it('is true when every set the plan asked for is logged, with nothing marked completed', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ sets: threeSets }),
+      [exerciseKey(1, 1)]: draftWith({ sets: threeSets }),
+    });
+    expect(isDayComplete(validPlan, d, 1)).toBe(true);
+  });
+
+  it('is false while one exercise is still short of its target sets', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ sets: threeSets }),
+      [exerciseKey(1, 1)]: draftWith({ sets: threeSets.slice(0, 2) }),
+    });
+    expect(isDayComplete(validPlan, d, 1)).toBe(false);
+  });
+
+  // The flag still stands on its own — that is how an exercise done *without*
+  // numbers gets recorded, which the Log schema names `completedWithoutSets`.
+  it('still accepts the flag alone, for work done without numbers', () => {
+    const d = draft({
+      [exerciseKey(1, 0)]: draftWith({ sets: threeSets }),
+      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+    });
+    expect(isDayComplete(validPlan, d, 1)).toBe(true);
   });
 });
 
