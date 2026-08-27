@@ -48,7 +48,19 @@ export default function ThisWeekScreen() {
   // which needs `plan` and `draft` to exist. Doing it in an effect instead was
   // the `react-hooks/set-state-in-effect` error that fails `npm run lint` — and
   // with `reactCompiler` on, that rule is not a style preference.
-  return <Week plan={plan} draft={draft} />;
+  //
+  // **Keyed on the week, so a different week is a different `Week`.** The selected
+  // day is seeded once and deliberately never recomputed — finishing the day you
+  // are looking at must not yank you to the next one. But without a key, "once"
+  // meant once per *app launch*: importing next week's plan swapped `plan`
+  // underneath a component that never remounted, so the header read the new week
+  // while the screen still showed whichever day you were last on. The README's
+  // headline behaviour — opens on the first session you haven't finished — was
+  // false after every import until the app was killed.
+  //
+  // Re-importing the *same* week keeps its identity and so keeps your place, which
+  // is what you want when the correction is a typo in one load.
+  return <Week key={plan.week} plan={plan} draft={draft} />;
 }
 
 function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
