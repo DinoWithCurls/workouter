@@ -946,3 +946,166 @@ separate: the picker is *"I did something else"*, the day note is *"here is what
 *Still open:* how the Go validator and the app's Zod validator are held to the same behaviour.
 The proposal on the table is golden fixture JSONs — valid and invalid plans — that both test
 suites read, so drift fails CI rather than reaching the phone. Not ruled on yet.
+
+---
+
+## 2026-08-31 — The first real call, and the caching correction
+
+**Decided:** the numbers below are measured, not estimated, and are not to be
+re-derived. Where they contradict `../workouter-api/docs/prompt-composition.md` or
+`generation-architecture-review.md`, these win — both of those are bytes/4 throughout.
+
+The call was made on the Mac through `workouter-api/cmd/server`. The 08-30 blocker is
+permanent: `api.groq.com` is on neither of Claude's egress allowlists, so every real
+call is his to run. It came back **413, `Limit 8000, Requested 9592`**, and the
+rejection is the result.
+
+**Measured:**
+
+- **The trimmed week-7 request is 9,591 prompt tokens.** bytes/4 said 8,146, so the
+  heuristic runs **18% optimistic** — ratio **1.177**. Two of six blocks are dense
+  JSON, which is where it loses.
+- **Admission is checked on `prompt + max_completion_tokens`, before the model runs.**
+  Sweeping maxTokens 500 → 3000 moved `Requested` by exactly 2,500. So the gate is not
+  "does the prompt fit", it is "does the prompt plus what you reserve fit". Leaving
+  maxTokens unset reserves ~1 token.
+- **Free tier on `openai/gpt-oss-120b`: 30 RPM, 8,000 TPM, 1,000 RPD, 200,000 TPD.**
+  The daily budget was never the constraint — a six-call generation at ~33k tokens is
+  16% of one day. The per-request gate is the only wall.
+- **Rejections are free.** A 413 leaves `x-ratelimit-remaining-tokens` at full, so
+  probing costs nothing. `POST /v1/probe` automates the sweep and states the finding.
+- **History growth, measured across weeks:** 1,785 tok through week 3, 2,186 through
+  week 4, 2,510 through week 5. Capping at the **last 3 exposures per movement**
+  plateaus it at ~1,700 and it stops growing. Three is not arbitrary: rule 3 needs two
+  consecutive exposures and rule 4 clears on one, so nothing in `SKILL.md` looks back
+  further than 2. Three is the requirement plus one spare.
+- **Where the bulk is** (×1.177 of the bytes/4 table): rules 2,892 · person 2,411 ·
+  history 2,510 · library 1,204 · ladders 481 · task 28.
+- **The six orphaned `patternId`s appear only in weeks 1–2.** Library ↔
+  `gym-profile.movements` are now perfectly aligned in both directions — the forward
+  cleanup landed; the old log rows were not remapped. With history capped to the last
+  three weeks they leave the prompt on their own. Lineage is a migration decision and
+  insurance against the *next* rename, not a live defect.
+
+**Corrected: prompt caching was retired for the wrong scope.** Groq documents automatic
+prefix caching on this model — 2h TTL, 50% discount, no code change — and **cached
+tokens do not count towards rate limits**. The 08-30 reasoning is right about the
+weekly path (cold cache every time) and wrong about the multi-turn path, where turn N+1
+shares its prefix with turn N and lands seconds later. Multi-turn retrieval is therefore
+**affordable**, and the argument against tools on token grounds does not survive.
+
+**Consequence, and it is a real constraint:** prompt block order is load-bearing. A
+cache hit is a prefix match, so stable content goes first, volatile last, and nothing
+dated or week-numbered may appear early. The existing order is already correct and now
+has to stay that way on purpose.
+
+**The argument that should have been leading, and was not:** more context makes the
+output *worse*, not just dearer. Chroma's context-rot study across 18 models finds
+degradation with input length on simple tasks, and that a single topically-related
+distractor measurably lowers accuracy — focused ~300-token inputs near-perfect against
+~113k inputs materially degraded. For any single decision inside our 9,591 tokens, most
+of the prompt is distractors: 46 movement histories where a push day touches twelve,
+`retiredIssues` prose, design notes addressed to a human. **Cutting the prompt is a
+quality intervention that happens also to be a cost one.** Sources are in
+`../workouter-api/docs/context-management.md`.
+
+**What is still true and was not disturbed:** retrieve data, send rules whole. Rules 3
+and 4 are cross-cutting, and a rule the model did not think to fetch fails *silently*
+where a movement it failed to fetch fails loudly. Rules may be stored as rows for
+versioning; they are assembled server-side, never requested by the model.
+
+**What this did not settle: the model has still never written a week.** Milestone 1 is
+exactly where it was. Step 2 bought numbers, not a verdict.
+
+*What would change this:* a paid tier removes the 8,000-per-request gate entirely and
+makes most of the above moot — the free path is a stated goal, so the gate stands until
+that goal changes. A different model changes every number.
+
+---
+
+## 2026-09-01 — The database is authoritative, and loads compare across stations
+
+Two rulings that were owed, both his, both amending earlier entries rather than
+adding to them.
+
+**Decided: the DB is the authoritative copy.** This amends the 2026-08-09
+config-layering ruling, which said the equipment ladder is global and shipped and only
+the person and the history travel. The ladder and the movement library now live in
+Postgres and the app's bundled copy is downstream of it, not a peer. The
+`sync-skill-data` drift that ruling was protecting against is answered by direction,
+not by absence: there is one source and one flow out of it.
+
+**What makes that safe is the second half: changes to `movements` and `implements` are
+additive, never modificative.** New movements and new rungs get appended; existing rows
+are not rewritten. Under that constraint a stale bundle in the app can only be
+*missing* something new — it can never be *wrong* about something old — so the app
+lagging the DB is a non-event rather than a correctness bug, and `libraryVersion` stays
+a monotonic guard. Reducing what the app bundles is a follow-on question, opened once
+the DB is real, not a precondition.
+
+**Decided: the movement/station distinction does not reach the schema.** This amends
+the 2026-08-06 entry — the movement/station *model* stands and the merge it performed
+stands, but its line *"numbers compare within a station and never across it"* does not
+survive contact with how he actually trains. The end goal is the plates. If 30kg on the
+pin stack is heavier than 30kg on the plate-loaded machine, he does less that day and
+that is the correct outcome, not a measurement error. He used machine 1 because machine
+2 was taken; the progress is not gone. Loads are therefore keyed on the movement, and a
+station is not a column, a table, or a per-set field.
+
+**The consequence to price, and it is small but real:** rule 1's ratchet and the
+`clearsWhen` on a pain entry both compare loads across time, and a station switch now
+injects a drop that nothing can distinguish from a regression. The live entry reads
+*"the same movement is logged twice at the same or higher load with no pain"* — a
+station switch that lowers the load means that condition never fires and the issue
+parks the load, which is the exact failure `openIssuesNote` was written to prevent. The
+fix is in the clearing rule, not the schema: clearing keys on **pain-free at
+reps-in-range, or his say-so**, and does not require load monotonicity.
+
+*What would change this:* a second person, or a second gym. Both rulings hold because
+there is one trainee on one floor, and the load a station implies is his to judge in
+the moment.
+
+---
+
+## 2026-09-01 — A load drop is information about the ladder, not about him
+
+**Decided:** a load that comes down is read three ways, and only one of them is about
+his body. His taxonomy, stated 2026-09-01:
+
+1. **Drop, and he names an issue.** Doing less because of a physical problem. Rule 4
+   applies: hold, do not increase, prefer a gentler variant.
+2. **Drop, and he says hold.** He wants to own this rung before the next jump.
+3. **Drop, no reason given.** Same handling as 2. The plan probably got confident about
+   a ladder jump and gave him more than he could take.
+
+**What separates them is the note, not the number.** The classifier runs once at
+ingest: a body part named → pain; "hold" or silence → consolidate. Silence is legal
+input and must stay legal — the design does not get to demand a reason.
+
+**The two have different scopes, so they live in different places.** Pain is reported
+against a *body part*, crosses movements, arrives as prose and has to be resolved once
+and stored — that is `issues`, and it is the table that cannot be derived. Consolidation
+is one movement at one rung, mechanical, computed at ingest — that is ladder state, not
+an issue.
+
+**Consolidation exits through rule 3.** Logged at that load, reps in range, not rated
+hard, twice → the next exposure advances. No new rule, and no parked load: the
+two-exposure gate already is the exit condition.
+
+**This retires the station problem for good.** A station switch produces exactly
+scenario 3, and the handling of scenario 3 — work this rung properly — is harmless. So
+the 2026-09-01 station amendment needs no further mechanism, and `clearsWhen` must stop
+requiring the load to come back *higher*: clearing keys on pain-free at reps-in-range,
+or his say-so.
+
+**A drop is not the only shape this takes.** What matters is prescribed versus actual
+across the sets, and the *slope* of it: 15/12/10 is ordinary fatigue and stays inside a
+correct prescription, 15/8/5 is a collapse. Week 5 day 3's `leg_press` at 80kg is the
+worked example, and it is why the app needs to surface **"could not complete"** — the
+log schema already carries `completed`, so this may be a UI gap rather than a schema
+change.
+
+*What would change this:* nothing in the taxonomy — it is his report of his own
+training. The open part is whether repeated *silent* drops on one implement are
+evidence its rung spacing is too wide, and at seven weeks with one trainee there is not
+enough data to say. Record the events; do not build the inference.

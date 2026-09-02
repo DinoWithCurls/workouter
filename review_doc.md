@@ -3,7 +3,195 @@
 Open items only. Original numbering kept in brackets so older notes still map.
 Closed items are listed at the bottom, one line each.
 
+## Settled 2026-08-30 — the milestone 1 running order
+
+Two design docs written and reviewed with a second party, who agreed and accepted.
+Both live in `../workouter-api/docs/`:
+
+- **`prompt-composition.md`** — what actually goes on the wire, measured. The finding:
+  four of six prompt blocks have a transform, two do not. `rules` (raw `SKILL.md`,
+  2,471 tok) and `person` (raw `user-profile.json`, 2,039 tok) have never had the
+  question `ProjectLibrary` was built to answer asked of them. **~64% of every request
+  is static content** — `openIssues` + history are the only dynamic parts (~2,925 tok
+  of ~8,146).
+- **`generation-architecture-review.md`** — response to a proposed Postgres-as-memory
+  architecture. Accepted by both sides.
+
+**The ruling that came out of it:** Postgres does not reduce the model-facing prompt.
+The model is stateless whichever way the prompt was assembled, so the win is the
+**context builder**, not the store — and that can be written against `internal/load`'s
+existing structs with no infrastructure. Postgres is for durability (Route B, already
+closed) and for **resolved pain state**, which is the strongest argument for it and is
+not about tokens at all.
+
+**Agreed order:**
+
+1. **Build the validator** — structural invariants first. Calibrate against real week 4
+   (known-good: if it fails a rule, the rule is wrong), the 08-11 candidate, and week 6.
+2. **Make one real API call with the request that exists today.** Cheapest information
+   in the project: success gives a candidate week to run through the validator, and
+   failure on rate limit *still* returns the real token count, retiring every bytes/4
+   estimate in both docs. No DB, no context builder, no schema.
+3. **Context builder against the existing structs** — day-relevant movements, ladders
+   for implements in play, history for those movements. Re-measure.
+4. **Then Postgres**, for durability and pain state. Absorb the lineage map and the
+   `gym-profile` movements-map merge *at migration*, not after.
+5. **Keep week-at-once generation.** Day-by-day stays an escape hatch. The frontend
+   objection is weak (the API can assemble six calls into one week); the week-coherence
+   objection is the real one.
+
+**Step 2 is DONE, 2026-08-31.** The blocker found 08-30 stands and is permanent:
+`api.groq.com` is unreachable from both of Claude's shells — cloud container and local
+device VM are each on an egress allowlist that excludes it. The call was run by him on
+the Mac, through `cmd/server`. It was **rejected, and the rejection is the result**:
+HTTP 413, `Limit 8000, Requested 9592`.
+
+Everything measured from it is in `docs/decisions.md`, entry *2026-08-31 — The first
+real call*. The three that change design:
+
+- The trimmed week-7 request is **9,591 prompt tokens**, not 8,146. bytes/4 runs **18%
+  optimistic** (ratio 1.177) — scale every estimate in both design docs by it.
+- Admission is checked on **prompt + `max_completion_tokens`**, before the model runs.
+  Proven by sweep: maxTokens 500 → 3000 moved `Requested` by exactly 2,500.
+- Free tier is 30 RPM / **8,000 TPM** / 1,000 RPD / **200,000 TPD**. The daily budget
+  was never the constraint. The per-request gate is the only wall.
+
+**Still not answered by this: the model has never produced a week.** Milestone 1 is
+untouched. Step 2 bought the numbers, not the verdict.
+
+**Also settled:** retrieve data, send rules **whole**. Rules 3 (two-exposure gate) and
+4 (pain override) are cross-cutting, so selectively retrieving rules makes the failure
+mode "the rule that would have caught this wasn't in the prompt" — non-deterministic
+and invisible in a passing validator run. `## Progression` stays untouched until the
+target model's confidence is measured rather than assumed.
+
+**Rulings still owed:**
+
+- **How are the pain override and the two-exposure gate represented to the validator?**
+  Neither is mechanically checkable from a plan alone. Pain arrives as `difficulty` +
+  free text and needs resolving once at ingest and storing. Needs the clearing rule too,
+  or one ankle comment parks a load forever.
+- **On a load the ladder rejects: snap, or reject and retry?** If snap, in which
+  direction — snapping toward the last logged load is probably right, but it is a
+  decision, not a default.
+- **Does the movement library go into Postgres?** Route A bundles it into the app and
+  build-gates it. Putting it in the DB is a second authoritative copy — the drift
+  `sync-skill-data` exists to prevent. Amend Route A explicitly, or keep it out.
+- **Is `$0` forever, or `$0` until milestone 1 answers?** Those are different projects.
+  Restated 2026-08-31 with the goal made explicit: **the free path, with no
+  hindrances**, is a stated goal alongside learning agent architecture, scalability,
+  and app compatibility. So this ruling is now *how* to stay free, not *whether* to.
+  The 200k TPD headroom says it is affordable; the 8,000-per-request gate says it has
+  to be spent in small calls.
+- **Week-at-once, or day-by-day?** Step 5 keeps week-at-once on the coherence argument
+  and that stands. But a single day fits the 8,000 gate and a week does not, so
+  **day-by-day is the cheapest route to the milestone 1 verdict** even if week-at-once
+  is the destination. Open question is whether that is a first experiment or a change
+  of shape. What makes it viable: every week-level rule (rotation, the 2-3 new
+  movement cap, two exposures per muscle, heavy/light pairing) is a **counter**, not a
+  judgment — computable by the server and handed over as a fact.
+- **Does `API-RULES.md` exist as a second document?** `SKILL.md` is written as a
+  file-access protocol and shipped verbatim to a consumer with no files; ~590 tokens of
+  it are addressed to a reader that can open things. A separate rendered copy for the
+  API — rules whole, scaffolding gone, plus the tool contract — is proposed and
+  unbuilt. `SKILL.md` itself is not to be edited.
+
+**Caching: the 08-30 ruling is half wrong, corrected 2026-08-31.** Groq documents
+automatic prefix caching on `gpt-oss-120b` — no code change, 2h TTL, 50% discount, and
+**cached tokens do not count towards rate limits**. The ruling is still right for the
+*weekly* path: a once-a-week job has a cold cache every time. It is wrong for the
+**multi-turn** path, which is exactly what caching is for — turn N+1 shares its whole
+prefix with turn N and lands seconds later. This retires the "multi-turn retrieval is
+too expensive" objection.
+
+Two consequences that are now design constraints, not preferences:
+
+- **Prompt block order is load-bearing.** A cache hit is a prefix match, so stable
+  content goes first and volatile last, and nothing dated or per-week may appear early.
+  The current order (rules, person, library, ladders, history, task) is already right
+  and must stay that way deliberately.
+- **`usage.cached_tokens` on the second call of a run is the measurement** that decides
+  whether any of this holds. Unmeasured.
+
+**Still unverified:** whether gpt-oss-120b on Groq supports strict JSON-schema
+structured output; whether it supports **tool calling** at all; whether the *admission*
+check counts cached tokens or full ones (docs say cached are subtracted after
+processing, which suggests admission uses the full count).
+
+**Measured 2026-08-31 (real, from Groq):** 9,591 prompt tokens trimmed. The bytes/4
+figures below are superseded but kept because the *ratios* between blocks still hold.
+
+**Measured 2026-08-30, reproducing the 08-27 table exactly:** 8,146 trimmed / 16,749
+raw. Adding `week-6-plan.json` changed nothing — `digest.Build` guards skipped-exposure
+records behind `hasLog`, so a planned-but-unlogged week contributes nothing, by design.
+Also confirmed: the digest *does* carry prescribed-and-skipped (`w5d4 not done (asked
+20kg)`), so that is not a gap the checker needs to cover.
+
+**Possible projection bug:** `ProjectLibrary` drops `romVariants` and
+`defaultRomVariant` (599 bytes). The Log schema carries `romVariant`, so the generator
+currently cannot prescribe a variant it will later be told about. Probably not a
+decision — worth one.
+
+---
+
+## Open 2026-09-01 — carried out of a Cowork session, not yet built
+
+Two rulings landed in `docs/decisions.md` today (DB authoritative + additive-only;
+station not in the schema; and the load-drop taxonomy). These are the parts that were
+argued but not settled, and they are owed before the schema is written.
+
+**The running order now lives in `../workouter-api/docs/milestone-1-plan.md`**, and
+`../AGENTS.md` at the workout-folder root is the entry point for a session opened cold.
+Everything below is also listed there as OPEN.
+
+- **`clearsWhen` on the live pain entry still requires the load to come back at the
+  same or higher weight.** Under the load-drop taxonomy that condition can never fire
+  after a station switch or a consolidation, which parks the load — the exact ratchet
+  `openIssuesNote` exists to prevent. Owed: edit `skill-v2/references/user-profile.json`
+  so `knee-and-achilles-2026-08` clears on **pain-free at reps-in-range, or his say-so**.
+  Not done — it is his data and the edit was not authorised.
+
+- **Rep targets do not follow the load's intent, and this is a rules bug, not a logging
+  one.** Week 5 day 3 prescribed `12-15` on a `leg_press` loaded to be heavy; the
+  working range for that load is nearer `8-10`. He stayed inside the prescribed range
+  and his legs hurt afterwards, so nothing in the log reads as a failure. Whatever
+  `RULES_OF_CREATION` says about progression has to pair the rep target with the load's
+  intent, or the plan can be wrong while every number looks right.
+
+- **Does the app ever write `completed: false`?** The log schema carries the field.
+  Unverified whether any UI path sets it. If the answer is no, "could not complete" is a
+  UI gap and cheap; if the field is written but never surfaced, it is a display gap.
+  Check before designing anything around it.
+
+- **Silent-drop evidence per implement — deliberately not built.** Repeated unexplained
+  drops on one implement would be the only signal that its rung spacing is too wide, but
+  n is far too small at seven weeks. Record the events, act on nothing. Note for later:
+  refining a ladder means *inserting* a rung between two existing ones, which stays
+  inside the additive-only rule.
+
+- **Reducing what the app bundles.** Opened by the DB-authoritative ruling, deliberately
+  deferred until the DB is real.
+
+**Still true and unchanged: the model has never written a week.** Everything above is
+design. The next real step is the schema plus the day-scoped request that clears the
+8,000 gate, and the call itself is now runnable from Claude Code on the Mac — the
+egress blocker was an artefact of Claude's sandboxes, not of the network.
+
+---
+
 ## Ready to do — no build needed, pure JS on the dev client
+
+- **[BE] A checker for a candidate week — UNBUILT, and it is the gap under milestone 1.**
+  Raised 2026-08-27. The verdict on a generated week is currently *him reading it*, which
+  is how `week-4-plan-CANDIDATE.json` was judged on 2026-08-11. That does not survive what
+  milestone 1 actually needs: N samples from a small model, where the failure worth
+  catching is the one run in ten that quietly prescribes a load on a movement with no
+  history. Mechanical and model-agnostic — schema-valid, every `patternId` in the library,
+  every load on a rung of an implement that movement has, no load invented where there is
+  no history, live pain overrides honored, the split and session budget respected. It can
+  be calibrated today against the real week 4 and the 08-11 candidate, and it works on any
+  candidate whatever produced it. **Nothing about the model question is answerable without
+  a bar to answer it against.**
 
 - **More component tests.** The harness reaches any component (`test-utils.tsx`), and
   `hero-card`, `rung-ladder` and the sheet's mounting rule use it. Untested still:
@@ -100,7 +288,8 @@ Closed items are listed at the bottom, one line each.
   passes the rules in weight around week 8. That is the argument for a per-movement digest
   rather than raw logs — same lookup the unplanned-exercise picker needs.
 
-  **Both routes are now closed. Nothing is scaffolded yet — next is milestone 1.**
+  **Both routes are now closed.** `workouter-api` was scaffolded 2026-08-27; the running
+  order for milestone 1 was settled 2026-08-30 — see the block below.
 
 - **[BE] Trim the rules — DONE 2026-08-11, PROMOTED 2026-08-27.** v2 lives at
   `~/Documents/personal/workout/skill-v2/` and is now **the installed skill** —
@@ -130,13 +319,48 @@ Closed items are listed at the bottom, one line each.
   constrained to the schema, produce something as good as the week 4 you actually trained?
   Everything else (routes, EC2, Caddy) is plumbing that is worthless if the answer is no.
 
-  **Nothing is scaffolded — no directory, no `git init`.** He has declined repo creation
-  twice; do not run it unprompted.
+  **Scaffolded 2026-08-27, by him.** `workouter-api/` exists beside this repo with
+  `go mod init workouter-api` (go 1.27). First slice written the same day and it runs:
+  `internal/model` (types), `internal/load` (reads `../skill-v2/` and `../plans and
+  logs/` in place — nothing is copied into the repo, because a second copy of the
+  library is the drift `sync-skill-data` exists to prevent), `internal/digest`
+  (per-movement history), `internal/prompt` (assembly + the library projection), and
+  `cmd/measure`. Builds and vets clean. It sends nothing and needs no key: the
+  question it answers is whether a request can be legal at all, and that is answerable
+  offline.
 
   **Blocked on payload size, not on a key.** Groq's free tier needs no card, but 8K TPM is
   per-request-fatal and v1-rules + one week's log is ~9,800 tokens *before* references. The
   projection above plus a compacted log is what makes the request legal — the digest is a
-  precondition, not an optimisation. **The log is now the largest single item.**
+  precondition, not an optimisation.
+
+  **MEASURED 2026-08-27** (`go run ./cmd/measure`, all five weeks on disk, week 6 request):
+
+  | block | ~tokens | | block | ~tokens |
+  |---|---|---|---|---|
+  | rules (`SKILL.md`) | 2,471 | | ladders | 430 |
+  | person (`user-profile.json`) | 2,039 | | history (5 weeks, digested) | 2,144 |
+  | library (projected) | 1,038 | | task | 24 |
+  | | | | **TOTAL** | **8,146** |
+
+  Untrimmed, the same request is 16,749. Two things are now settled and one is not:
+
+  - **The projection works.** The library drops 9,641 → 1,038, which is the 2026-08-09
+    estimate (~11,380 → ~1,280) holding up under measurement.
+  - **History has stopped being the growth term.** All five weeks digest to 2,144 tokens
+    against ~1.7-2.2k *per week* raw. The line above — "the log is now the largest single
+    item" — is no longer true; it is now the third largest and grows slowly.
+  - **It is still 8,146, and the two untouched blocks are the big ones.** `SKILL.md` at
+    2,471 and `user-profile.json` at 2,039 have never been trimmed for the wire, and a
+    real share of the profile is coach-facing prose rather than data (`openIssuesNote`
+    explaining what an entry must contain, `retiredIssues`, the equipment `consequence`).
+    **Open decision, his: trim the rules or trim the person.** Same move that just worked
+    on the library.
+
+  **Caveat on every number above:** bytes/4, not a tokenizer. It ranks blocks and catches
+  an order-of-magnitude mistake; it does not settle 8,146 against 8,000. tiktoken's tables
+  are unreachable from both of Claude's shells, so the honest number is either tiktoken run
+  on his own machine or `usage.prompt_tokens` from the first call ever made.
 
 - **[BE] Contract between the Go validator and the app's Zod one — OPEN, no ruling.**
   Proposal on the table: golden fixture JSONs (valid + invalid plans) that both test suites
@@ -174,6 +398,21 @@ Closed items are listed at the bottom, one line each.
 **Workflow:** every feature this cycle branches off `dev/0.0.1` and merges back into it.
 `main` takes one merge at the weekend, and that merge is what fires the EAS build. Fixes
 queue here against the next build rather than triggering one.
+
+**Build status, updated 2026-08-30:** `dev/0.0.1` merged to `main` as PR #20 (the weekend
+merge, taken early because the pass fixed a launch-brick and a log-misattribution bug he
+was still training under). CI passed; **the EAS build did not run on that merge** —
+`expo/expo-github-action@v8` defaults to yarn for its global install of `eas-cli` and
+exited 1, before the token was read. Fixed on `chore/ci-eas-packager` (`packager: npm`,
+commit `af09bea`), **now merged to `main` as PR #21** — `main` is at `a4476a6`. The
+08-27 note calling that branch unpushed is superseded.
+
+**Still unverified from here:** whether the PR #21 merge actually fired a build, and
+whether `EXPO_TOKEN` exists. The earlier run died upstream of the token, so a missing
+secret surfaces as the *next* failure, not the last one — the packager fix and a working
+token are two separate things and only one of them is confirmed. **Check the Actions tab
+before assuming an APK exists**; as of the last local check, none of the stability pass
+has been confirmed on the phone.
 
 ---
 
