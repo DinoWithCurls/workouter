@@ -1543,3 +1543,142 @@ currently accepts a load that lands on **any** implement the movement can use, b
 107 of 122 logged rows do not say which one is meant. The check gets strictly sharper the
 day that arrives, without changing shape — `e.Implement` is already the branch it takes
 when present.
+
+## 2026-09-07 — Phase 4. The rules are 1,087 tokens, written fresh, and agent 1 is legal
+
+`workouter-api/RULES_OF_CREATION.md` exists. `go run ./cmd/budget` exits 0 for the first
+time: 5,318 content + 74 overhead + 2,000 reserve = **7,392 against the 8,000 gate.**
+
+```
+block        bytes   tokens  ceiling    head
+rules         4572     1087     1400     77%
+person        2893      722      800     90%
+library       3927     1064     1300     81%
+ladders       1300      373      400     93%
+history       4945     1918     2100     91%
+task           555      151      500     30%
+TOTAL        18204     5318     5500     96%
+```
+
+**It was written fresh and the writing proved why that was right, rather than merely
+cheaper.** Of `SKILL.md`'s eight sections, five have no counterpart at all:
+*Read before generating* is an act this reader cannot perform; *What may be prescribed*
+is the filtered library arriving as a guarantee; *Output* is a different output, because
+agent 1 emits no prose; *Never* is `internal/validate`; *Workflow* is a counter. What
+crossed is `## Progression` and a shrunken *Variety and ordering* — and even the part
+that crossed did not cross as text.
+
+**Re-measured with `internal/tokens` before anything was cut against it.** §11's table
+was `bytes/4 × 1.177` and every figure in it was 15-21% high. The real breakdown, from
+`go run ./cmd/sections`, which now exists so the next person runs a command instead of
+quoting a sentence:
+
+| section | §11 said | measured |
+|---|---|---|
+| Progression | 1,072 | **885** |
+| Read before generating | 432 | **372** |
+| Variety and ordering | 370 | **295** |
+| Workflow | 266 | **238** |
+| What may be prescribed | 226 | **185** |
+| Output | 189 | **157** |
+| Never | 171 | **137** |
+| (preamble, unlisted) | — | **116** |
+
+`## Progression` is 885 in `SKILL.md` and **689** in `RULES_OF_CREATION.md`, at four rules
+instead of five.
+
+**Rule 5 is gone, and it is a data gap rather than an edit.** "Check `performedOrder`
+before calling anything a regression" cannot be given to this reader, because
+`performedOrder` is parsed into `model.LogExercise` and then stored nowhere: the digest is
+week-grain and the history block never carries it. A rule whose evidence is not in the
+prompt is a rule that cannot be followed. Recorded as an open item rather than quietly
+dropped.
+
+**Two facts moved out of the rules and into the blocks, which is where §11 says facts
+live.**
+
+1. **The output shape is in the `task` block.** The first generated week reasoned *"Use
+   schema unknown but likely like…"* and emitted `targetSets: 0` on all thirty slots. The
+   block now carries one line of example JSON with all five fields. 68 → 151 tokens
+   against a ceiling of 500.
+2. **The history block carries a legend.** `w5d2`, `xN`, `dropped` and `(asked N)` are
+   compactions the reader had no way to decode, and decoding them is not judgment.
+   1,872 → 1,918.
+
+`cmd/budget` now reads `RULES_OF_CREATION.md`, with `-rules` pointing anywhere so the two
+documents can be measured against each other. **`skill-v2/SKILL.md` is untouched.**
+
+## 2026-09-07 — Item 12 ruled: two documents, one source of judgment
+
+**They are independent documents for two readers, and they are allowed to diverge — but a
+rule change is made in `SKILL.md` first.** Writing Phase 4 settled this the way the item
+said it would.
+
+- **`SKILL.md` is authoritative for the judgment.** It is the process that produces plans
+  today, it is read by a Claude with a filesystem, and it is never edited by this project.
+  A new training rule is argued and lands there.
+- **`RULES_OF_CREATION.md` is authoritative for what agent 1 is told.** It is not a
+  rendering of anything. Nothing derives it and nothing checks it against its ancestor.
+
+**Divergence is legitimate and expected, in exactly three shapes**, all three of which
+already occurred while writing it:
+
+| shape | example |
+|---|---|
+| the evidence does not reach this reader | rule 5, `performedOrder` |
+| code owns it, so stating it is worse than useless | *What may be prescribed*, *Never* |
+| the reader's job is different | *Output* — agent 1 writes no prose at all |
+
+So "re-derive by hand on every change" was never available: three of `SKILL.md`'s
+sections have no legal image in the other document. What is owed instead is smaller and
+enforceable — **when a rule in `## Progression` changes, carry it across or record which
+of the three shapes stops it.** That register is this entry plus the table above; it does
+not go in `RULES_OF_CREATION.md`, because that file is a prompt block and every line in
+it is paid for on every request.
+
+*What would change this:* a third consumer of the rules. Two hand-maintained documents is
+a cost worth paying; three is a renderer.
+
+## 2026-09-07 — `reasoning_effort: low` is not a bound, and a decided week is 1,192 tokens, not 255
+
+Phase 4 was supposed to make the reserve measurable by leaving room for an answer. It made
+it measurable and the answer is worse than the one it replaced.
+
+**Four calls at the real prompt, same model, same effort, `reasoning_effort: low`:**
+
+| prompt | max_completion | reasoning | content | finish |
+|---|---|---|---|---|
+| 6,484 (pre-Phase-4) | 1,439 | **103** | 255 | `stop` |
+| 5,305 | 2,000 | **1,852** | 138 | `length` |
+| 5,305 | 2,621 | **936** | 1,676 | `length` |
+| 5,318 | 2,608 | **2,020** | 579 | `length` |
+
+**`low` spans 103 to 2,020 tokens of reasoning on the same task.** The 09-06 retraction
+said reasoning scales with difficulty; this says the variance at fixed difficulty is
+larger than the whole reserve. A reserve is a number you provision against, and there is
+no number here — 2,000 is exceeded by a single sample.
+
+**`medium` spent 2,618 and had emitted nothing.** At a 5,318-token prompt the gate leaves
+2,608 for the whole completion, so **medium cannot finish at any setting of the reserve
+and is unusable on the free tier.** That closes item 6 of *Open 2026-09-07* with a
+verdict rather than a number: it is not "unbounded and needs measuring", it is "there is
+no room for it".
+
+**And the decided week is five times what §4 assumed.** Real week 6, reduced to agent 1's
+five fields: **1,192 tokens minified, 1,898 pretty-printed.** §4's "~255 tokens of
+decisions" was measured off a reply that had been truncated at 255. The task block now
+asks for compact JSON — no line breaks, no spaces — which is 15 prompt tokens buying ~700
+completion tokens, and the one run that got furthest was still writing day 6 when it ran
+out.
+
+**So Phase 4 makes the request legal and does not make it reliable, and the two are
+different claims.** 5,318 + 74 leaves 2,608; a week costs ~1,200 of that; reasoning has
+been observed to take all of it. The lever is not the reserve and not the rules — it is
+**asking for less per request.** Phase 5 already says "generate a day, then a week", and
+this is the measurement that makes the day the unit rather than the warm-up: one day is
+~200 tokens of output and a far smaller thing to reason about, against a prompt that is
+already assembled.
+
+*What would change this:* a paid tier, which moves the gate and makes all of this
+arithmetic rather than design. Not spent, and not the point of milestone 1 — the question
+is whether the model can write the week, not whether a bigger budget can hide the answer.
