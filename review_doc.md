@@ -51,6 +51,9 @@ real call*. The three that change design:
 
 - The trimmed week-7 request is **9,591 prompt tokens**, not 8,146. bytes/4 runs **18%
   optimistic** (ratio 1.177) — scale every estimate in both design docs by it.
+  *(Retired 2026-09-07: do not scale anything by 1.177. `internal/tokens` counts
+  o200k_base exactly — local and Groq differ by a constant 71, so the chat template is a
+  fixed cost, not a rate, and a ratio was always the wrong shape of correction.)*
 - Admission is checked on **prompt + `max_completion_tokens`**, before the model runs.
   Proven by sweep: maxTokens 500 → 3000 moved `Requested` by exactly 2,500.
 - Free tier is 30 RPM / **8,000 TPM** / 1,000 RPD / **200,000 TPD**. The daily budget
@@ -120,6 +123,9 @@ processing, which suggests admission uses the full count).
 
 **Measured 2026-08-31 (real, from Groq):** 9,591 prompt tokens trimmed. The bytes/4
 figures below are superseded but kept because the *ratios* between blocks still hold.
+*(2026-09-07: the ratios were the only salvageable part and they are now moot — every
+block is counted exactly by `internal/tokens`. Read this table for history, never for a
+number.)*
 
 **Measured 2026-08-30, reproducing the 08-27 table exactly:** 8,146 trimmed / 16,749
 raw. Adding `week-6-plan.json` changed nothing — `digest.Build` guards skipped-exposure
@@ -179,6 +185,180 @@ egress blocker was an artefact of Claude's sandboxes, not of the network.
 
 ---
 
+## Open 2026-09-04 — owed by the app, surfaced by the migration
+
+Both of these were found by seeding the database from weeks 1-6, and both are the app's
+to fix, not the API's.
+
+**1. Two outcome channels that disagree.** `completed: false` and
+`difficulty: "couldn't complete"` both exist, and two of the six rows carrying the latter
+also say `completed: true`. Settled in `docs/decisions.md` 2026-09-04: the store keeps
+both as found. **Open: which one the UI should write.** The ingest classifier reads the
+note to tell a pain override from a consolidation, and an outcome field that means two
+things is the input to that. Pick one and retire the other, or state the rule for which
+wins.
+
+**2. 107 of 122 logged rows do not say what their number means.** *(Corrected 2026-09-07: "62 of 74" was measured on weeks 1-3 and never re-measured. `dbseed` prints the live figure now.)* No `implement`, so the
+rung check cannot run on them. `generation-design.md` §12 has the fix — `buildLogJson`
+resolves the fallback the Hero card already computes at `hero-card.tsx:68` — and it is
+now blocking rather than nice-to-have: `ladder_state` is keyed on movement × implement ×
+rung, and rows without an implement cannot enter it. `dbseed` prints the percentage on
+every run, so this number is now watchable rather than remembered.
+
+Day-level `notes` (§12) remains the third item and is unchanged in priority: the
+load-drop classifier keys on the note, and weeks 1-6 have none, so every drop in the
+migrated history classifies as "nothing said".
+
+## CLOSED 2026-09-06 — from Phase 0, owed to the design doc
+
+**All three items are closed as of 2026-09-07.** Items 1 and 2 were answered by
+measurement; item 3 is answered by deletion — `internal/validate` supersedes
+`cmd/probe0`'s `checkDay`, which is item 10 of *Open 2026-09-07*. Kept as the record of
+what was asked, not as work outstanding.
+
+**1. ~~`SKILL.md` meters 2,468 prompt tokens, not 2,893.~~ CLOSED: it is 2,385, and
+neither figure this item asked us to choose between was right.** Measured 2026-09-07 with
+`internal/tokens` (o200k_base), calibrated against the live endpoint. Both 2,893 and
+2,468 were artefacts of estimating or of reading chat-template overhead as file content.
+The original text follows.
+
+**1. `SKILL.md` meters 2,468 prompt tokens, not 2,893.** Probe 2 sent the whole
+9,884-byte file and Groq charged 2,468 — and `prompt_tokens` *includes* chat-template
+overhead, so the file itself is below that. The 2,893 figure in `generation-design.md`
+is marked as measured on 08-31 and explicitly not to be re-derived, so it has not been
+overwritten. But a ~425-token gap in the direction of more headroom is not a rounding
+difference. Either 08-31 measured a different `SKILL.md` or it measured wrong. **Owed:
+reconcile the two before §5's rules ceiling is trusted, and say which measurement
+stands.** Every block in the ledger sits downstream of this.
+
+**2. The reserve is over-provisioned, and cannot yet be re-cut.** §5 budgets 2,000 for
+agent 1's reserve and marks it unmeasured. Phase 0 measured ~100 at medium effort, which
+would free ~1,300 tokens — but off a 140-token toy prompt. Reasoning scales with task
+difficulty and agent 1's real prompt is ~4,900. **Owed: re-measure once agent 1's prompt
+actually exists (Phase 3), then rewrite the ledger.** Cutting the reserve to the
+measured floor now would be reading a floor as a ceiling.
+
+**3. `checkDay` does not verify the 2.5-kg multiple.** `cmd/probe0`'s validator checks
+the enum, a non-nil load and a hyphen in the reps string. It never checks that the load
+sits on a rung. The probe returned 57.5, 60.0 and 32.5 and reported `conforms: true`
+without ever having looked. Cosmetic while `checkDay` is only a probe's sanity check;
+it stops being cosmetic if any of it is lifted into the Phase 6 validator, where the
+rung check is the whole point.
+
+## Open 2026-09-07 — from the store cut and Phase 2
+
+**1. The constraints screen. He cannot see what is holding his loads.** This is the
+oldest live defect in the project and it is a product one, not a data one. In July a
+`retiredIssues` entry — `knee-sensitivity-standing`, undated, no week, no clearing
+condition — parked three movements indefinitely, and he found out by opening
+`user-profile.json`. The data model was fixed on 2026-08-27: every `openIssues` entry now
+requires a `clearsWhen`, and both live entries have one. Nothing surfaces them. Right now
+two issues are holding loads — knee/achilles and the front-shoulder recurrence — each
+with a written exit condition, and the app shows neither. Every field a screen would need
+already exists: `text`, `reported`, `week`, `handling`, `clearsWhen`. **He should not have
+to read JSON to know why his leg day is light.** Small screen, high value, and it is the
+thing that actually failed him.
+
+**2. `classify.Site` returns the first body part mentioned, which is not the injured one.**
+Week 3 `leg_press`, note *"Did hip ones first, this one started hurting around the knees"*
+→ site `hip`. The pain is in the knees; "hip" is the name of the machine he did before it.
+This is the same false-positive shape that made "the two chest press types" read as chest
+pain. It is currently harmless — `pain_site` is a hint on a flag and nothing consumes it —
+but **it must be fixed or dropped before anything reads it as authoritative**, and `issues`
+(§9) is exactly the thing that would. The honest options are to take the body part nearest
+the pain word rather than the first in the string, or to store no site at all and let the
+note speak.
+
+**3. The pain flags have not been reconciled against `openIssues`.** Ingest flags six
+notes across weeks 1-5. Two correspond to live entries (week 5 `incline_chest_press` →
+front-shoulder recurrence; week 5 `leg_press` → knee-and-achilles). The other four —
+`lateral_raise` w2, `leg_press` w3, `lying_triceps_extension` w4,
+`overhead_triceps_extension` w3 — have no entry. Some are historical and correctly closed;
+`lying_triceps_extension` w4 ("Wrists started hurting") is the movement that was later
+removed from the plan for wrist reasons, so it may deserve a retired entry with a date.
+**His call, on his data. Nothing should write to that file automatically.**
+
+**4. `basisShort` belongs in the data, not in a string function.** The ladders block
+sends the first two sentences of each implement's `basis`, chopped by
+`prompt.shortBasis`. It works and it is mechanical, but it is prose surgery on his gym
+profile performed at render time, and the day someone writes a `basis` justification-first
+it silently sends the wrong clause. The honest shape is a short definition authored where
+the data lives. It is not free: `implements` is append-only, so a backfill is a migration
+plus a re-seed. Worth doing when something else touches that table, not before.
+
+**5. `agent 2`'s half of the ledger has never been measured.** §5 still carries 1,231 /
+~550 / ~2,000 for the decided week, the note discipline and the agent 2 prompt, and all
+three are `bytes/4 × 1.177` — the ratio retired today. They are not wrong in a way that
+blocks anything, because agent 2 does not exist. They are wrong in the way every other
+figure was wrong this morning, and they should be re-measured with `internal/tokens` the
+day agent 2 is built rather than carried forward as though they had been.
+
+**6. Medium-effort reasoning is unbounded and cannot be measured yet.** At agent 1's real
+prompt, `reasoning_effort: medium` spent 1,439 tokens thinking and never finished. The
+number is a floor. Measuring the real one needs a prompt small enough to leave room for
+the answer, so it is the first thing to run after `RULES_OF_CREATION.md` lands — and it
+decides whether medium is usable at all.
+
+**7. The `weeks`-derived task block is agent 1's, and the skeleton is not in it.**
+`prompt.Task` now asks for decisions without prose, which is §4's split. But §6's
+skeleton — six days, slot count, slot intent and its rep band, ordering — is still
+absent, and the first real run wrote six identical weekdays and no Saturday because of
+it. The block is budgeted 500 and costs 68; the room is there. It is Phase 5 work and it
+is named here so it is not discovered again.
+
+**8. The rung check is the weakest honest form of itself, and the app can sharpen it.**
+`validate.rungOK` accepts a load that lands on **any** implement the movement can be
+loaded with, because 107 of 122 logged rows do not say which one is meant. It already
+takes the `e.Implement` branch when the field is present — so the day `buildLogJson`
+exports the effective implement, the check gets strictly sharper with no code change.
+This is the same open item as *2026-09-04 #2*, now with a second consumer waiting on it.
+
+**9. Two real defects the validator deliberately does not catch, and both are the
+skeleton's job.** The generated week put five exercises on Saturday against a budget of
+eight, and `sessionBudget` is warn-on-over only — a threshold tight enough to catch it
+would have failed four real weeks. And `seated_calf_raise` was prescribed with an open
+achilles issue, unflagged, because rule 4 is checked against `observedOn` and nothing
+wider. Widening it means writing a list of movements someone decided are dangerous for
+him, which is the `kneeSensitive` boolean deleted on 2026-08-06. **Neither should be
+fixed in the validator.** Both are §6 items: slot count and candidate filtering are code's
+job before the model sees them.
+
+**10. `cmd/probe0`'s `checkDay` is now superseded and should be deleted or rewritten.**
+It hardcodes a five-value patternId enum, never checks the rung, and duplicates
+`internal/validate` badly. Item 3 of *Open 2026-09-06* — "`checkDay` never checks the
+2.5-kg multiple" — is answered by deletion rather than by fixing it.
+
+**11. A documents cleanup is planned across both repos, and it is his, not a session's.**
+Stated 2026-09-07 after the Phase 3 commits landed. The intent: add the graphify skill,
+then prune every document that is stale, useless, or contrary to where the project
+actually is. Both trees are in scope — `workouter/docs/`, `workouter-api/docs/`, the
+loose `pr-body*.md` / `pr-message.md` at the root of the workout folder, and
+`skill-v1-archive/`. Candidates a session should *propose* and never delete on its own:
+`prompt-composition.md`, `generation-architecture-review.md`, `context-management.md`
+and `milestone-1-plan.md` are all marked superseded and kept only as the record of the
+argument; `generation-design.md` §2 is superseded in place and §5 has been rewritten;
+`decisions.md` is 91 KB and its pre-09-01 half describes a schema that no longer exists.
+**Nothing here is deleted until he says so, and `decisions.md` entries are never deleted
+at all** — they are the record of arguments already settled, and re-arguing them is the
+failure mode this file exists to prevent. Until the cleanup happens, treat a superseded
+document as read-for-why-never-for-what, exactly as AGENTS.md says.
+
+
+**12. Which document is authoritative when a rule changes — `SKILL.md` or
+`RULES_OF_CREATION.md`?** Unruled, and it will cost an argument the first time a rule
+moves. AGENTS.md called `RULES_OF_CREATION.md` "a separate rendered copy for the API",
+but nothing renders it: it is hand-written, for a reader with no filesystem, no tools and
+no follow-up question, and it is written fresh rather than compressed from `SKILL.md`
+(the two need different structures — `## Read before generating` has no counterpart at
+all). So the wording has been corrected, and the underlying choice is his: either
+`SKILL.md` stays the source of truth and `RULES_OF_CREATION.md` is re-derived by hand
+whenever a rule changes, or they are two independent documents for two readers that
+happen to share ancestry and are allowed to drift. Both are defensible. **Not knowing
+which is the expensive state**, because the first divergence will look like a bug in
+whichever one is read second. Decide when Phase 4 is written, not before — writing it is
+what will show how much the two actually share.
+
+
 ## Ready to do — no build needed, pure JS on the dev client
 
 - **[BE] A checker for a candidate week — UNBUILT, and it is the gap under milestone 1.**
@@ -204,7 +384,7 @@ egress blocker was an artefact of Claude's sandboxes, not of the network.
     the counterpart to `coachNotes`. Kills the need to hang a note on an exercise he never
     did. Week-level `generalNotes` goes when this lands.
   - **Export the *effective* implement, not just the override.** `buildLogJson` writes
-    `implement` only when a pill was tapped, so 62 of 74 logged rows say nothing about what
+    `implement` only when a pill was tapped, so 107 of 122 logged rows say nothing about what
     their number means. The Hero card already computes the resolved value for display
     (`hero-card.tsx:68`) — resolve the same fallback at export. Same for `romVariant`.
   - **Empty-state copy is wrong.** Says *"Log at least one set before exporting"*, but a
@@ -361,6 +541,9 @@ egress blocker was an artefact of Claude's sandboxes, not of the network.
   an order-of-magnitude mistake; it does not settle 8,146 against 8,000. tiktoken's tables
   are unreachable from both of Claude's shells, so the honest number is either tiktoken run
   on his own machine or `usage.prompt_tokens` from the first call ever made.
+  *(Answered 2026-09-07: `internal/tokens` runs o200k_base in-process on the Mac and was
+  calibrated against Groq before it was trusted. Every number above is superseded by
+  `go run ./cmd/budget`.)*
 
 - **[BE] Contract between the Go validator and the app's Zod one — OPEN, no ruling.**
   Proposal on the table: golden fixture JSONs (valid + invalid plans) that both test suites
