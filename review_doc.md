@@ -293,6 +293,15 @@ blocks anything, because agent 2 does not exist. They are wrong in the way every
 figure was wrong this morning, and they should be re-measured with `internal/tokens` the
 day agent 2 is built rather than carried forward as though they had been.
 
+**6. ~~Medium-effort reasoning is unbounded and cannot be measured yet.~~ CLOSED
+2026-09-07 by verdict, not by number: there is no room for it.** At the post-Phase-4
+prompt of 5,318 tokens the gate leaves 2,608 for the entire completion, and `medium`
+spent **2,618 thinking and emitted nothing**. It is unusable on the free tier at any
+setting of the reserve. Worse, `low` is not a bound either — four calls at the same
+prompt spent 103, 936, 1,852 and 2,020 tokens reasoning. See the 09-07 entry
+*"`reasoning_effort: low` is not a bound"* in `docs/decisions.md`. The original text
+follows.
+
 **6. Medium-effort reasoning is unbounded and cannot be measured yet.** At agent 1's real
 prompt, `reasoning_effort: medium` spent 1,439 tokens thinking and never finished. The
 number is a floor. Measuring the real one needs a prompt small enough to leave room for
@@ -344,6 +353,15 @@ failure mode this file exists to prevent. Until the cleanup happens, treat a sup
 document as read-for-why-never-for-what, exactly as AGENTS.md says.
 
 
+**12. ~~Which document is authoritative when a rule changes?~~ RULED 2026-09-07, by
+writing Phase 4.** Two independent documents for two readers, allowed to diverge, with
+`SKILL.md` authoritative for the judgment and `RULES_OF_CREATION.md` authoritative for
+what agent 1 is told. Re-derivation by hand was never available: three of `SKILL.md`'s
+sections have no legal image in the other document. What is owed instead is that a change
+to `## Progression` is either carried across or recorded as one of three named divergence
+shapes — see the 09-07 entry *"Item 12 ruled"* in `docs/decisions.md`, which is the
+register. The original text follows.
+
 **12. Which document is authoritative when a rule changes — `SKILL.md` or
 `RULES_OF_CREATION.md`?** Unruled, and it will cost an argument the first time a rule
 moves. AGENTS.md called `RULES_OF_CREATION.md` "a separate rendered copy for the API",
@@ -357,6 +375,86 @@ happen to share ancestry and are allowed to drift. Both are defensible. **Not kn
 which is the expensive state**, because the first divergence will look like a bug in
 whichever one is read second. Decide when Phase 4 is written, not before — writing it is
 what will show how much the two actually share.
+
+
+**13. `performedOrder` is parsed and then stored nowhere, so rule 5 cannot be given to
+agent 1.** `model.LogExercise` reads it; no migration, no digest column and no line of the
+history block carries it. `SKILL.md` rule 5 — *"check `performedOrder` before calling
+anything a regression"* — was therefore left out of `RULES_OF_CREATION.md` rather than
+reworded, because a rule whose evidence is absent from the prompt is one the reader cannot
+follow. The fix is small and it is a store change: carry the order onto the digest row, or
+a per-week "moved later than last time" bit, and restore the rule. Until then agent 1 can
+call a fourth-in-the-day lift a regression and nothing says otherwise. **This is the one
+piece of judgment the rewrite lost rather than relocated.**
+
+**14. The unit of a generation request should probably be the day, not the week.**
+Measured 2026-09-07: the prompt is 5,318, the gate leaves 2,608 for the completion, a
+decided week is ~1,192 tokens minified, and `reasoning_effort: low` has been observed
+spending 2,020 of the 2,608 before writing anything. Every run so far has ended on
+`length`. Phase 5 is already written as "generate a day, then a week"; this is the
+argument for the day being the shipped unit rather than the rehearsal — ~200 tokens of
+output and a smaller thing to reason about, against a prompt that is assembled once.
+Deferred to Phase 5 rather than decided here, because it changes what agent 1 *is*.
+
+**15. `prompt.Agent1Reserve` is still 2,000 and it is now known not to be a bound.**
+It was left at 2,000 deliberately — cutting it makes the request smaller and the
+truncation worse, and raising it is illegal against the gate. The honest fix is item 14,
+not a different constant. Named here so the next reader does not spend a session
+re-measuring a number that cannot be provisioned.
+
+**16. The 2026-09-02 tools ruling was decided on arithmetic that does not hold, and
+item 14 is that ruling being reversed without saying so.** Raised in a Cowork session
+2026-09-07, unrecorded until now. The ruling was: no model-facing tools in milestone 1,
+because a tool round trip pays a second full admission and the retrievable content is
+tiny (library 1,221, all nine ladders 497). Both halves are true. The conclusion is not,
+because **the gate is per request, not per conversation.** Send-whole was one request of
+8,561 against an 8,000 limit — *illegal*. Three round trips of roughly 3,000 / 4,500 /
+6,000 are each *legal*. Tools cost more tokens per day and fewer generations against the
+200,000 TPD cap; they do not hit the wall the single-request design spent two sessions
+climbing over.
+
+That matters now because **item 14 is the same move.** Six day-requests instead of one
+week-request is "spend more total tokens to keep each request inside the gate", which is
+what a tool round trip is. If the day becomes the unit, *send everything, ask once* has
+ended — and it will have ended because the completion budget forced it, not because
+anyone reopened 09-02. **Owed: one `decisions.md` entry recording that, whichever way
+item 14 goes.** A ruling that quietly stops being true is worse than one that is
+reversed, because the next session reads it as still standing. Not a request to add
+tools; ask-for-less-per-request may well be the better shape. It is a request to stop
+citing an argument that has been overtaken.
+
+**17. Nothing yet answers whether a generated week is *good*, and the milestone is a
+question about good.** `internal/validate` answers *legal* — the design says so in as
+many words, and a green validator is not a verdict. Sketched in a Cowork session
+2026-09-07; nothing is built. The apparatus, in rising cost:
+
+- **Hold-one-out against the real weeks.** Seed the store as of week N-1, generate week
+  N, compare against the week he actually trained. Weeks 3-6 give four trials; weeks 1
+  and 2 are unusable as benchmarks because they fail validation *as real weeks* (six
+  retired patternIds, four loads this gym does not own).
+- **N samples per week, scored by the validator.** One generation is an anecdote. What
+  this is hunting is already written above: the one run in ten that quietly prescribes a
+  load on a movement with no history. The output is an error rate per check, which is
+  what makes a rule in `RULES_OF_CREATION.md` measurable instead of arguable.
+- **A small adversarial set, built from `weeks` jsonb because it is cheap to synthesise:**
+  a week where every movement is new; the week straight after a pain report; a week where
+  an issue's `clearsWhen` has just fired; a movement with exactly one exposure; the two
+  rows where the outcome channels disagree; a week with no notes at all. Each targets an
+  assumption the rules make silently.
+- **Blind head-to-head on quality.** The skill's week and the API's week for the same N,
+  unlabelled, judged by him and separately by a stronger model against a rubric. Blind is
+  not optional — he wrote the history and will recognise it.
+
+**The hard ceiling on all of it: 200,000 TPD.** At ~7,400 per legal week-request that is
+about 25 generations a day, and fewer once the day is the unit — RPD is not the wall, TPD
+is. So N=10 across four weeks is a two-day experiment and the adversarial set must be
+chosen rather than swept.
+
+**And be careful what "better than the skill" claims.** The skill runs on Claude with
+recourse and him in the loop; two of those three are structural and are not being beaten
+in milestone 1. Where the API can genuinely win is mechanical: it cannot forget to check
+a rung, it can be sampled ten times with the best kept, and it reads numbers from the
+store rather than remembering them. Those are the edges that hold at week 50.
 
 
 ## Ready to do — no build needed, pure JS on the dev client
