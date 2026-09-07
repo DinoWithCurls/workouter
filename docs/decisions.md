@@ -1109,3 +1109,437 @@ change.
 training. The open part is whether repeated *silent* drops on one implement are
 evidence its rung spacing is too wide, and at seven weeks with one trainee there is not
 enough data to say. Record the events; do not build the inference.
+
+## 2026-09-04 — Build locally first; the schema exists; `completed: false` is answered
+
+Three things settled in one session, and only the third is interesting.
+
+**Deployment is not on the critical path, and does not get to be.** The milestone is a
+question — has the model ever written a week — and no server answers it. Local Postgres
+in Docker Compose, `DATABASE_URL` as the only configuration, no branch anywhere on
+"am I local". That last part is what makes deploying later a configuration change rather
+than a rewrite, and it is the entire deployment cost paid up front. The eventual host
+stays open; when it is time, managed Postgres beside whatever runs the binary beats one
+EC2 box, not because EC2 is hard but because owning backups of the only copy of seven
+weeks of training history is a real cost and a managed snapshot is not.
+
+**The schema is written and the six orphaned patternIds are dropped, not mapped.**
+`leg_curl`, `hip_adductor_abductor`, `chest_press_machine`, `incline_walk_cycle`,
+`single_arm_dumbbell_row`, `dumbbell_romanian_deadlift` — all confined to weeks 1-2, all
+inside the 3-exposure history cap, so a lineage table would earn its place only against
+a rename that has not happened. `dbseed` prints every dropped row by patternId with
+counts: a migration that silently discards part of week 1 is indistinguishable from one
+with a bug. Append-only on `movements` and `implements` is enforced by a trigger, not by
+discipline — it is exactly the rule that holds until the evening somebody fixes a typo
+with an UPDATE.
+
+**`completed: false` is reachable, and is written. The open question in
+`generation-design.md` §12 is closed.** Seven rows across weeks 1-5 carry it. But the app
+*also* writes `"couldn't complete"` as a fourth value of `difficulty`, six times — and in
+**two of those six it left `completed` true**. Two channels for one fact, disagreeing in
+a third of their overlap.
+
+So the finding is not the one that was expected. The question was "is there a UI gap";
+the answer is "there are two inputs and no rule about which wins". The migration stores
+both as found — `completed` as logged, `could_not_complete` lifted out of `difficulty`
+into its own column, and `completedWithoutSets` kept separate from both because
+"finished, not counted" is neither. Reconciling them at migration would mean guessing
+which one he meant, which is the judgment the store exists to keep out of the data.
+
+`difficulty` is therefore three values, not four: an outcome is not a difficulty, and
+leaving "couldn't complete" in that column means a session he could not finish has no
+difficulty at all while looking as though it does.
+
+*What would change this:* the UI settling on one channel. Until it does, the ingest
+classifier must read both, and treat the disagreement as a fact about the input rather
+than an error to resolve.
+
+## 2026-09-06 — Phase 0 ran. Reasoning is cheap, caching is invisible, the enum leaves the prompt
+
+First real measurements against `openai/gpt-oss-120b`. Raw run in
+`workouter-api/runs/20260906-184100-probe0-phase0.json`. Three probes, all completed,
+both reasoning calls finishing on `stop` rather than `length` — so these are
+measurements and not floors imposed by `max_completion_tokens`.
+
+**Reasoning costs almost nothing, and §15's first failure mode did not fire.** At
+`reasoning_effort: low`, 70 completion tokens of which ~2 were thinking. At medium, 131
+of which ~72. Against a 2,000 reserve. Week-at-once for agent 1 is therefore safe and
+day-scoped stays dead — which is the one thing Phase 0 existed to decide.
+
+Two things fall out that the probe's own findings block does not say. **The effort knob
+is free**: medium costs 61 tokens more than low, so there is no budget argument for
+staying at low and the choice is now purely about output quality. And **this is a floor,
+not the number for the ledger**: the prompt was 140 tokens and the answer two sentences.
+It establishes that this model does not think much before it speaks, which is the real
+result. It does not establish what reasoning costs on a 5,500-token week generation, and
+§5's reserve must not be cut to 100 on the strength of it.
+
+**`prompt_tokens_details` is not reported at all — not zero, absent.** Two calls with a
+byte-identical 9,884-byte prefix, sent back to back, and the field never appears. So
+caching is unobservable from here. §1.2 already settled that a hit does not lower the
+admission number; this settles the weaker question too. The stable-first block order is
+not *wrong*, but it now earns nothing that can be measured or claimed, and the docs must
+stop implying otherwise. Keep the ordering on the grounds that it costs nothing; retire
+any sentence that says it buys headroom.
+
+**Strict `json_schema` holds, and the enum can leave the prompt — but only the enum.**
+The reply parsed, conformed, and every `patternId` came from the five-value enum. What
+is genuinely decoder-guaranteed is the enum, the required fields and
+`additionalProperties: false`. Inventing a `patternId` is now structurally impossible
+and that instruction can come out of the rules.
+
+What is **not** guaranteed is everything the schema does not express. Loads as multiples
+of 2.5 and `targetReps` as a range are not in it — `targetReps` is `{"type": "string"}`
+and the 2.5 constraint appears nowhere. The model returned 57.5, 60.0, 32.5 and "8-10"
+because it was asked to in the prompt, which is compliance, not decoding. §6 must not be
+read as "constrained decoding covers the output shape". The validator keeps everything
+the schema cannot say, and this was one sample.
+
+**The two-agent split survives, and the finding strengthens it rather than collapsing
+it.** The question was asked directly: does cheap reasoning mean one call instead of
+two. It does not, and the reasoning matters more than the answer.
+
+§15's first failure mode was about *week-at-once*, not about the split. What it saved is
+agent 1 deciding 33 slots in one request instead of six. It says nothing about whether
+decisions and prose belong together. And the split was never load-bearing on the ceiling
+anyway: §4 argues it on judgment versus voice — 255 tokens of decisions against 1,508 of
+prose — and a merged call pays ~4,900 tokens of rules, ladders, library and history to
+write sentences that need none of them. Cheap reasoning does not make that waste go away.
+
+The two reasons that actually decide it are structural and both die in a single call.
+**The validator runs between them**, on 255 machine-readable tokens, before a call is
+spent writing prose about a week that is wrong. And **agent 2 must not be able to change
+a number** — in one generation that guarantee cannot exist, because the pass that writes
+"held at 57.5 because last week was easy" is the pass that writes the 57.5.
+
+The cost is accepted with eyes open: admission counts `prompt + max_completion_tokens`
+and TPM is 8,000 *per minute*, so ~6,900 and ~4,400 cannot share a minute and a week
+takes more than 60 seconds of wall clock. A merged request would fit in one minute at
+~7,950 — which is precisely the "at or over the gate" position §1 rejected for
+day-scoped. A week is not latency-sensitive. Pay the minute.
+
+The schema result lands asymmetrically and is a third argument for the split: agent 1's
+255-token output can be schema-locked, enum and all. Prose cannot be constrained that
+way. The half of the split that benefits from constrained decoding is exactly the half
+that has a schema.
+
+*What would change this:* re-measuring reasoning at agent 1's real prompt size. If
+thinking scales with task difficulty enough to approach the 2,000 reserve, §5's ledger
+tightens but the split is unaffected — it was never the thing holding the split up.
+
+## 2026-09-07 — The store is six tables, not seventeen. Infrastructure grows with usage
+
+`0001_init.sql` had seventeen tables. §7 of the design says five to seven. Nobody decided
+the difference: the file was written without a toolchain, was never applied, and was never
+read back against the design that authorised it. It was caught by asking, out loud, why the
+number was so large — which is the only reason it was caught before `dbseed` ran and the
+shape acquired dependents.
+
+**The test a table has to pass is not "is it well-modelled". It is "what does it cost when
+nothing writes to it".** A well-argued table nothing writes to is a permanent tax on every
+schema change, every seed, and every reader trying to work out which tables matter. On that
+test seventeen was indefensible, and the local justification in each comment was beside the
+point: every one of them was individually right and collectively wrong.
+
+**What normalisation buys, and whether we were collecting it.** Concurrent writes without
+corruption; referential integrity across many writers; efficient queries whose shape is not
+known in advance. This system has one user, one writer, no concurrency, ~74 logged exercise
+rows, ~217 KB of JSON in total, and exactly one query pattern: build a prompt. We were
+paying the whole price and collecting none of it. `dbseed` was **559 lines of never-compiled
+Go to move 217 KB**, and that ratio is the finding.
+
+**The cut, and what each removal turned into:**
+
+- `plans`, `plan_slots`, `logs`, `log_exercises`, `log_sets`, `log_day_notes` → one `weeks`
+  table, `(week, kind, source, doc jsonb)`. Six tables existed to shred a document that is
+  written whole, read whole, and never queried across the grain — except by the context
+  builder, which wants "the last 3 exposures of this movement". That is `internal/digest`,
+  which already computes it from files, over 74 rows, in microseconds. An index is slower
+  than the scan at this size.
+- `day_kinds`, `drop_classes` → `CHECK` constraints. A lookup table whose values change only
+  when the classifier changes is not data; the change was already a migration.
+- `slot_intents` → `model.SlotIntents` in Go. Three rows of policy that only the generator
+  reads. A constant does not need a foreign key: the code that reads it is the only code
+  that can violate it.
+- `movement_implements` → a `text[]` on `movements`. The relationship is read only ever in
+  one direction, and 72 rows do not need a join table to answer it.
+- `bodyweight_log` → deferred. `setWeekMeta` has been implemented with zero callers; the
+  table comes back as `0002` the day the app sends a weight.
+- `ladder_state` → deferred, and it was never fillable anyway: 107 of 122 logged rows do not
+  say what implement their number means. Today it would be an empty table with a CHECK
+  constraint on it. It returns with `issues`.
+
+**`week_digests` survives, and the reason is provenance, not tokens.** It is the only table
+in the schema where a row can be *wrong* rather than merely missing, which is exactly why it
+needed a reason better than convenience. `drop_class` and `rep_slope` are the ingest
+classifier's *judgements*, made once with the note in hand. Recomputing them at read time
+would run the classifier inside every generation request, against a note that may have been
+edited since; `digest_version` is what keeps a judgement made under an older rule
+recognisable instead of silently trusted. The §8 growth-cap argument is real but is not what
+carries it at week 5 — it is what carries it at week 40.
+
+**`implements` stays a table** despite being nine rows, because `rungs` is validated against
+on every prescribed load and it adds no write surface: seeded once, never written again. The
+objection was to write coordination and seed complexity, and a read-only reference table
+costs neither. Hitting a number is not a reason to hide data in jsonb.
+
+**Documents are stored as bytes, not as a re-marshalled struct.** `load.WeekFiles` reads the
+file; `model.Plan` and `model.Log` are used only to inspect it. A struct round-trip silently
+drops every field the struct does not know about, and the fields those structs do not know
+about are precisely the ones the app still owes — day notes, the effective implement. Stored
+verbatim, they arrive the day the app sends them instead of being discarded on the way in by
+a type written before they existed.
+
+**The orphan report had to be rebuilt, and that is the one thing the cut cost.** The six
+retired patternIds used to be dropped by a foreign key as a side effect of shredding. A jsonb
+document has no foreign keys, so they are now found by an explicit validation pass in
+`dbseed` and printed. The report was always the valuable part — a migration that silently
+discards a fifth of week 1 is indistinguishable from one that has a bug — and it is now
+produced deliberately rather than as a by-product.
+
+**Timing is the whole reason this was worth doing today.** The schema had never been applied
+and had zero dependents, so the rewrite cost one file. In three weeks it would have been a
+`0002` plus a data backfill plus every query written against the old shape. The rule this
+sets: *infrastructure grows when usage grows.* There is no second user, no concurrency and no
+unknown query. When one of those becomes true, the table that answers it is a migration, and
+migrations are cheap. Carrying it in advance is not.
+
+*Found on the way:* `model.Implement` had no `Inverted` field, though `gym-profile.json` has
+carried one since it was written. Every load of the profile silently dropped it, and any
+progression logic reading it would have moved the assist stack the wrong way. Added.
+
+*What would change this:* a second consumer of the store, a query the `weeks` grain cannot
+answer without unpacking every document in Go, or logged rows in the tens of thousands. None
+of the three is close, and each arrives as a migration rather than as a rewrite.
+
+## 2026-09-07 — Every token figure was an estimate. The context builder counts them exactly, and asserts
+
+Phase 3. `internal/prompt` now reads `internal/store`, projects the person, filters the
+library, and asserts a per-block token ceiling that fails loudly. `go run ./cmd/budget`
+is the command that prints the numbers; it exits 1 when a block is over.
+
+**The measurement that changes everything: `×1.177 over bytes/4` is retired.** Every
+figure in `generation-design.md` §2 and §5 came from that ratio, measured once on
+2026-08-31 and then applied to prose, JSON and rendered tables alike. `internal/tokens`
+counts with o200k_base — which is what `gpt-oss-120b` actually tokenises with, minus
+special tokens that never appear in our payloads — and it was calibrated against the
+real endpoint before it was trusted:
+
+| payload | local o200k | groq `prompt_tokens` | delta |
+|---|---|---|---|
+| empty | 0 | 71 | +71 |
+| `"hi"` | 1 | 72 | +71 |
+| SKILL.md | 2,385 | 2,456 | +71 |
+| the whole agent 1 prompt | 6,487 | 6,558 | +71 |
+
+Constant to the token across four orders of magnitude. The local count is **exact** and
+the chat template is a **fixed 71-token cost, not a rate**. Reproduce with
+`go run ./cmd/budget -meter`.
+
+So SKILL.md is **2,385**, not the 2,893 the ledger carried — the 09-06 review item is
+closed, and neither of the two figures it asked us to choose between was right. The
+overstatement runs 15-21% and it applies to every number in §2.
+
+**Two more constants that only a real 413 could have taught us.** Admission — what the
+TPM gate checks *before* the model runs — counts **74**, three more than the 71 that
+comes back as `prompt_tokens`; the gate evidently counts the assistant turn prefix that
+the billed count does not. Three tokens is nothing until it is the three that turn a
+legal request into a free 413, which is exactly what happened while measuring. And
+`response_format: {"type":"json_object"}` costs **27 prompt tokens**. Strict
+`json_schema` costs the serialised schema instead and is unmeasured — do not assume it
+is 27.
+
+**The §5 ledger was not a budget. Three of its six "measured today" figures were
+measurements of blocks that had never been written.** `person` was carried as "350
+distilled (from 2,389)" while the builder sent the file whole; `ladders` as "~150 rungs
+only" while the renderer sent the whole `basis` prose. The old agent 1 total of ~4,900
+was not a measurement of anything that existed. **The first real assembly was 7,776.**
+This is the same failure as the seventeen tables and as "62 of 74": a plan written into
+a table, read back later as a measurement, and quoted for a week.
+
+**What the builder now selects, and why selection is not trimming.**
+
+- **`person`: 1,892 → 722.** Every key is either sent or dropped *with a reason in the
+  code*, and an unruled key is an **error**. That last part is the price of selecting:
+  passing the profile through raw meant a field the app started sending reached the
+  model on its own, and selecting ends that. The drops are not summaries of his data —
+  they are things addressed to whoever edits the file. `openIssuesNote` alone is ~230
+  tokens of instructions on how to *write* an openIssues entry, sent every week to a
+  reader that will never write one. The `text`, `handling` and `clearsWhen` of every
+  live issue are sent **whole and unsummarised**: they are what holds his loads, and
+  rule 4 is an override.
+- **`library`: excluded movements are filtered out**, which is §6's "these four are not
+  to be prescribed" becoming a guarantee instead of an instruction. 72 → 68.
+- **`ladders`: 481 → 373**, by keeping the first two sentences of each `basis`. §2 named
+  this block correctly a year ago. But the prose cannot simply go: "the weight of one
+  dumbbell, not the pair" and "it goes DOWN as you get stronger" are the difference
+  between a legal load and an absurd one. The strings are written definition-first and
+  justification-second, so two sentences keep every semantic clause.
+- **`history`: unchanged at cap 3, 1,872.** The cap is applied in SQL rather than by the
+  renderer — a builder that assembles everything and then trims has already paid for
+  what it discards.
+
+**`history` IS a growth term, and §5 said it is not.** The cap bounds weeks *per
+movement*; the block is (movements ever logged) × cap. 30 movements and 71 rows today;
+the catalogue grows. The lever when the ceiling fires is cap 2 at 1,499 — priced, not
+spent, because the argument for cap 3 is about what rule 3 needs and not about tokens.
+
+**The ceilings were reset, and they no longer sum to 5,500.** The old table summed
+exactly, which reads as design and was arithmetic: every block at its ceiling at once
+is not a state this system has to survive. A per-block ceiling is an alarm about that
+block's growth term; the total is asserted separately. `rules` keeps its 1,400 — it is
+the one figure in §5 that was a *target* rather than a measurement, and a target does
+not move because the measurement was wrong.
+
+**Where agent 1 stands, and it is a good place: `rules` is the only thing between it
+and a legal request.** The other five blocks total 4,099 against the 5,500 ceiling,
+leaving 1,401, and the rules ceiling is 1,400. If `RULES_OF_CREATION.md` hits its
+target, agent 1 fits with one token to spare and nothing else has to move.
+
+## 2026-09-07 — Reasoning is not free. The 09-06 finding was a toy-prompt artefact, and its own exit condition has fired
+
+The second thing owed from 09-06, measured at agent 1's real prompt (6,487 tokens):
+
+| `reasoning_effort` | reasoning | content | `finish_reason` |
+|---|---|---|---|
+| low | **103** | 1,079 | `stop` |
+| medium | **1,439+** | **0** | `length` |
+
+At medium the model spent the entire 1,442-token completion budget inside the reasoning
+block and never emitted a character of answer.
+
+**Phase 0's two conclusions do not survive.** "Reasoning costs almost nothing" and "the
+effort knob is free — medium costs 61 tokens more than low, so the choice is purely
+about output quality" were measured on a 140-token prompt with a two-sentence answer.
+At the real size, medium costs *at least fourteen times* low and the number is not
+bounded by this measurement at all. The 09-06 entry named its own exit condition —
+*"re-measuring reasoning at agent 1's real prompt size"* — and this is it firing.
+
+**So the reserve stays at 2,000 and is not cut.** At low effort ~400 would do. At medium
+we do not know the number, because measuring it needs a prompt small enough to leave
+room for the answer, and that is Phase 4. Cutting the reserve to the low-effort figure
+now would be reading a floor as a ceiling — the exact error 09-06 warned against, with
+the evidence now pointing the other way.
+
+**What is unaffected:** the two-agent split. §15's first failure mode was about
+week-at-once, and the split was argued on judgment-versus-voice and on the validator
+running between the two passes. Neither depends on what reasoning costs.
+
+*What would change this:* a measurement of medium at a prompt that leaves room to
+finish. That is the first thing to run after `RULES_OF_CREATION.md` lands.
+
+## 2026-09-07 — The model has been handed the real context, and it wrote a week
+
+Not the milestone. But the first time it has ever happened, and both halves of the
+result are worth having. Run in `workouter-api/runs/20260907-184736-agent1-reserve-low.json`.
+
+Six days, Push/Pull/Legs ×2, five exercises each, every `patternId` real, rep ranges
+present, finished on `stop`. Structurally it is a week.
+
+**It reads the history, and it reads it well.** This was checked against
+`week_digests` rather than assumed, after a first pass through this entry asserted the
+opposite and was wrong:
+
+- `lat_pulldown` at **30** — his weeks 4 and 5, held.
+- `incline_chest_press` at **7.5** — his week 5, held. That is the movement carrying the
+  live front-shoulder recurrence, whose `handling` says *do not increase pressing*.
+  It held it.
+- No `leg_press` and no squat anywhere in the week, with a live knee-and-achilles
+  override open. `leg_press` is also on `deferredInPractice`.
+
+So the person block and the history block are doing their job, and the projection did
+not cost the model the two things that most needed to survive it.
+
+**Where it fails, every failure maps to a §6 item that code is supposed to own and does
+not yet exist:**
+
+- **Days 4-6 are byte-identical copies of days 1-3.** Verified by comparison, not by
+  eye. No variety, no rotation. §6: candidates ranked by staleness *before the model
+  sees them*.
+- **Two loads are off-rung.** `bicep_curl` at 5.5 and `assisted_pullup` at 0, against
+  ladders that start at 2.5 and 5. The 5.5 is his own week 1 log — the model echoed a
+  number that is already off-rung in his history, which is a sharper argument for the
+  validator than an invented number would have been. §6: the builder emits legal rungs
+  and the validator rejects; neither exists.
+- **No Saturday.** The schedule says 5 exercises on a weekday and 8 on Saturday; it
+  wrote six identical weekdays. §6: the skeleton is built by code.
+- **`seated_calf_raise` with an open achilles issue.** The `handling` names loaded ankle
+  work explicitly. It read the pressing override and missed the ankle one.
+
+And the reasoning block says why, in its own words: *"Use schema unknown but likely
+like..."*. It guessed the output shape, because nothing gave it one.
+
+**The reading: this is evidence for §6, not against the model.** Three of the four
+failures are things the design has already ruled belong in code, and the run is what it
+looks like when none of them has been built. It says nothing yet about whether a
+non-Claude model can write a week as good as the one he trained — that needs the
+skeleton, the rules, the schema and the validator, and the question stays open.
+
+*Method note, and it is the point of the "how we work" rule:* the first draft of this
+entry said the loads "ignore the history block entirely" and named one off-rung load.
+Both were wrong, and both were caught by a two-minute query against `week_digests`
+before the entry was committed rather than after. The query is the evidence; the
+sentence was a guess.
+
+## 2026-09-07 — The validator, pulled forward. Six real weeks calibrated it, and nine of the first eleven checks were wrong
+
+Phase 6, built out of order. The running order is 3 → 4 → 5 → 6 and this jumps the
+queue; the justification is that "can we test the week response" is answerable today
+because the validator depends only on the store, which exists, and **not** on
+`RULES_OF_CREATION.md` or on the skeleton. It also has six weeks of ground truth
+sitting in the store that will never be cheaper to calibrate against.
+
+`internal/validate` + `go run ./cmd/validate`. Every check is a query over the store or
+over the person, never a judgement. What is deliberately **not** checked is whether a
+load should have gone up — that is what §6 leaves with the model, and this project has
+twice written code to read a training decision and twice deleted it the same day.
+
+**The calibration rule earned its keep on the first run.** Ruled 2026-08-30 and carried
+unused in `review_doc.md` ever since: *real week 4 is known-good, so a check that fails
+it is a wrong check.* Week 4 failed **nine times**. All nine were wrong checks:
+
+| the check said | the week said | what was actually wrong |
+|---|---|---|
+| `targetReps "15"` is not a range | he prescribes fixed counts constantly | a fixed count is legal; so is `"20 min"` and `"10 each side"`. **Empty** is the error |
+| 6 exercises, budget says 5 | every week from 3 on runs 6 on leg day | `sessionBudget` is a budget, not a count. Warn, and only when over |
+| 7 on Saturday, budget says 8 | four consecutive real weeks | under budget is never a fault |
+| `elliptical` has no targetWeightKg | it is twenty minutes on a bike | a ladder of one rung and no step beyond it is not a ladder |
+| `plank` has no targetWeightKg | it is a 30-second plank | an implement with a zero rung makes an absent load legal |
+| week 5 `leg_press` 85 > 80 under a pain override | the plan was written **before** the issue was reported | rule 4 applies from the week the issue was reported, not retroactively |
+
+That last one is the one worth keeping. `HeldAt` now carries `SinceWeek`, and the check
+applies only to a plan for a later week. A validator that marks a week wrong for failing
+to see the future would have rejected a week he trained successfully, and it would have
+done it for a reason that reads plausible in the error message.
+
+**After the fixes: weeks 3, 4, 5 and 6 pass clean.** Weeks 1 and 2 fail 10 and 8 times,
+and every failure is understood: the six retired patternIds, which were retired *after*
+those weeks were written, and **four genuinely off-rung loads in week 1** — `shrug` at
+16, `bicep_curl` at 8, `hammer_curl` at 8, `overhead_triceps_extension` at 12, against a
+dumbbell ladder that goes 2.5, 3, 5, 7.5, 10, 12.5, 15, 17.5, 20. Week 1 prescribed
+weights this gym does not own. Nobody had ever checked.
+
+**On the generated week it found everything a hand pass found, plus one thing it
+missed:** `targetSets` is **0 on all thirty slots**. The model never emitted sets at all,
+and reading the JSON by eye did not catch it. That is the argument for the validator in
+one line.
+
+It also reports the two shape deviations — `day` for `dayNumber`, `repRange` for
+`targetReps` — as findings rather than swallowing them, because "the model invented its
+own field names" is a fact about the reply, and it is exactly what strict `json_schema`
+removes at Phase 5.
+
+**Two things it deliberately does not catch, both correctly.** The generated week has
+five exercises on Saturday against a budget of eight, and `sessionBudget` is warn-on-over
+only — a threshold that would catch it would also have failed four real weeks. And
+`seated_calf_raise` with an open achilles issue goes unflagged, because rule 4 is checked
+against `observedOn` and nothing wider. `observedOn` lists only the movements **he**
+reported it on; generalising from a body part to a list of movements is the
+`kneeSensitive` boolean, deleted 2026-08-06, and it is `classify.Site`'s open bug. Both
+of these are the skeleton's job (§6), not the validator's.
+
+*What would change this:* the app exporting the effective implement. The rung check
+currently accepts a load that lands on **any** implement the movement can use, because
+107 of 122 logged rows do not say which one is meant. The check gets strictly sharper the
+day that arrives, without changing shape — `e.Implement` is already the branch it takes
+when present.
