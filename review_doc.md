@@ -533,8 +533,11 @@ that reader, goes after *"An override clears on a clean exposure"* (`SKILL.md` ~
 
 **12. Screens owed, asked for 2026-09-15:** the constraints screen (what is holding his loads,
 and what is out for pain and when it is due back), adding or swapping an exercise during a
-session (shape ruled 2026-08-06), and a Generate Plan button — which needs a decision on how
-the phone reaches the API.
+session (shape ruled 2026-08-06), and a Generate Plan button. **Ruled the same day: the UI
+design language is planned and updated before any other app work — after the API is made
+solid —** then the data-loss bugs (items 1 and 2). **The API path is ruled too:** Android
+emulator against the local API, then the backend on AWS EC2, then the emulator against EC2,
+then the phone. The SDK is set up; he will re-add the emulator.
 
 ## Ready to do — no build needed, pure JS on the dev client
 

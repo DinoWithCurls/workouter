@@ -1817,3 +1817,25 @@ question in the return-rule entry is decided.
 
 *What would change this:* a paid tier, which moves the gate; a split with no distinct day
 types, which has nothing to filter; or item 17's quality evidence favouring single days.
+
+## 2026-09-15 — The app changes its look first, and the API reaches a phone through the emulator, then EC2
+
+**His ruling on order: the API is made solid first; then the UI design language is planned
+and updated before any other app work,** then the two data-loss bugs (`review_doc.md` *Open
+2026-09-15* items 1 and 2), then the screens asked for the same day. No document for the update exists yet; the standing brief is
+`AGENTS.md`'s — design is not settled, and a session brings opinions rather than asking him to
+specify. The proposal gets written down for him to react to before anything is built.
+
+**His ruling on the path to a phone:** run the app on the Android emulator against the local
+API; when the app is right, deploy the backend to **AWS EC2**; test the emulator against that
+URL; then update the app on the phone. The 2026-09-04 entry kept the host open and leaned
+toward managed Postgres beside whatever runs the binary, for the backups of the only copy of
+his history. EC2 for the binary is now decided; where the database lives, and how it is backed
+up, is decided at deploy time.
+
+The Android SDK is set up; the emulator itself was deleted a few days before this entry and
+he will re-add it.
+
+*What would change this:* the emulator hiding something only the phone shows, which would
+move a phone check earlier.
+
