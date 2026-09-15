@@ -387,6 +387,8 @@ a per-week "moved later than last time" bit, and restore the rule. Until then ag
 call a fourth-in-the-day lift a regression and nothing says otherwise. **This is the one
 piece of judgment the rewrite lost rather than relocated.**
 
+**14. ~~The unit of a generation request should probably be the day, not the week.~~ RULED 2026-09-15: the pair.** Measured with real calls: the whole week finished 0 of 3, pairs (push 1+4, pull 2+5, legs 3+6) 6 of 6, single days 6 of 6 at twice the tokens of pairs. Built as `prompt.Context.Pairs` and `cmd/generate`; see the 2026-09-15 entries in `docs/decisions.md`. The original text follows.
+
 **14. The unit of a generation request should probably be the day, not the week.**
 Measured 2026-09-07: the prompt is 5,318, the gate leaves 2,608 for the completion, a
 decided week is ~1,192 tokens minified, and `reasoning_effort: low` has been observed
@@ -396,11 +398,15 @@ argument for the day being the shipped unit rather than the rehearsal — ~200 t
 output and a smaller thing to reason about, against a prompt that is assembled once.
 Deferred to Phase 5 rather than decided here, because it changes what agent 1 *is*.
 
+**15. ~~`prompt.Agent1Reserve` is still 2,000 and it is now known not to be a bound.~~ CLOSED 2026-09-15 by item 14:** a pair request leaves 3,600-4,000 tokens for the completion, and the most a pair has used is under 1,600. The original text follows.
+
 **15. `prompt.Agent1Reserve` is still 2,000 and it is now known not to be a bound.**
 It was left at 2,000 deliberately — cutting it makes the request smaller and the
 truncation worse, and raising it is illegal against the gate. The honest fix is item 14,
 not a different constant. Named here so the next reader does not spend a session
 re-measuring a number that cannot be provisioned.
+
+**16. ~~The 2026-09-02 tools ruling was decided on arithmetic that does not hold~~ RECORDED 2026-09-15:** *send everything, ask once* ended with item 14, for exactly the reason given here — the gate is per request — and the pairs entry in `docs/decisions.md` says so. Not a decision to add tools. The original text follows.
 
 **16. The 2026-09-02 tools ruling was decided on arithmetic that does not hold, and
 item 14 is that ruling being reversed without saying so.** Raised in a Cowork session
@@ -456,6 +462,79 @@ in milestone 1. Where the API can genuinely win is mechanical: it cannot forget 
 a rung, it can be sampled ten times with the best kept, and it reads numbers from the
 store rather than remembering them. Those are the edges that hold at week 50.
 
+
+## Open 2026-09-15 — from the code review, not yet fixed
+
+Fixed the same day and recorded in `docs/decisions.md`: the validator's three holes and its
+null-load false positive, the task's copyable example, the implement missing from history,
+the whole week as the unit, and the return rule. What follows was found and **not** fixed.
+
+**1. App: re-importing a week can delete sets already logged, while the import screen says
+they are kept.** `importPlan` keeps a logged exercise only if the same movement is still on
+the same day, discards the `dropped` count `remapDraftToPlan` returns, and overwrites the
+stored draft (`src/store/store.tsx:185`); `src/screens/import.tsx:341` says "anything you
+logged against it is kept". Reproduced with the app's own code: three sets, a rating and a
+note, gone.
+
+**2. App: an exercise note is saved only when its field loses focus.** Locking the phone does
+not take focus away — React Native's Android text input fires blur from the view's own focus
+listener only — so a note typed before the app is killed in the background is lost. Sets are
+not affected. `src/components/hero-card.tsx:123`.
+
+**3. App: a weight the rack does not have can still be logged.** The prefill is the plan's
+number, unsnapped: plan 7.5 on a dumbbell, switch to the pin-stack pill, and LOG SET records
+7.5 on a pin stack while the ladder highlights 5. And `snapToRung` rounds ties down "because
+lighter is never dangerous", which on the inverted `assist_stack` is the harder direction.
+
+**4. Validator: rule 4's ceiling runs backwards on the assist stack.** Assist 30 → 35 (easier)
+is flagged and 30 → 20 (harder) passes. Dormant while no open issue is on an assisted
+movement.
+
+**5. The history legend misdescribes `dropped`.** It says "fell within the week"; ingest
+compares against the previous exposure across weeks, and 5 of the 8 current rows are drops
+across a week boundary.
+
+**6. A change to the gym profile never reaches the store, silently.** `implements` and
+`movements` are append-only and `dbseed` inserts with `ON CONFLICT DO NOTHING`, so a new rung
+or a movement gaining an implement is skipped without a word — and "INSERT a rung between two
+existing ones" cannot work while rungs are an array in one row. The files' real source is the
+app's `src/data/*.json`. Cheapest fix: `dbseed` diffs file against store and fails.
+
+**7. Two prompt builders.** `cmd/server`, `cmd/measure` and `scripts/run.py` still assemble the
+retired request (SKILL.md, the raw profile, no budget, no validator), and `/v1/prompt` quotes
+71 where admission is 74. Delete them together with `prompt.Build`, `digest.Text` and
+`load.SkillRules`; the Generate Plan endpoint should be built on `prompt.Context`.
+
+**8. Postgres listens on every interface while OrbStack runs,** and the macOS firewall lets
+OrbStack through. One line in `docker-compose.yml`: `"127.0.0.1:5433:5432"`.
+
+**9. The API model prescribes what an open issue's handling names.** Every week generated on
+2026-09-15 put knee- or ankle-loading work the knee-and-achilles handling names as aggravating
+into leg day — goblet squats, hack squats, lunges, step-ups, loaded calf raises — six or seven
+exercises a week; nothing checks it. See
+the return-rule entry in `docs/decisions.md` — the checkable version needs joint-load facts on
+movements, and that is his call.
+
+**10. `weeks` cannot hold a generated plan and a real one for the same week** —
+`PRIMARY KEY (week, kind)`. Item 17's hold-one-out comparison needs both, so generated weeks
+stay in `runs/` until the key changes.
+
+**11. `SKILL.md` does not yet carry the return rule.** His edit. The paragraph, written for
+that reader, goes after *"An override clears on a clean exposure"* (`SKILL.md` ~line 88):
+
+> **What was taken out for pain comes back.** An exercise swapped out or dropped because of pain
+> never gets that clean exposure unless it is prescribed again, so bring it back. It is due back
+> once no open issue covers that body part — straight away if the issue has cleared, and after
+> two weeks away if the pain was never written up as an issue. Bring it back one rung below the
+> last load he lifted without pain (the lightest rung if the logs show none), at most one
+> returning exercise per session, never first, and say in its `notes` that it is a return and to
+> stop if it hurts. That session is its clean exposure: if it goes without pain, the override is
+> spent. Pain again and it is out again, and the two weeks start over.
+
+**12. Screens owed, asked for 2026-09-15:** the constraints screen (what is holding his loads,
+and what is out for pain and when it is due back), adding or swapping an exercise during a
+session (shape ruled 2026-08-06), and a Generate Plan button — which needs a decision on how
+the phone reaches the API.
 
 ## Ready to do — no build needed, pure JS on the dev client
 

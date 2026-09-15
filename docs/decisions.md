@@ -1682,3 +1682,138 @@ already assembled.
 *What would change this:* a paid tier, which moves the gate and makes all of this
 arithmetic rather than design. Not spent, and not the point of milestone 1 — the question
 is whether the model can write the week, not whether a bigger budget can hide the answer.
+
+## 2026-09-15 — The judge had holes, the task handed over a slot to copy, and early weeks may be janky
+
+A code review of both repos, and every item below was reproduced before it was fixed.
+
+**The validator trusted what the model named.** Agent 1 names an implement on every slot,
+and `rungOK` took the name at its word: one the gym does not have (`"cable"`) switched the
+rung check off, and a real but wrong one passed any load its ladder happened to have —
+`lat_pulldown` at 7.5 "on a dumbbell". Rule 4 compared against the week the reply claimed,
+so a reply with no `week` turned the pain-override check off. Days numbered other than
+1..N passed here and fail the app's import. A null load on a movement with a bodyweight
+option (`walking_lunge`) was an error, and a generated week hit it. All fixed and tested:
+a named implement must exist and suit the movement; the week comes from the caller and a
+missing or wrong echo is a finding; with no week known anywhere every open issue applies;
+pain ceilings are taken as of the week judged; a null load is judged on the implement the
+slot is on.
+
+**The task's output example was his real week 6 day 1** — `incline_chest_press`, 3 × 8-10
+at 7.5 on a dumbbell, the movement under the live shoulder issue at its held load. A model
+that copied the example and a model that read the history wrote the same slot, so "it held
+the pressing load" stopped being evidence of anything. The shape is now placeholders.
+
+**The rules asked for evidence the prompt never carried.** "Keep the implement his history
+shows" — and no history line showed one, the rule-5 shape again. Migration `0005` adds
+`week_digests.implement` (the log's, else the plan's) and history renders `@implement`
+where it is not the movement's first listed one. 23 of 87 digests carry one.
+
+**His ruling: weeks 1-3 are allowed to be janky, and the code follows the current
+library.** The early library lacked information and had to break; someone starting now
+starts on the current one and never meets that. So the calibration baseline is **weeks
+4-6 clean**. Week 3 now fails once — its plan calls a Smith squat `barbell`, written four
+hours before the 2026-07-26 split gave the Smith its own implement — and the check stays
+strict rather than bending to it. Ingest reads history in today's library the same way: an
+implement the movement can no longer use is stored as none (only that Smith squat).
+
+*Found on the way:* the local database had been migrated from an uncommitted draft of
+`0001_init.sql`, edited after it was applied, so `dbmigrate` refused every new migration.
+It held only re-derivable data and was rebuilt from clean; all five committed migrations
+now apply and match their files.
+
+*What would change this:* a real week from 4 on failing a check — which, under the
+calibration rule, would make the check wrong.
+
+## 2026-09-15 — What was taken out for pain comes back
+
+**Nothing brought it back.** Rule 4 says to substitute a gentler variant when pain shows
+up, and the only thing that ends an override is a clean exposure — the same movement
+logged again, same or higher load, no pain. A substituted movement is never logged again,
+so its override never ends, and neither rulebook said when to try it again. Both writers
+failed, in opposite directions:
+
+- **The skill never brought them back.** `lying_triceps_extension` has been out since
+  week 4 ("Wrists started hurting") with no issue entry anywhere. The six knee-dominant
+  movements the old `kneeSensitive` flag covered were never prescribed in weeks 1-6 —
+  including week 6, written the day after that flag's profile entry was retired.
+  `overhead_triceps_extension` came back in week 6 only because Claude happened to pick it.
+- **The API model brought them back at random** — leg extension, Bulgarian split squats,
+  goblet squats, lunges, step-ups — straight into the open knee-and-achilles issue, whose
+  own handling names "deep loaded knee flexion", "open-chain knee extension" and "driving
+  off the toes". The validator flagged none of it; it checks only `observedOn`.
+
+**His ruling, 2026-09-15, the return rule:** an exercise taken out for pain is due back once
+no open issue covers that body part — at once if the issue has cleared, after two weeks
+away if the pain was never written up. It returns one rung below the last load he lifted
+without pain (the lightest rung if the history shows none), at most one returning exercise
+a session, never first, with a note to stop if it hurts. That session is its clean
+exposure; pain again and it is out again, and the two weeks start over.
+
+**Carried:** `RULES_OF_CREATION.md` has the rule. Its evidence reaches the prompt as an
+`OUT FOR PAIN` list — movements whose last logged week carries a note that mentions pain
+and that no plan has prescribed since, with how long each has been away and what the note
+said. That list is an index from the keyword flag, not a ruling. It started at the end of
+the history block, and the first two generated weeks brought nothing on it back —
+`lying_triceps_extension` due, and no open issue anywhere near a wrist — so it moved into
+the task. The returning exercise's note is one sentence code writes, until agent 2 exists.
+
+**Not yet carried to `SKILL.md`.** Item 12's ruling makes `SKILL.md` authoritative for the
+judgment, and it is his to edit; the paste-ready paragraph was handed over on 2026-09-15.
+Until he adds it, this entry is the register of the divergence.
+
+**Still open, and his:** which movements an open issue covers is judgment, and the model
+judged it badly. Making "leg extension under a knee issue" checkable needs facts about
+which joints each movement loads. The glossary already says a Movement knows that, but it
+sits close to the 2026-08-06 `kneeSensitive` ruling, so it is not decided here.
+
+*What would change this:* a returning exercise that hurts him on its return week — which
+would say the two weeks, or the rung, are the wrong numbers.
+
+## 2026-09-15 — The unit is the pair, a week is repaired from its findings, and "send everything, ask once" is over
+
+**Measured with real calls before it was ruled**, same prompt material, `reasoning_effort:
+low` (`runs/20260915-191016-unitprobe-*`):
+
+| unit | requests a week | finished | reasoning | validator errors | tokens a week |
+|---|---|---|---|---|---|
+| whole week | 1 | **0 of 3** | 1,953-2,109, cut off | no week came back | — |
+| pair (push 1+4, pull 2+5, legs 3+6) | 3 | **6 of 6** | 837-1,130 | 2 and 3 | ~16.3k |
+| single day | 6 | **6 of 6** | 537-1,023 | 0 | ~29.5k |
+
+**The week cannot be trimmed back into range.** A decided week is ~1,170 tokens, which leaves
+~1,300 for reasoning at the old prompt, and five of the seven week calls on record reasoned
+past that. What makes a smaller request fit is the **filter**: a push request needs only push
+movements, their ladders and their history, which takes 1,300-1,600 tokens off the prompt.
+That is why the unit is *sessions of one type* and not *one day* — a pair gets exactly the same
+filter as a day, costs half as much (about 12 generated weeks a day against the 200,000 TPD cap
+instead of 6), and "day 4 is a variation on day 1" is decided inside one request.
+
+**His rulings: pairs are the unit, and a generated week must reach zero validator errors.**
+
+**Item 16, recorded rather than quietly overtaken:** the 2026-09-02 ruling rested on
+one-request arithmetic, and the gate is per request. A week is now three requests. That is
+not a decision to add tools.
+
+**How zero errors is reached, measured, and why it is not "the model got it right":** every
+error in the first pair-built weeks was one of three kinds. A mechanical field — the implement
+of a movement that loads only one way (`seated_leg_curl` "on plate_loaded", four of five) —
+which code now fills. A validator bug (a bodyweight lunge's null load), fixed. And real
+mistakes — an invented `standing_calf_raise`, an off-ladder overhead press, per-set rep
+schemes the app would misread — which go back to the model with the findings, up to two
+repairs. `go run ./cmd/generate` on week 7: three weeks at **0 errors and 0 warnings** under the
+validator of the time (one after a repair). **Judged again under the rep-shape check that
+followed, they carry 10, 13 and 10 errors**, every one a per-set rep scheme — so no whole week
+has yet passed the current validator end to end. Under that check a fourth week's push pair
+came back with **11 errors and was clean after one repair**, and its pull pair was clean on the
+first ask, before the run was stopped for the session. The "one target for every set" sentence
+was added after that and has not been run.
+
+**Zero errors is legal, not safe.** Every generated week put work the open knee-and-achilles
+issue names as aggravating into leg day, raised pressing inside the week at least once, and
+brought nothing on the OUT FOR PAIN list back. None of that is a validator error. The command
+prints so when it writes a plan, and no generated week should be trained until the joint-load
+question in the return-rule entry is decided.
+
+*What would change this:* a paid tier, which moves the gate; a split with no distinct day
+types, which has nothing to filter; or item 17's quality evidence favouring single days.
