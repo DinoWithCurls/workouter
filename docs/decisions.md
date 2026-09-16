@@ -2105,3 +2105,22 @@ Migration 0007 is additive; the history rows were rebuilt by `dbingest`. Weeks 4
 from 41 errors to 7, all real and all already ruled his mistakes. One pin names a data gap
 rather than a mistake: week 1's "couldn't complete" is stored as no difficulty, so week 2's
 seated-row reduction looks unexplained. The app owes an outcome field.
+
+## 2026-09-16 — A repair message names the number that passes, and a week is budgeted at its worst case
+
+Two week-7 runs failed the same afternoon, ~42k tokens, no week.
+
+**Run 1** was refused on its last pair after two pairs were paid for. `budget` measured each
+pair with no other day decided, and a real week's later pairs also list what the decided
+days use: 425 predicted, 504 real, ceiling 500. `budget` now measures each pair with the
+latest stored week standing in for the other days, `generate` preflights every pair that
+way before its first call, and the task ceiling is 650 (worst case 556; TOTAL at most
+4,811 of 5,500).
+
+**Run 2** spent both repairs on one slot: an assisted pull-up, never logged, at 5kg of
+assist. The `first-load` error said the number was wrong and that bigger is easier, and
+the model answered 10, then 5. The error now names the smallest rung that passes ("Set
+targetWeightKg to 50kg or more"). **The general rule: a finding the repair loop acts on
+says what would pass, not only what failed.**
+
+Across both runs the one-step rule raised no error.
