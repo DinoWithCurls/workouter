@@ -500,6 +500,13 @@ or a movement gaining an implement is skipped without a word — and "INSERT a r
 existing ones" cannot work while rungs are an array in one row. The files' real source is the
 app's `src/data/*.json`. Cheapest fix: `dbseed` diffs file against store and fails.
 
+**7. CLOSED 2026-09-16.** `cmd/server`, `cmd/measure`, `cmd/probe0` and `scripts/run.py`
+deleted, along with `prompt.Build`, `digest.Text` and `load.SkillRules`. The hazard was
+sharper than this item said: `/v1/generate` was a live endpoint wired to the retired
+builder, so a Generate Plan button pointed at it would have shipped a week with no budget,
+no validator, no constraints and no holds. The endpoint gets rebuilt on `prompt.Context`
+when the button is. *(original text below)*
+
 **7. Two prompt builders.** `cmd/server`, `cmd/measure` and `scripts/run.py` still assemble the
 retired request (SKILL.md, the raw profile, no budget, no validator), and `/v1/prompt` quotes
 71 where admission is 74. Delete them together with `prompt.Build`, `digest.Text` and
@@ -507,6 +514,11 @@ retired request (SKILL.md, the raw profile, no budget, no validator), and `/v1/p
 
 **8. Postgres listens on every interface while OrbStack runs,** and the macOS firewall lets
 OrbStack through. One line in `docker-compose.yml`: `"127.0.0.1:5433:5432"`.
+
+**9. CLOSED 2026-09-16.** Joint-load labels on 40 of 72 movements, constraints resolved to
+movement ids server-side, three levels ruled by him (`light` default, `block` only on his
+word), and the checks to enforce them. Week 7's generated plan went from 0 errors to 28
+under them. *(original text below)*
 
 **9. The API model prescribes what an open issue's handling names.** Every week generated on
 2026-09-15 put knee- or ankle-loading work the knee-and-achilles handling names as aggravating
