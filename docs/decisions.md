@@ -2016,3 +2016,70 @@ version control.
 
 *What would change this:* a week under these rules that stalls him — loads that never move
 because the rep trigger is never met — which would say the trigger, not the cap, is wrong.
+
+## 2026-09-16 — Smith squats and calf raises stay `light`, and the profile moves into the database
+
+**Two rulings from him, answering `STATE.md`'s two owed decisions.**
+
+1. **`light` is fine for now** for Smith squats and loaded calf raises. The latest generated
+   week puts a Smith squat and two calf raises in day 6 under the load he last carried, and
+   that stands. Revisit if either brings the knee or the achilles back.
+2. **The profile lives in the database, and the finished product has no
+   `user-profile.json`.** His reason is the product, not the backup: *if this app is to be
+   usable by someone else, plan generation has to be decoupled from him, and the end user
+   has to be told what they are expected to provide.* The profile becomes something a user
+   enters and edits in the app (the profile page on his FE list), not a file somebody
+   hand-writes.
+
+**How this fits the three stages ruled earlier today.** It does not undo them. The skill
+still reads the file and still writes his real weeks, so the file stays the writer until
+stage 2. What changes is the destination: at stage 2 the whole profile, not only `holds`,
+moves to the database and is written through the API.
+
+**What it exposes, found while checking what "in the database" would take.** The store is
+one person wide. `weeks` is keyed `(week, kind)` and `week_digests` `(week, movement_id)`,
+with no person column. `implements` is one home gym, shared by everyone. Every command
+hard-codes `personID = "default"`. `person.profile` is kept as unshredded JSON *because
+its shape was still moving*, and `prompt.Person` rejects any key not on a list written
+for his file. `RULES_OF_CREATION.md` addresses "he" throughout, which is harmless, since
+the reader is only ever one person, but it is written from his history. None of this is
+wrong for milestone 1. All of it has to change before a second person can exist, and a
+person-keyed migration costs least while there is exactly one person's data to move.
+
+**The profile gets a schema, which reverses the 0001 reasoning on purpose.** "Do not
+extract a column until it will not change" was right for a file he edited by hand. A
+profile a stranger fills in through a form is a contract, and the contract is the list of
+expectations he asked for: what the user must state, what is optional, and what the
+system derives on its own.
+
+*What would change this:* nothing about the destination. The order is open: see
+`workouter-api/STATE.md`.
+
+## 2026-09-16 — A load climbs one step on its own ladder, not a percentage
+
+**His ruling:** replace the percentage cap with a step count, two steps as the hard limit
+*"or if you want take just one step."* **One step was taken.** Two would allow 5 → 10kg on
+a dumbbell (+100%), and the shoulder flare followed a single +50% step.
+
+**Why the percentage failed, which he found:** the smallest step on a light load is always
+a large percentage. Pin stacks move only in 5kg (25 → 30 is +20%), dumbbells in 2.5
+(5 → 7.5 is +50%). `validate.stepSizes` refused anything over 10% with no exception, so
+every pin-stack and plate load under 50kg and every dumbbell weight was frozen for good.
+The rules' own escape, *add reps, then take the rung*, was invisible to the check. The
+5% isolation tier was that session's reading of the ACSM range, never his, and it is gone.
+A session also answered his question by assuming a 2.5kg step on a pin stack without
+reading `gym-profile.json`. The ladders are in the data, and that is where to read them.
+
+**Built:** `Facts.MaxSteps` (1) replaces `StepCapPct`. `stepsBetween` counts rungs on the
+implement's ladder, including `beyondStep` past the top and the odd 3kg dumbbell pair
+(so 2.5 → 5 is two steps), and counts down on the assist stack, which needs no bodyweight.
+Rules 1 and 2 were rewritten in `RULES_OF_CREATION.md` (rules block 1,519 / 1,600, budget
+exits 0) and in `skill-v2/SKILL.md`. Whether a step is *earned* (reps beaten) stays with the
+model; the check only counts.
+
+**Calibration, weeks 4-6:** step-size findings 34 → 4. Three are the false alarms in
+`TRACKER.md` (lat pulldown against the light day twice, Smith squat across two machines);
+one is real: leg press 70 → 80, two plate steps, in week 4.
+
+*What would change this:* a week where one step at a time stalls a heavy lift that could
+safely take two, which would argue for a larger limit on heavy loads only.
