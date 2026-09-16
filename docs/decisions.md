@@ -2083,3 +2083,25 @@ one is real: leg press 70 → 80, two plate steps, in week 4.
 
 *What would change this:* a week where one step at a time stalls a heavy lift that could
 safely take two, which would argue for a larger limit on heavy loads only.
+
+## 2026-09-16 — Calibration pins its expected errors instead of demanding none
+
+`validate -all` demanded zero errors from six weeks he has ruled partly wrong, so it failed
+every run and caught nothing. It now compares against `cmd/validate/calibration.txt`: 31
+errors, each pinned with a reason. A NEW error (a check got stricter or broke) or a GONE
+one (a check got looser) fails, and the fix is to read it, then fix the check or rule on
+the week, then `-all -pin`. Verified by deleting one pin and watching it fail.
+
+**Three false alarms were fixed before pinning, so none got pinned as truth:**
+- a history row describes the week's *last* session, so week 3's light lat-pulldown day
+  (20) hid the heavy one (30). Rows now keep `top_load_kg`, and a step counts from it;
+- week 3's Smith squat was logged as "barbell", an implement the library has since taken
+  away from it, and its 5kg was plates only where week 4's 25 counted the bar.
+  `implement_outgrown` marks such a row, and no load is compared to it;
+- a lighter second slot of a movement is not a reduction when another slot that week
+  still carries the load (week 5 triceps pushdown, day 1 at 30, day 4 at 25).
+
+Migration 0007 is additive; the history rows were rebuilt by `dbingest`. Weeks 4-6 went
+from 41 errors to 7, all real and all already ruled his mistakes. One pin names a data gap
+rather than a mistake: week 1's "couldn't complete" is stored as no difficulty, so week 2's
+seated-row reduction looks unexplained. The app owes an outcome field.
