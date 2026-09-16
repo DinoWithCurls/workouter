@@ -486,6 +486,13 @@ number, unsnapped: plan 7.5 on a dumbbell, switch to the pin-stack pill, and LOG
 7.5 on a pin stack while the ladder highlights 5. And `snapToRung` rounds ties down "because
 lighter is never dangerous", which on the inverted `assist_stack` is the harder direction.
 
+**4. CLOSED 2026-09-16.** Wider than this item said and no longer dormant: all four load
+comparisons ran backwards on the assist stack, not just rule 4's ceiling, and `light` would
+have demanded LESS assistance under a pain issue — the movement getting harder.
+`validate.effective` converts a number into the load it represents (bodyweight minus the
+pin) once, so no check branches on it. Tested rather than calibrated: he has never logged
+one of the three movements on that stack. *(original text below)*
+
 **4. Validator: rule 4's ceiling runs backwards on the assist stack.** Assist 30 → 35 (easier)
 is flagged and 30 → 20 (harder) passes. Dormant while no open issue is on an assisted
 movement.
@@ -493,6 +500,10 @@ movement.
 **5. The history legend misdescribes `dropped`.** It says "fell within the week"; ingest
 compares against the previous exposure across weeks, and 5 of the 8 current rows are drops
 across a week boundary.
+
+**6. CLOSED 2026-09-16.** `dbseed` diffs the files against the store before inserting and
+refuses, naming the fields that differ. Reported, never repaired — repairing means an
+UPDATE on an append-only table. Verified by breaking it. *(original text below)*
 
 **6. A change to the gym profile never reaches the store, silently.** `implements` and
 `movements` are append-only and `dbseed` inserts with `ON CONFLICT DO NOTHING`, so a new rung
@@ -511,6 +522,8 @@ when the button is. *(original text below)*
 retired request (SKILL.md, the raw profile, no budget, no validator), and `/v1/prompt` quotes
 71 where admission is 74. Delete them together with `prompt.Build`, `digest.Text` and
 `load.SkillRules`; the Generate Plan endpoint should be built on `prompt.Context`.
+
+**8. CLOSED 2026-09-16.** `127.0.0.1:5433:5432`. *(original text below)*
 
 **8. Postgres listens on every interface while OrbStack runs,** and the macOS firewall lets
 OrbStack through. One line in `docker-compose.yml`: `"127.0.0.1:5433:5432"`.

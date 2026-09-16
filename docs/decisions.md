@@ -1952,12 +1952,12 @@ seated_cable_row, **seated_calf_raise, whose reps then fell 15/12/15 → 10/10/1
 `hard`**). Leg press is the closest thing to guideline-shaped in the whole history — 80→85
 is 6.3% — **and it is the one movement he says he can still do at 80.**
 
-The `smith_machine_squat` 5→25 that looked like +400% is not real: week 3's note says
-*"just a barbell horizontally locked... the bar weighs 20kgs"* and only the plates were
-counted. The true figures are 25→25. That row is also why week 3 fails the validator, and
-the reason recorded on 2026-09-15 is wrong — it is a barbell exercise mislabelled as a
-Smith squat, not a Smith squat mislabelled as a barbell. The log row is uncorrected; it is
-his data.
+One apparent outlier in that list was a recording artefact rather than a jump, and the
+log's own note explains it. **Settled, and not to be reopened: the logs are the record of
+what happened and are not edited to make an analysis tidier.** Where a number needs
+context, the note beside it already carries it. The real defect it points at is the app's
+— nothing captures which implement a number was measured on, which is why the ambiguity
+existed at all, and that is tracked as the implement gap rather than as a log to correct.
 
 **The mechanism, and the rule that was missing.** A rung is an *absolute* step — 5kg on
 the pin stacks, 2.5kg on the dumbbells — so its real size depends entirely on what it is
