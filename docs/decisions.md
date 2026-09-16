@@ -1839,3 +1839,95 @@ he will re-add it.
 *What would change this:* the emulator hiding something only the phone shows, which would
 move a phone check earlier.
 
+
+## 2026-09-16 — The file is the source of truth until the skill stops reading it, and that has three stages
+
+**The question, asked by him after a session spent contradicting itself:** if the backend
+exists, why does the app still bundle a copy of the movement library, and why is a new
+fact being written into a JSON file instead of a table?
+
+**It was answered three different ways in one session before it was answered from the
+constraints.** The first answer was "the file is canonical, the app needs it offline" —
+generic best practice, and it did not survive the observation that his gym profile is
+called *Home gym (Bengaluru)*. The second was "the app's copy is fine, the skill's copies
+are the duplication" — which has it backwards: the skill's references were the original,
+and `sync-skill-data.js` pushes app → skill, an inversion that is exactly why `skill-v2`
+once fell a version behind. The third was "the database should be the source of truth",
+correct as a target and wrong as an instruction for this week. None of the three was
+derived; each was produced under push-back. The entry is written this way on purpose,
+because the failure was the method and not any one of the answers.
+
+**Derived properly, it is a one-line question: who can read it.**
+
+| consumer | reads | can it query Postgres? |
+|---|---|---|
+| the skill | files under `~/.claude/skills/...` | no — and it writes his next few real weeks |
+| the app | its own bundle | no — and there is no release this weekend |
+| the API generator | Postgres | yes |
+
+A source of truth has to be readable by every consumer, and only a git-tracked file is.
+So **the file is the source of truth, and the database and the app bundle are both
+generated from it.** One writer, one direction, three outputs — a build, not a
+duplication. It flips to the database when the last consumer that cannot query it is
+gone, which is the skill retiring, which is the milestone-1 question. **The architecture
+question and the milestone question are the same question**, and it resolves in the right
+order without anybody forcing it.
+
+**The three stages, each triggered by an event and not a date:**
+
+1. **Now.** File is source of truth; `dbseed` fills Postgres, `sync-skill-data` fills the
+   skill. Load-pattern labels go in `movement-library.json`; a hold goes in
+   `user-profile.json`.
+2. **The API writes a week he actually trains** — it passes the validator *and* the
+   joint-load checks *and* he does it. The skill stops being the writer, and `holds`
+   becomes a table: until the constraints screen exists he says it out loud either way, and
+   it is written through the API instead of by hand into his profile.
+3. **The phone can reach the API** (emulator → EC2 → phone, ruled 2026-09-15). Reference
+   data flips: the database is authoritative, the app fetches and caches, its bundle
+   becomes a generated seed rather than the original. `sync-skill-data.js` is deleted and
+   the skill's references go with it.
+
+**Why this is not a trap:** `internal/prompt`, `internal/validate` and `cmd/generate` do
+not import `internal/load` and cannot read a JSON file. The API already reads only
+Postgres. Flipping the source of truth changes how the database is *filled*, not how
+anything *generates*. The expensive half is already done and already pointing at stage 3.
+
+**The cost of staying at stage 1, stated so it is not a surprise:** a rung still cannot be
+inserted between two existing ones. `implements` is append-only by trigger with `rungs` as
+an array in one row, and *the append-only rule exists because the app bundles a copy* —
+the 0001 comment says so in as many words. Remove the copy at stage 3 and the rule's
+reason goes with it. Until then a new rung is an edit plus a reseed. That is `review_doc.md`
+item 6.
+
+**The rule that came out of it, and the one to apply next time before theorising:** data
+goes where it is *written* and where it must be *read*, in that order. Written by a human
+and read by the app with no network → a file in the app repo. Written by a human and read
+only by the server → wherever the server reads. Written by the system → the database.
+Written by the user at runtime → the database. And: do not remove a duplicate that is
+buying offline capability; remove duplicates that have no single writer.
+
+*What would change this:* the skill retiring, which starts stage 2 the same day.
+
+## 2026-09-16 — His profile has two copies, no sync and no version control
+
+Found while carrying the hold to the thing that would act on it. `sync-skill-data.js`
+syncs `movement-library.json` and `gym-profile.json` to both skill destinations, and those
+four were verified in sync. **It does not sync `user-profile.json`, because that file has
+no home in the app repo** — the app does not need his profile. So the profile exists twice,
+at `skill-v2/references/` and under `~/.claude/skills/`, kept level by hand.
+
+They were identical, which is luck rather than design: the live copy had not been touched
+since 2026-08-27 and would have had none of today's additions. A hold written into one of
+them is invisible to the skill reading the other, which is the whole point of writing it.
+
+**Neither location is a git repository.** `skill-v2/` is not under version control and
+neither is the installed skill. The only copy of his open issues — one of which is a live
+medical report — has no history, no backup and no diff. `movements` and `implements` are
+protected by an append-only trigger and a hard rule; the file that actually holds his body
+is protected by nothing.
+
+Copied v2 → live for now, so the hold reaches the skill. **Where the profile lives
+canonically, and whether it goes into a repo, is his: it is his data and it is medical.**
+Open in `review_doc.md`.
+
+*What would change this:* nothing about it is settled; it is a defect waiting on a ruling.

@@ -12,6 +12,9 @@
         "Set the seat so the handles start at shoulder height, not up by your ears",
         "Press up without shrugging — keep the ribs down",
         "Stop just short of locking the elbows"
+      ],
+      "loadPatterns": [
+        "overhead_press"
       ]
     },
     {
@@ -24,6 +27,9 @@
         "Soft knees, brace the core — no swinging the weight up",
         "Lead with the elbows, not the hands",
         "Stop at shoulder height, no higher"
+      ],
+      "loadPatterns": [
+        "shoulder_flye"
       ]
     },
     {
@@ -73,6 +79,9 @@
         "Move your head back out of the way, press up, then bring it back under at the top",
         "Ribs stay down; leaning back to get the bar up turns this into a bad incline press",
         "Start light. This is the one movement where a stall means the bar is over your head"
+      ],
+      "loadPatterns": [
+        "overhead_press"
       ]
     },
     {
@@ -86,6 +95,9 @@
         "Press up and slightly together; the dumbbells should nearly meet overhead",
         "Stop just short of locking the elbows",
         "Getting them into position is the hard part — bring the knees up and kick them to the shoulder one at a time"
+      ],
+      "loadPatterns": [
+        "overhead_press"
       ]
     },
     {
@@ -98,6 +110,9 @@
         "Arms stay straight — this is a raise, not a curl",
         "Stop at shoulder height; going higher hands the work to the traps",
         "No swinging from the hips. If you have to rock, the weight is too heavy"
+      ],
+      "loadPatterns": [
+        "shoulder_flye"
       ]
     },
     {
@@ -208,6 +223,9 @@
         "Hinge to about 45°, flat back, and do not let it round even on the last rep",
         "Pull to the bottom of your ribs, elbows back past your sides",
         "If the back rounds or the torso starts rising to help, the set is over — put it down"
+      ],
+      "loadPatterns": [
+        "loaded_spinal_hinge"
       ]
     },
     {
@@ -232,6 +250,9 @@
         "Pad sits just below the hip bones, so the hinge happens at the hip and not in your spine",
         "Come up until your body is a straight line and STOP — arching back past straight is where this one goes wrong",
         "Bodyweight first for several weeks; hold a plate across the chest only once that is easy"
+      ],
+      "loadPatterns": [
+        "loaded_spinal_hinge"
       ]
     },
     {
@@ -245,6 +266,9 @@
         "Flat back from the first inch — the rep is over the moment it rounds, no matter how much is left",
         "Push the floor away rather than yanking the bar up; hips and shoulders rise together",
         "Set it down between reps and reset. Bouncing it off the floor is how people get hurt"
+      ],
+      "loadPatterns": [
+        "loaded_spinal_hinge"
       ]
     },
     {
@@ -293,6 +317,9 @@
         "Upper arms stay vertical and still — only the forearms move",
         "Lower under control to just above your forehead, not onto it",
         "Keep elbows tucked; if they flare out, the load drifts off the triceps"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -344,7 +371,10 @@
           ]
         }
       },
-      "defaultRomVariant": "upright"
+      "defaultRomVariant": "upright",
+      "loadPatterns": [
+        "horizontal_press"
+      ]
     },
     {
       "id": "wrist_curl_machine",
@@ -356,6 +386,9 @@
         "Forearms stay flat on the pad — the only joint moving is the wrist",
         "Let the hand drop all the way down for a full stretch before curling back up",
         "Go light and go slow; the wrist has no room to cheat and nothing to spare"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -368,6 +401,9 @@
         "Forearms stay pinned to the thighs or the bench; only the hands move",
         "Palms up, and let the weight roll to the fingertips at the bottom before curling it back",
         "High reps and light weight — this is a small muscle with a small range"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -380,6 +416,9 @@
         "Palms face down the whole rep — that overhand grip is what moves the work to the top of the forearm",
         "Expect to use much less weight than a normal curl. That is correct, not a step backwards",
         "Elbows pinned at your sides; wrists stay straight and firm, not flopping back"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -392,6 +431,9 @@
         "Stand tall, shoulders back, ribs down — don't let the weight round you forward",
         "Short controlled steps, and know where you are putting them down before you pick them up",
         "The set ends when your grip goes, and that is the point. Log reps as seconds carried"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -404,6 +446,9 @@
         "Set the seat so the handles sit at mid-chest, not up at your throat",
         "Press forward; don't shrug the shoulders up toward your ears",
         "Stop just short of locking the elbows"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -416,6 +461,9 @@
         "The bench angles up ~30-45° — press up AND forward, not straight up overhead",
         "Shoulder blades pinned back against the pad",
         "Don't bounce out of the bottom"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -428,6 +476,9 @@
         "Face OUT with your back on the pad — the opposite of the rear delt fly",
         "Slight bend in the elbows, held the whole way",
         "Bring the pads together in front of the chest, squeeze, then control them back"
+      ],
+      "loadPatterns": [
+        "shoulder_flye"
       ]
     },
     {
@@ -440,6 +491,9 @@
         "Step forward far enough that there is tension before the first rep",
         "Slight forward lean, soft elbows",
         "Bring the handles together in front of you; don't let them snap back"
+      ],
+      "loadPatterns": [
+        "shoulder_flye"
       ]
     },
     {
@@ -453,6 +507,9 @@
         "Set the bench so the bar comes down to your LOWER chest, not your throat",
         "The escape: twist the bar to hook it back on the rails — practise that once, unloaded, before your first working set",
         "Shoulder blades pinned back and down against the bench the whole set"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -467,6 +524,9 @@
         "Bar comes down to the LOWER chest, elbows tucked to about 45°, not flared straight out",
         "Shoulder blades pinned back and down; feet flat and driving into the floor",
         "Never use collars when pressing alone — the last resort is tipping the plates off one end"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -480,6 +540,9 @@
         "Sit on the bench with the dumbbells on your thighs, then kick them back one at a time as you lie down",
         "Lower until the elbows are level with your ribs; going deeper strains the shoulder",
         "Press up and slightly together, stopping just short of locking the elbows"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -493,6 +556,9 @@
         "Set the seat so the handles start level with your mid-chest",
         "Press without shrugging the shoulders up; blades stay flat against the pad",
         "Stop just short of locking the elbows"
+      ],
+      "loadPatterns": [
+        "horizontal_press"
       ]
     },
     {
@@ -505,6 +571,9 @@
         "Soft bend in the elbows, held fixed for the whole rep — if the elbows open and close, you are pressing, not flying",
         "Open only until the upper arms are level with the bench. Deeper is not a better stretch, it is a shoulder problem",
         "Much lighter than you would press. This one punishes ego immediately"
+      ],
+      "loadPatterns": [
+        "shoulder_flye"
       ]
     },
     {
@@ -518,6 +587,10 @@
         "Hands under the shoulders, elbows going back at about 45°, not flaring straight out",
         "Chest to within a fist of the floor and back up",
         "Needs no equipment and no queue — this is the fallback when every bench is taken"
+      ],
+      "loadPatterns": [
+        "horizontal_press",
+        "wrist_load"
       ]
     },
     {
@@ -554,6 +627,9 @@
         "Feet placed a little high on the platform — it spares the knees",
         "NEVER lock the knees out at the top",
         "Never let the knees cave inward, and stop short of the depth where the hips curl off the pad"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -566,6 +642,9 @@
         "Go light and slow — of everything here, this loads the knee joint most directly",
         "Pause at the top; don't kick or swing the weight up",
         "Control the way down as well as the way up — the lowering is where the joint is loaded longest"
+      ],
+      "loadPatterns": [
+        "knee_extension_open_chain"
       ]
     },
     {
@@ -615,6 +694,10 @@
         "Balls of the feet on a platform, heels free to drop below it for a full stretch",
         "All the way up onto the toes, pause at the top — bouncing does nothing",
         "Keep the knees straight — that's what puts the load on the calves, not the knees"
+      ],
+      "loadPatterns": [
+        "loaded_ankle",
+        "toe_drive"
       ]
     },
     {
@@ -628,6 +711,9 @@
         "Balls of the feet on the platform, heels dropping below for a full stretch",
         "Knees stay bent the whole time — that bend is the point, it shifts the work off the calf's upper head onto the soleus underneath",
         "Slower than it feels like it needs to be — pause at the top and the bottom"
+      ],
+      "loadPatterns": [
+        "loaded_ankle"
       ]
     },
     {
@@ -640,6 +726,9 @@
         "This is a hip hinge, not a squat — the knees stay soft and barely bend, so it loads the legs without knee flexion",
         "Push the hips back like closing a car door with them; chest stays up, back stays flat",
         "Lower only as far as your back stays flat — usually mid-shin, not the floor"
+      ],
+      "loadPatterns": [
+        "loaded_spinal_hinge"
       ]
     },
     {
@@ -664,6 +753,9 @@
         "Dumbbell held vertically against the chest, elbows tucked in",
         "Sit back and down, chest up — knees track over the toes, never inward",
         "Depth is not the goal here — stop where the lower back starts to round"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -677,6 +769,9 @@
         "Feet a little higher on the platform takes load off the knee and puts it on the glutes and hamstrings",
         "Stop the descent before the hips curl under and the lower back leaves the pad",
         "The escape: the handles release the catches — know where they are before you start, and if it goes wrong you re-rack, you don't fight it"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -690,6 +785,9 @@
         "Feet slightly in front of the bar, not underneath it, so your knees aren't forced forward",
         "The escape: twist the bar to hook it back on the rails — practise that once, unloaded, before your first working set",
         "Depth is not the goal while you're learning; a clean half rep beats a deep one you can't control"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -704,6 +802,9 @@
         "The escape: if you can't stand it up, sit back and let the bar land on the pins — that is what they are for",
         "Start far lighter than your Smith machine numbers; the balancing itself is the new work",
         "Knees track out over the toes and never cave inward — that inward collapse is the one to bail on immediately"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -717,6 +818,10 @@
         "Stand far enough forward that the front shin stays close to vertical; too close to the bench drives the front knee past the toes",
         "Drop straight down, not forward, and drive up through the front heel",
         "Hold the bench or a rail with one hand while you are learning the balance — that is not cheating, the legs still do the work"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion",
+        "toe_drive"
       ]
     },
     {
@@ -730,6 +835,10 @@
         "Drop the back knee toward the floor rather than pushing the front knee forward",
         "Torso stays upright; look ahead, not down at your feet",
         "Count one rep per leg. Bodyweight until it feels boring, then hold dumbbells at your sides"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion",
+        "toe_drive"
       ]
     },
     {
@@ -743,6 +852,10 @@
         "Drive through the heel of the foot on the box; don't push off the floor with the back leg to help",
         "Lower yourself back down slowly instead of dropping — the way down is most of the work",
         "Whole foot on the box every rep, and check the box does not slide before you load it"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion",
+        "toe_drive"
       ]
     },
     {
@@ -815,6 +928,9 @@
         "Straight line from head to heels — hips neither sagging nor piked up",
         "Squeeze the glutes and brace the core",
         "Keep breathing. Log reps as seconds held"
+      ],
+      "loadPatterns": [
+        "wrist_load"
       ]
     },
     {
@@ -853,6 +969,9 @@
         "Hands OFF the handrails; holding on defeats the incline entirely",
         "Raise the incline before the speed — that is the whole point of this one",
         "This is a fat-loss add-on, not a workout to grind into the ground"
+      ],
+      "loadPatterns": [
+        "toe_drive"
       ]
     },
     {
@@ -905,6 +1024,9 @@
         "Reverse the order on the way back: arms out, then lean forward, then let the knees bend",
         "Back stays flat the whole time; rounding over at the catch is what makes rowers hurt people",
         "Log reps as minutes"
+      ],
+      "loadPatterns": [
+        "deep_knee_flexion"
       ]
     },
     {
@@ -918,6 +1040,9 @@
         "Start with a walk on it once to learn how it accelerates; it is far quicker to respond than a normal treadmill",
         "Land mid-foot under your hips, not out in front — the curve punishes heel striking",
         "Log reps as minutes"
+      ],
+      "loadPatterns": [
+        "toe_drive"
       ]
     }
   ]
