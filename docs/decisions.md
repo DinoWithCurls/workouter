@@ -1931,3 +1931,88 @@ canonically, and whether it goes into a repo, is his: it is his data and it is m
 Open in `review_doc.md`.
 
 *What would change this:* nothing about it is settled; it is a defect waiting on a ruling.
+
+## 2026-09-16 — A step is a percentage, not a rung, and an A/B settled it before the rules changed
+
+**His correction, and it inverted a conclusion reached an hour earlier.** Weeks 4 and 5
+both raise leg press between day 3 and day 6 — 75→80, 80→85 — and that was read here as
+evidence that a mid-week increase is normal practice, with a recommendation to soften the
+new check. It is the opposite. He was chasing 1x bodyweight on leg press against a known
+1.5-2x benchmark, at 92kg, deliberately and fast, and the knee and achilles are the
+result. **The injury's cause was proposed as the calibration baseline.** The check stands;
+weeks 4 and 5 failing it is the check working. "Calibrate against weeks 4-6 clean" is
+retired with it — the baseline is *weeks he would repeat*, which those are not.
+
+**What the logs say, measured rather than remembered.** Every week-on-week load change in
+weeks 1-5, as a percentage of what he was carrying: +67% (straight_arm_pulldown,
+triceps_pushdown, lateral_raise), +50% (calf_raise, lat_pulldown, hammer_curl,
+cable_crossover, **incline_chest_press — the week his shoulder flared**), +40%
+(leg_press), +25% (seated_chest_press, pec_deck_fly, chest_supported_row,
+seated_cable_row, **seated_calf_raise, whose reps then fell 15/12/15 → 10/10/10 at
+`hard`**). Leg press is the closest thing to guideline-shaped in the whole history — 80→85
+is 6.3% — **and it is the one movement he says he can still do at 80.**
+
+The `smith_machine_squat` 5→25 that looked like +400% is not real: week 3's note says
+*"just a barbell horizontally locked... the bar weighs 20kgs"* and only the plates were
+counted. The true figures are 25→25. That row is also why week 3 fails the validator, and
+the reason recorded on 2026-09-15 is wrong — it is a barbell exercise mislabelled as a
+Smith squat, not a Smith squat mislabelled as a barbell. The log row is uncorrected; it is
+his data.
+
+**The mechanism, and the rule that was missing.** A rung is an *absolute* step — 5kg on
+the pin stacks, 2.5kg on the dumbbells — so its real size depends entirely on what it is
+added to. 5kg is 6% on an 80kg leg press and 25% on a 20kg calf raise; 2.5kg is 50% on a
+5kg dumbbell press. Rule 1 said "advance the load one rung" and had no notion of
+percentage at all, so it was roughly right on his heavy compounds and wildly aggressive on
+everything light — which is precisely the set of movements that have hurt him. The [ACSM
+position stand on progression models](https://pubmed.ncbi.nlm.nih.gov/19204579/) puts the
+step at **2-10%, low end for small-muscle exercises**, applied when the lifter beats the
+rep target by 1-2 on two consecutive sessions.
+
+**His model of the system, which the rules did not carry.** Workouts go up by default —
+rule 1 is correct and an earlier proposal here to invert it to "default is hold" was
+wrong. A load comes down for exactly three reasons: it went up too fast, pain, or a real
+injury treated with surgery or medication. **Each is a stop, not a slope.** From a floor
+the only directions are up or static. That is the guarantee rule 1 was reaching for, and
+stating it as a floor is what lets the cap exist without opening a path downward.
+
+**Measured before it was written.** Two isolated readers generated week 7 from identical
+data — same library, same gym, same profile including the new holds and joint labels —
+differing only in the Progression section:
+
+| | loads over the cap | validator errors | held | progressed by reps |
+|---|---|---|---|---|
+| his week 6 | 13 / 33 | — | 12 | 3 |
+| week 7, the API, same morning | 21 / 33 | 28 | — | — |
+| **A, unchanged rules** | 11 / 33 | 13 | 11 | 3 |
+| **B, revised rules** | **1 / 33** | **3** | **21** | **12** |
+
+The clearest single slot is `hip_abduction`: A raised it 40 → 45, a third straight week of
++12.5% on reps that never moved; B held 40 and moved the target 15 → 15-18. B's three
+remaining errors are one genuine miss (`face_pull` +33%, where it carried week 6's
+prescription forward against its own anchor), one artefact (`overhead_triceps_extension`
+7.5 on a dumbbell against 20 on a pin stack — not an increase, and the validator cannot
+see it because `LastCarried` is not implement-aware), and one fair call.
+
+**A/B also found two rules written the same day fighting over one slot.** `heldNotDropped`
+demands a held pattern stays in the week; the no-history refusal made that unsatisfiable,
+because every way of keeping it is either an increase or a movement with no history. Arm A
+brought an overhead press back at 15kg — exactly what he asked for after *"I did shoulder
+press once and then never again"* — and the check refused it. Only `light` and `block`
+refuse an unknown movement now. **Neither reading found this; running it did.**
+
+**Carried:** five rules into `RULES_OF_CREATION.md`, and the `## Loads` paragraph that
+carried a weaker version of the same rule at a quarter of the load was deleted rather than
+left to contradict the caps — it is worth noting that a 25% threshold already existed and
+still permitted 50% jumps. The rules ceiling goes 1,400 → 1,600, funded from 856 tokens of
+slack under the TOTAL, with the measurement in the comment rather than in a commit message.
+
+**He lifted the standing rule against editing `skill-v2/SKILL.md`** — *"if the skill
+response was correct and up to par, then you can update the main itself"* — and the
+revised Progression section is now in `skill-v2/SKILL.md` and in the installed skill.
+Three stale rule cross-references introduced by the renumbering were found and fixed
+first. The pre-change copy exists on Claude.ai; neither the skill nor the profile is under
+version control.
+
+*What would change this:* a week under these rules that stalls him — loads that never move
+because the rep trigger is never met — which would say the trigger, not the cap, is wrong.
