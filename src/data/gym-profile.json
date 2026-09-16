@@ -50,6 +50,7 @@
     "assist_stack": {
       "label": "KG ASSIST",
       "basis": "Counterweight that makes the movement EASIER. It goes DOWN as you get stronger. This is not a load: the real load is bodyweight minus this number.",
+      "note": "One machine for assisted pull-ups, chin-ups and dips. A small number is almost no help: at 91kg bodyweight, 5 leaves 86kg to pull and 10 leaves 81. A first session starts high, at half to three-quarters of bodyweight (about 50-65 here), at whatever lets 8-10 clean reps happen. It then comes down one step at a time once the reps are beaten. Commercial stacks top out around 90-120kg; this machine's top number and step have not been checked (open, 2026-09-16).",
       "rungs": [5],
       "beyondStep": 5,
       "inverted": true
