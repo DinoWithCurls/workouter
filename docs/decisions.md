@@ -2174,3 +2174,24 @@ repeat-last-week baseline; `RULES_OF_CREATION.md` becomes the system prompt.
 
 *What would change this:* nothing about the goal. The architecture of the loop (turn caps,
 how tool results are compacted, free vs paid tier) is owed and is his to confirm.
+
+---
+
+## 2026-09-28 — Users and a versioned profile; the order of work to the end
+
+**Users, his rulings.** `personID = "default"` gives way to a **`users` table**, and its id
+goes on `weeks` and `week_digests`. The profile lives **in columns on `users`**, not in
+`user-profile.json`, and **the app has a screen that reads and writes it**. It is **versioned**,
+because bodyweight and issues change. Proposed, not yet his call: stable fields as columns;
+bodyweight, issues, holds and exclusions as dated rows, so "what was true in week 5" is a
+query (which also stops a backtest from seeing issues reported after the week it plans).
+The gym stays one shared standard: weight increments are the same in every gym, and a gym
+with more machines only adds rows. Migrating `user-profile.json` needs his yes first: one
+entry in it is a live medical report.
+
+**The order, his ruling.** Backend first: the agent, then the users and profile, then a
+generate endpoint run and tested locally. Then EC2 with logging and backups. Then the app,
+where a design update is done together with the data-loss bugs (the note lost when the
+phone locks is the one that can bite while he trains).
+
+*What would change this:* the users design once it is built; the order only by his word.
