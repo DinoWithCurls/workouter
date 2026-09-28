@@ -2124,3 +2124,47 @@ targetWeightKg to 50kg or more"). **The general rule: a finding the repair loop 
 says what would pass, not only what failed.**
 
 Across both runs the one-step rule raised no error.
+
+---
+
+## 2026-09-28 — The planner is an agent with tools. The 2026-09-02 no-tools ruling is reversed
+
+**His ruling, in his words:** *"My whole goal all this time was to create a proper agent. I
+was asking for tool use. We set the DB up so that it could work like a RAG and we could use
+tools to fetch required data from there ... The agent would plan the stuff, not the code."*
+The use case: request next week's plan, leave for the gym, find it ready on arrival, without
+the JSON round trip through Claude.
+
+**What the record shows went wrong.** The goal was never recorded as the goal. On 09-02
+`generation-design.md` §10 ruled "no model-facing tools in milestone 1": a tool round trip
+pays a second full admission, and nothing is large enough to be worth retrieving. The token
+half had already been refuted on 08-31 (`context-management.md` §2: cached prefixes don't
+count toward rate limits), and was refuted again on 09-07 (`review_doc.md` item 16: the gate
+is per request, so each round trip is legal on its own). Both times the record wrote "not a
+decision to add tools" and went on optimising a one-shot stuffed prompt: pairs, then a
+repair loop, which is a multi-turn conversation with the tools left out. On 09-28 a session
+went further and proposed replacing the model with a rules engine. **He called it a con of
+agentic coding: a confident early ruling gets re-read as settled truth by every session
+after it.**
+
+**The strong version of the objection, and why it does not decide this.** A multi-turn loop
+re-sends a growing conversation, every request must still fit 8,000 TPM (prompt plus
+reserved output, checked before the model runs), and a rule the model forgets to fetch
+fails silently. All true. The answers: rules are never fetched (sent whole in the system
+prompt; AGENTS.md "tools for data, not rules"); each request is sized and asserted like any
+other; and an async request tolerates a loop that paces one turn a minute. **Measured the
+same day on his free key:** a tool call and its follow-up worked (586 tokens). Groq's docs
+say cached tokens do not count toward rate limits, **but on the free tier they do**: the same
+4.8k prompt sent 2s later was refused ("Used 4468, Requested 4839"), and a warm repeat a
+minute later reported no cached tokens and cost the full 4.8k. So every token re-sent in a
+loop is paid for, and the agent is designed for few turns and small tool results. He ruled
+the same day: slow is fine, wasted tokens are not. Cost on the paid tier is $0.15/M input, $0.075/M cached, $0.60/M
+output (Groq's model page), cents per week.
+
+**What carries over:** the store and digests become what the tools serve; `internal/validate`
+becomes a check tool and the guard on submit; `internal/tokens` and the ledger become
+context management for the loop; `cmd/eval` measures the agent against his weeks and the
+repeat-last-week baseline; `RULES_OF_CREATION.md` becomes the system prompt.
+
+*What would change this:* nothing about the goal. The architecture of the loop (turn caps,
+how tool results are compacted, free vs paid tier) is owed and is his to confirm.
