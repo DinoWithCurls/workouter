@@ -232,6 +232,11 @@ This also settles a question this doc used to leave open: **the app is not being
 made agentic as step 0.** That is the direction, not the starting point. Agentic
 behaviour gets added incrementally once the plan creator exists and is trusted.
 
+**Clarified 2026-09-28, his ruling:** the plan creator itself **is** an agent, a model with
+tools over the backend's store that plans the week
+(`../../workouter-api/docs/agent-design.md`). What stays incremental is agentic behaviour
+*inside the app*: live swaps, debriefs, the rest of §2.
+
 After that, roughly in order of how much can go wrong:
 
 **Pre-baked alternates.** Pure plan-schema change, no call at all. Solves the most
@@ -259,4 +264,7 @@ deliberately never built.
   stands independent of this document.
 - What is the cost per session, and does that change what is worth asking?
 - Does the model pick loads (§2.3), or does it keep proposing and the damping rules
-  keep deciding? **Current recommendation: the rules keep deciding.**
+  keep deciding? ~~Current recommendation: the rules keep deciding.~~ **Ruled
+  2026-09-28: the agent picks loads, following the damping rules it is given; code only
+  checks what it submits** (a real rung, one step at most, injury limits). Deciding loads
+  in code is ruled out.

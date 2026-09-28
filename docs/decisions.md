@@ -9,6 +9,12 @@ that stops existing once it's done, a decision keeps applying afterwards.
 
 **Oldest first** — entries are appended, so the newest is at the bottom.
 
+**Direction since 2026-09-28 (his ruling; see the last entry).** The planner is an agent: a
+model with tools over the backend's store that plans the week. Entries before that date that
+design a one-shot prompt, a context builder, pairs of days, or moving planning decisions into
+code are the record of a retired approach, not direction. Where one conflicts with the
+2026-09-28 entry, that entry wins.
+
 **Pruned 2026-08-01.** Entries whose decision is now plainly visible in the code, or
 that argued about files since deleted, were removed. What's left is the reasoning
 that does not survive in the source. Full history is in git.

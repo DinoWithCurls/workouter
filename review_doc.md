@@ -3,7 +3,15 @@
 Open items only. Original numbering kept in brackets so older notes still map.
 Closed items are listed at the bottom, one line each.
 
-## Settled 2026-08-30 — the milestone 1 running order
+**Direction since 2026-09-28 (his ruling).** The planner is an agent with tools over the
+backend's store: `AGENTS.md` (top), `docs/decisions.md` 2026-09-28,
+`../workouter-api/docs/agent-design.md`. Everything below about prompt assembly, the one-shot
+request, the context builder, pairs, or the 2026-08-30 running order is **retired record, not
+open work**. The design documents it cites were removed 2026-09-28 and live in git history.
+Still open and live: *Open 2026-09-15* items 1-3 (app data loss, fixed with the app's design
+update), 5 and 11, and *Ready to do*.
+
+## RETIRED 2026-09-28 — the milestone 1 running order (a one-shot prompt; the planner is now an agent)
 
 Two design docs written and reviewed with a second party, who agreed and accepted.
 Both live in `../workouter-api/docs/`:
@@ -634,6 +642,9 @@ then the phone. The SDK is set up; he will re-add the emulator.
     doesn't change, so nothing confirms the switch. `history.tsx:122`.
 
 ## The actual goal
+
+**Superseded 2026-09-28:** the actual goal is a tool-using agent that plans the week; see
+`AGENTS.md`. The notes below are the record of how the backend thread got here.
 
 - **[gen 11] The AI connection**, and what to offload to it. You want the *teaching*
   half — `docs/ai-connection.md` is a design doc, not a walkthrough. Your rulings
