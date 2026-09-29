@@ -73,6 +73,8 @@
 
   "movements": {
     "lat_pulldown": ["pin_stack"],
+    "close_grip_pulldown": ["pin_stack"],
+    "neutral_grip_pulldown": ["pin_stack"],
     "seated_cable_row": ["pin_stack"],
     "straight_arm_pulldown": ["pin_stack"],
     "triceps_pushdown": ["pin_stack"],

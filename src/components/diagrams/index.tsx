@@ -1010,6 +1010,87 @@ const CurvedRunner = ({ stroke, accent }: Props) => (
 
 /* ------------------------------------------------------------------- map */
 
+/* ------------------------------------------------ added 2026-09-29 */
+
+// One leg works, the other hangs: the per-leg load is its own number.
+const SingleLegExtension = ({ stroke, accent }: Props) => (
+  <>
+    <Head cx={38} cy={34} stroke={stroke} />
+    <Path d="M38 41 L38 66" stroke={stroke} {...BODY} />
+    <Path d="M38 66 L70 66" stroke={stroke} {...BODY} />
+    <Path d="M70 66 L94 50" stroke={stroke} {...BODY} />
+    <Path d="M66 68 L64 94" stroke={stroke} {...BODY} />
+    <Path d="M24 30 L24 74 L44 74" stroke={accent} {...GEAR} />
+    <Path d="M38 74 L38 96 M56 72 L56 96" stroke={accent} {...GEAR} />
+    <Rect x={88} y={44} width={14} height={7} rx={3} stroke={accent} {...GEAR} />
+    <Path d="M84 88 A 34 34 0 0 1 96 62" stroke={accent} {...ARROW} />
+    <Path d="M90 62 L96 62 L96 70" stroke={accent} {...ARROW} />
+  </>
+);
+
+const SingleLegCurl = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M22 26 L22 76 L50 76" stroke={accent} {...GEAR} />
+    <Path d="M22 100 L58 100" stroke={accent} {...GEAR} />
+    <Head cx={32} cy={36} stroke={stroke} />
+    <Path d="M32 43 L32 68" stroke={stroke} {...BODY} />
+    <Path d="M32 50 L50 58" stroke={stroke} {...BODY} />
+    <Path d="M32 68 L68 68" stroke={stroke} {...BODY} />
+    <Path d="M68 68 L92 76" stroke={stroke} {...BODY} />
+    <Path d="M64 70 L60 96" stroke={stroke} {...BODY} />
+    <Path d="M50 54 L76 54 L76 62 L50 62 Z" stroke={accent} {...GEAR} />
+    <Rect x={90} y={72} width={14} height={7} rx={3} stroke={accent} {...GEAR} />
+    <Path d="M100 88 A 30 30 0 0 1 78 98" stroke={accent} {...ARROW} />
+    <Path d="M85 97 L78 98 L82 91" stroke={accent} {...ARROW} />
+  </>
+);
+
+// The lever across the hips carries the plates; the back pad replaces the bench.
+const HipThrustMachine = ({ stroke, accent }: Props) => (
+  <>
+    <Rect x={12} y={30} width={16} height={9} rx={2} stroke={accent} {...GEAR} />
+    <Path d="M12 100 L104 100" stroke={accent} {...GEAR} />
+    <Head cx={20} cy={46} stroke={stroke} />
+    <Path d="M22 53 L54 78" stroke={stroke} {...BODY} />
+    <Path d="M54 78 L86 66" stroke={stroke} {...BODY} />
+    <Path d="M86 66 L86 96" stroke={stroke} {...BODY} />
+    <Path d="M86 96 L100 96" stroke={stroke} {...BODY} />
+    <Path d="M46 72 L62 72 M54 72 L30 92" stroke={accent} {...GEAR} />
+    <Circle cx={30} cy={92} r={7} stroke={accent} {...GEAR} />
+    <Path d="M66 70 L66 46 M60 54 L66 46 L72 54" stroke={accent} {...ARROW} />
+  </>
+);
+
+// The V-handle: hands a few centimetres apart, palms facing.
+const CloseGripPulldown = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M60 18 L60 30" stroke={accent} {...GEAR} />
+    <Path d="M60 30 L54 40 M60 30 L66 40" stroke={accent} {...GEAR} />
+    <Head cx={60} cy={50} stroke={stroke} />
+    <Path d="M60 57 L60 80" stroke={stroke} {...BODY} />
+    <Path d="M60 62 L50 52 L54 40 M60 62 L70 52 L66 40" stroke={stroke} {...BODY} />
+    <Path d="M60 80 L84 80 L84 98" stroke={stroke} {...BODY} />
+    <Path d="M44 80 L44 96" stroke={accent} {...GEAR} />
+    <Rect x={70} y={72} width={20} height={7} rx={3} stroke={accent} {...GEAR} />
+    <Path d="M102 34 L102 62 M96 56 L102 62 L108 56" stroke={accent} {...ARROW} />
+  </>
+);
+
+// The multi-grip bar: parallel handles at shoulder width.
+const NeutralGripPulldown = ({ stroke, accent }: Props) => (
+  <>
+    <Path d="M60 18 L60 30" stroke={accent} {...GEAR} />
+    <Path d="M38 30 L82 30 M44 30 L44 42 M76 30 L76 42" stroke={accent} {...GEAR} />
+    <Head cx={60} cy={50} stroke={stroke} />
+    <Path d="M60 57 L60 80" stroke={stroke} {...BODY} />
+    <Path d="M60 62 L46 54 L44 40 M60 62 L74 54 L76 40" stroke={stroke} {...BODY} />
+    <Path d="M60 80 L84 80 L84 98" stroke={stroke} {...BODY} />
+    <Path d="M44 80 L44 96" stroke={accent} {...GEAR} />
+    <Rect x={70} y={72} width={20} height={7} rx={3} stroke={accent} {...GEAR} />
+    <Path d="M102 34 L102 62 M96 56 L102 62 L108 56" stroke={accent} {...ARROW} />
+  </>
+);
+
 const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   shoulder_press_machine: ShoulderPressMachine,
   lateral_raise: LateralRaise,
@@ -1083,6 +1164,11 @@ const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   elliptical: Elliptical,
   rower: Rower,
   curved_runner: CurvedRunner,
+  single_leg_extension: SingleLegExtension,
+  single_leg_curl: SingleLegCurl,
+  hip_thrust_machine: HipThrustMachine,
+  close_grip_pulldown: CloseGripPulldown,
+  neutral_grip_pulldown: NeutralGripPulldown,
 };
 
 export const DIAGRAM_PATTERN_IDS = Object.keys(DIAGRAMS);

@@ -1085,6 +1085,30 @@
         "Drive through the heels and squeeze the glutes at the top; stop at a straight line, don't arch the lower back",
         "Plates on the machine are counted both sides together, like every plate-loaded machine here"
       ]
+    },
+    {
+      "id": "close_grip_pulldown",
+      "muscle": "back",
+      "name": "Close-Grip Pulldown",
+      "spotIt": "The lat pulldown machine with the V-handle clipped on instead of the long bar: hands a few centimetres apart, palms facing each other.",
+      "youtube": "https://www.youtube.com/results?search_query=close+grip+v+handle+lat+pulldown+form",
+      "cues": [
+        "Pull the handle to the top of your chest, elbows driving down and slightly back",
+        "Lean back only a little; the thigh pad holds you, not your lower back",
+        "Expect more weight than on the wide bar; that is the grip, not a jump in strength"
+      ]
+    },
+    {
+      "id": "neutral_grip_pulldown",
+      "muscle": "back",
+      "name": "Neutral-Grip Pulldown",
+      "spotIt": "The lat pulldown machine with the multi-grip bar: parallel handles, palms facing each other, at shoulder width or wider.",
+      "youtube": "https://www.youtube.com/results?search_query=neutral+grip+lat+pulldown+multi+grip+bar",
+      "cues": [
+        "Pick one pair of handles and use the same pair every week; a different width is a different weight",
+        "Pull to the upper chest with the elbows tucked in front of the body",
+        "Easiest of the pulldowns on the shoulders and wrists; use it when the wide bar pinches"
+      ]
     }
   ]
 }
