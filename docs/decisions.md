@@ -2195,3 +2195,36 @@ where a design update is done together with the data-loss bugs (the note lost wh
 phone locks is the one that can bite while he trains).
 
 *What would change this:* the users design once it is built; the order only by his word.
+
+---
+
+## 2026-09-29 — The agent runs: facts pre-loaded, one day per conversation, library grows by new IDs
+
+**The agent exists** (`workouter-api/internal/agent`, `cmd/agent`). One conversation per day;
+the rules are the system prompt; tools are `get_history` and `submit_day`, whose enums are the
+day's candidates read from the DB every run. Measured on week 5 Push: a clean day is one turn,
+~5.4k tokens. `STATE.md` has the numbers.
+
+**His rulings today:**
+- **Pre-load the day's facts** instead of a `get_day_context` fetch turn. Every day needs all
+  of them; the fetch turn cost ~2.3k a day for nothing. The model keeps tools for what a day
+  may or may not need (`get_history`, which it used unprompted on the first run) and the gate.
+- **Day-by-day generation is fine**, as long as the tools carry progressive overload with care.
+- **The library grows by new IDs where a load is not comparable.** `single_leg_extension`,
+  `single_leg_curl` (a per-leg load is its own scale: the bilateral deficit), and
+  `hip_thrust_machine` (plate-loaded; `hip_thrust` was never logged, so no history split).
+  "Better safe than the agent hallucinating." Barbell curls stay `bicep_curl` on a barbell;
+  the name does not change. Pulldown attachments become IDs once he says which his gym has.
+- **New movements are welcome and start light; injury-parked ones come back.** Balance across
+  the body matters. The tools state facts (never trained, sets per muscle, what opened the
+  day); the rules decide.
+- **Agent 2 is retired once the tools work**, and the cleanup pass (removing agent 1, agent 2
+  and anything unused) comes **after** the tool work is complete, not before.
+
+**Learned, not ruled:** a tool result that editorialises steers the model. "Never trained
+(welcome for variety)" produced a day of five new movements and dropped every progressing
+lift; facts only fixed it. And a warning that ends a conversation never reaches the model, so
+warnings now go back once before a day is stored.
+
+*What would change this:* a whole-week eval that shows per-day conversations lose too much
+(the anchor is already being dropped), or tokens per clean week well above the one-shot's.

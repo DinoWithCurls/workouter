@@ -1044,6 +1044,47 @@
       "loadPatterns": [
         "toe_drive"
       ]
+    },
+    {
+      "id": "single_leg_extension",
+      "muscle": "legs",
+      "name": "Single-Leg Extension",
+      "spotIt": "The leg extension machine, one leg at a time: the pad on top of one shin, the other leg resting.",
+      "youtube": "https://www.youtube.com/results?search_query=single+leg+extension+machine+form",
+      "cues": [
+        "Go light and slow — this loads the knee joint most directly, now all of it on one knee",
+        "The per-leg weight is its own number: expect a little more than half your two-leg weight, and never compare it with that",
+        "Weaker leg first; the stronger leg does the same reps, not more"
+      ],
+      "loadPatterns": [
+        "knee_extension_open_chain"
+      ]
+    },
+    {
+      "id": "single_leg_curl",
+      "muscle": "legs",
+      "name": "Single-Leg Curl",
+      "spotIt": "The seated leg curl, one leg at a time: thigh pad clamped, the roller behind one ankle, the other leg resting.",
+      "youtube": "https://www.youtube.com/results?search_query=single+leg+seated+leg+curl+form",
+      "cues": [
+        "Thigh pad clamped down before you start — if the thigh lifts, the machine is doing the rep",
+        "The per-leg weight is its own number: expect a little more than half your two-leg weight, and never compare it with that",
+        "Weaker leg first; the stronger leg does the same reps, not more",
+        "Return slowly to a straight leg; don't let the stack yank it back"
+      ]
+    },
+    {
+      "id": "hip_thrust_machine",
+      "muscle": "legs",
+      "name": "Hip Thrust Machine",
+      "spotIt": "A plate-loaded machine: upper back against a pad, a padded belt or lever across your hips, feet flat on the platform — you drive your hips up.",
+      "youtube": "https://www.youtube.com/results?search_query=hip+thrust+machine+form",
+      "cues": [
+        "Set the back pad at the bottom of your shoulder blades and the lever snug across the hip bones before loading",
+        "Feet flat, shins vertical at the top — feet too close turns it into a knee exercise",
+        "Drive through the heels and squeeze the glutes at the top; stop at a straight line, don't arch the lower back",
+        "Plates on the machine are counted both sides together, like every plate-loaded machine here"
+      ]
     }
   ]
 }
