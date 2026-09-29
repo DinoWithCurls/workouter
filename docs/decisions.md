@@ -2228,3 +2228,35 @@ warnings now go back once before a day is stored.
 
 *What would change this:* a whole-week eval that shows per-day conversations lose too much
 (the anchor is already being dropped), or tokens per clean week well above the one-shot's.
+
+---
+
+## 2026-09-29 (later) — The backend is closed up to EC2: an API the app plugs into, per-day
+
+**His direction:** close the backend up to EC2 today, solid enough to plug into the app; the
+app will move to per-day generation with the design update.
+
+**Settled by doing (one line each, per "decide, do, note it"):**
+- **The API** (`workouter-api/docs/api.md`): library, weeks, plan and log get, log `PUT` (the
+  app's whole-week export; the one it replaces is kept), profile get and `PUT`, and
+  **asynchronous per-day generation** (`POST .../generate {"days":[n]}` → a job; each accepted
+  day is in the plan the moment it is accepted). One worker, because the free tier is one
+  conversation at a time. Jobs survive a restart.
+- **His real weeks are never overwritten.** Generating over a week he trained is a backtest,
+  which records its days (`generated_days`) and writes nothing to `weeks`.
+- **The person comes from the token, not the URL.** Multi-user (B6) becomes a token-to-user
+  mapping and a `user_id` column, with no change to the app's routes; it waits for a second user.
+- **The profile is a versioned document**, not columns (B7): `PUT` must read the way the agent
+  reads it, every replaced version is kept, and a re-seed no longer overwrites an app edit.
+- **Warnings the agent hears once:** the anchor holds under three weeks; a copied day; a fourth
+  never-done movement in a week. Refusals name the value that passes (reduction included).
+- **Cleanup:** the one-shot planner and the notes agent are gone (git keeps them). Whether a
+  submitted day carries a short coaching note is open, and not needed to plug in the app.
+- **Deploy shape:** one 51 MB Docker image with the server and `dbmigrate`; without a token it
+  will not listen beyond loopback. The deployed database is restored from the local one.
+- **Library:** `close_grip_pulldown` (V-handle) and `neutral_grip_pulldown` (multi-grip bar), the
+  attachments his gym has; the 48" lat bar is `lat_pulldown`. Every new ID has an app diagram:
+  CI failed on the first three for lack of one.
+
+*What would change this:* a second user (B6 becomes real work), or the app needing a route the
+contract lacks.
