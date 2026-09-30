@@ -8,11 +8,8 @@ const BEFORE = 3;
 const AFTER = 3;
 
 /**
- * The track's shape, stated once so its height can be derived rather than asserted.
- *
- * These are the sizes the ticks are *drawn* at — `h-8`, `h-6`, `h-4` in the markup —
- * plus the label's own type size. The track used to be a flat `h-14`, which is what
- * these happen to add up to at normal font size and nothing at all at any other.
+ * The track's shape, so its height is derived rather than asserted: the sizes the
+ * ticks are drawn at (`h-8`, `h-6`, `h-4` below) plus the label's type size.
  */
 const LABEL_PX = 11;
 const LABEL_GAP = 4;
@@ -22,36 +19,24 @@ const TALLEST_TICK = 32;
 const TRACK_MIN = 56;
 
 /**
- * How tall the track has to be for the label to sit above the tallest tick without
- * either one giving way.
- *
- * Below ~1.45× this is just the designed 56dp — the label has room to spare and the
- * ladder looks exactly as drawn. Past that the track grows instead of the label
- * being capped, which is why this control no longer carries a
- * `maxFontSizeMultiplier`: the earlier version pinned the height and shrank the
- * type, and this is the same trade taken the other way.
+ * How tall the track must be for the label to sit above the tallest tick. Below
+ * ~1.45x font scale this is the designed 56dp; past that the track grows rather than
+ * the label being capped.
  */
 const trackHeight = (fontScale: number) =>
   Math.max(TRACK_MIN, Math.ceil(LABEL_PX * DEFAULT_LINE_BOX * fontScale) + LABEL_GAP + TALLEST_TICK);
 
 /**
- * The load ladder — the spine of the Hero card.
+ * The load ladder, the spine of the Hero card: the weight control itself, not a
+ * readout beside one. Only rungs the gym owns exist as positions, so it cannot
+ * express a weight that could not be loaded (a free slider could land between two
+ * plates).
  *
- * This **is** the weight control, not a readout next to one. A free slider was
- * rejected outright: it would let a thumb land between two plates and then have
- * to lie about where it stopped. Here the only positions that exist are rungs
- * this gym actually owns, so the control cannot express a weight you could not
- * load.
+ * It doubles as the progress display: `mark` puts a fixed tick on the track for the
+ * plan's target weight, so moving up is spatial rather than two numbers to subtract.
  *
- * The ladder is also the progress display. `mark` puts a fixed tick on the track
- * for the weight the plan asked for, so moving up is *spatial* — you slide past
- * the mark rather than reading two numbers and doing the subtraction. (Last
- * week's actual load would be the truer mark, but the app has no history to hand
- * inside a card; the plan's target is derived from it and is what is available.)
- *
- * `rungWindow` may return fewer rungs than asked for at the bottom of the rack.
- * The ticks are laid out with `flex-1` so a short window simply draws fewer,
- * wider ticks — the bottom of the rack looks like the bottom of the rack.
+ * `rungWindow` may return fewer rungs than asked for at the bottom of the rack; the
+ * `flex-1` ticks then draw fewer, wider ticks.
  */
 export function RungLadder({
   implement,
@@ -95,9 +80,8 @@ export function RungLadder({
                 accessibilityRole="button"
                 accessibilityState={{ selected: current }}
                 accessibilityLabel={`${rung} kilograms`}
-                // Ticks are thin but the finger is not: the Pressable takes the
-                // full height and an equal share of the width, so the target is
-                // a column you can hit, not a 3px line.
+                // Thin ticks, but the Pressable takes the full height and an equal
+                // share of the width, so the target is a column rather than a 3px line.
                 className="h-full flex-1 items-center justify-end">
                 <Text
                   className={`mb-1 text-[11px] font-bold ${
@@ -123,9 +107,8 @@ export function RungLadder({
         />
       </View>
 
-      {/* The one line on screen that says what the number *means* — one dumbbell
-          or every plate on the bar. A set logged against the wrong basis is
-          unreadable later, and week 2 produced exactly that. */}
+      {/* Says what the number means (one dumbbell or every plate on the bar); a set
+          logged against the wrong basis is unreadable later. */}
       {label ? <Text className="text-center text-[10px] font-bold text-ink/50">{label}</Text> : null}
     </View>
   );
@@ -145,12 +128,10 @@ function LadderKey({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      // 48dp: the minimum target that survives being tapped mid-set with tired
-      // hands. Everything else in the row may shrink; these do not. Painted at
-      // the minimum already, so no hitSlop — see `ui/hit-slop.ts`.
+      // 48dp, the minimum target that survives a tired thumb mid-set. Painted at the
+      // minimum already, so no hitSlop (see `ui/hit-slop.ts`).
       className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
-      {/* The key stays 48dp at any font size, so the glyph is what gives — the
-          alternative is a target that grows past the thumb it was sized for. */}
+      {/* The key stays 48dp at any font size, so the glyph scales down instead. */}
       <Text
         className="text-2xl font-black leading-none text-ink"
         maxFontSizeMultiplier={KEY_GLYPH_SCALE}>

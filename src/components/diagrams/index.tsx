@@ -1008,9 +1008,7 @@ const CurvedRunner = ({ stroke, accent }: Props) => (
   </>
 );
 
-/* ------------------------------------------------------------------- map */
-
-/* ------------------------------------------------ added 2026-09-29 */
+/* ------------------------------------------- single-leg and handle variants */
 
 // One leg works, the other hangs: the per-leg load is its own number.
 const SingleLegExtension = ({ stroke, accent }: Props) => (
@@ -1090,6 +1088,8 @@ const NeutralGripPulldown = ({ stroke, accent }: Props) => (
     <Path d="M102 34 L102 62 M96 56 L102 62 L108 56" stroke={accent} {...ARROW} />
   </>
 );
+
+/* ------------------------------------------------------------------- map */
 
 const DIAGRAMS: Record<string, React.ComponentType<Props>> = {
   shoulder_press_machine: ShoulderPressMachine,

@@ -5,11 +5,8 @@ import { TEXT_ROW_SLOP } from '@/components/ui/hit-slop';
 import type { MovementPattern } from '@/data';
 
 /**
- * Last on the card, and collapsed: after a few weeks you stop reading the cues,
- * and they should not cost space between you and the set every session.
- *
- * The open/closed state is the panel's own — nothing above it needs to know
- * whether the cues are showing.
+ * Last on the card and collapsed: cues stop being read after a few weeks and should
+ * not cost space between the user and the set. The open state is the panel's own.
  */
 export function CuesPanel({
   pattern,

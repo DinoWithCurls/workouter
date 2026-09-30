@@ -1,14 +1,11 @@
 name: EAS Build
 
-# Item 2: every merge to main auto-submits a preview APK build to EAS.
-# The build runs on Expo's servers; --no-wait means this job only submits it
-# and returns, so it costs a few CI seconds, not a full build slot.
+# Every merge to main submits a preview APK build to EAS. The build runs on Expo's
+# servers; --no-wait means this job only submits it and returns.
 #
-# Requires an EXPO_TOKEN repo secret (Settings > Secrets and variables >
-# Actions). Mint it at https://expo.dev/settings/access-tokens.
-#
-# NOTE: this only *builds* the artifact. Installing it on the phone stays a
-# deliberate manual step, gated to a week boundary — CI never touches a device.
+# Requires an EXPO_TOKEN repo secret (mint one at
+# https://expo.dev/settings/access-tokens). This only builds the artifact; it never
+# touches a device.
 on:
   push:
     branches: [main]
@@ -30,13 +27,8 @@ jobs:
 
       - run: npm ci
 
-      # `packager: npm` is not cosmetic. The action's default is yarn, and its
-      # global install of eas-cli is the only thing in this repo that touches
-      # yarn at all — nothing else in CI, and nothing locally. On 2026-08-27 it
-      # exited 1 while installing eas-cli 22.6.0, before the token was ever
-      # read, so the first merge to main under the new CI trigger produced no
-      # APK. npm is the packager the rest of the repo already uses, and the
-      # lockfile npm ci installs from is the one it will resolve against.
+      # `packager: npm` because the action defaults to yarn, whose global install of
+      # eas-cli is the only yarn use in this repo and has failed in CI.
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest

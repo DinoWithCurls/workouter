@@ -4,15 +4,11 @@ import { baseRowCount, SetRow } from '@/store/log';
 /**
  * The rules for editing set rows, as decisions rather than effects.
  *
- * `setRowsFor` decides what the rows *say*; this decides what your taps *mean*.
- * The two are separate because rows are derived from stored data, while an edit
- * in progress is not stored at all: a stepper you have nudged but not yet
- * confirmed is a pending value, and a row you asked for with "+ Add set" is not
- * a set until you tap ✓. Both live only for as long as the card is open.
- *
- * Kept pure and free of React so the awkward cases — which are all about *when*
- * a row stops being extra, and which pending edits survive — can be tested
- * directly instead of through a rendered card.
+ * `setRowsFor` decides what the rows say; this decides what taps mean. Rows derive
+ * from stored data, while an edit in progress is not stored: a nudged stepper is a
+ * pending value, and a row from "+ Add set" is not a set until ✓ is tapped. Kept
+ * pure and free of React so the awkward cases (when a row stops being extra, which
+ * pending edits survive) are tested directly.
  */
 
 export type SetValue = { weightKg: number; reps: number };
@@ -31,8 +27,8 @@ export function isExtraRow(exercise: PlanExercise, logged: LoggedSet[], index: n
 }
 
 /**
- * Nothing to remove on a planned row you simply haven't done yet — removing it
- * would delete part of the plan, which the log has no business doing.
+ * A planned row not yet done cannot be removed: that would delete part of the plan,
+ * which the log has no business doing.
  */
 export function canRemoveRow(
   exercise: PlanExercise,
@@ -51,20 +47,17 @@ export function isRowDirty(rows: SetRow[], pending: PendingEdits, index: number)
 }
 
 /**
- * Whether ✓ should read as already-done. A logged row with an unsaved edit is
- * deliberately *not* checked: the tick is what saves the change, so showing it
- * as done would leave the edit stranded.
+ * Whether ✓ reads as already-done. A logged row with an unsaved edit is not checked:
+ * the tick is what saves the change.
  */
 export function isRowChecked(rows: SetRow[], pending: PendingEdits, index: number): boolean {
   return rows[index].logged && !isRowDirty(rows, pending, index);
 }
 
 /**
- * What tapping ✓ means.
- *
- * `freesExtraRow` is the non-obvious half: logging an extra row turns it into a
- * real set, so it must stop counting as extra. Without that the row count grows
- * by one every time you fill one in.
+ * What tapping ✓ means. `freesExtraRow`: logging an extra row turns it into a real
+ * set, so it must stop counting as extra or the row count would grow each time one
+ * is filled.
  */
 export type CommitDecision =
   | { mode: 'update'; index: number; value: SetValue }

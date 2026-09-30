@@ -37,18 +37,12 @@ export default function HistoryScreen() {
   }, [weeks, loadWeek]);
 
   /**
-   * The active week comes from the store, the rest from disk.
-   *
-   * `loaded` is filled by an effect keyed on `[weeks, loadWeek]`, and `weeks` only
-   * changes when a week is imported or deleted. So once this tab had been opened,
-   * every set logged afterwards was invisible here — the counts stayed frozen at
-   * whatever was on disk that first time, for the life of the app. Nothing looked
-   * wrong; History simply reported an older number than This Week, quietly.
-   *
-   * Widening the effect's deps to include the draft would re-read *every* stored
-   * week off disk on every stepper tap. Only one week can be live at a time, and
-   * the store already holds it in memory, so it is read from there and the others
-   * are left alone.
+   * The active week comes from the store, the rest from disk. `loaded` is filled by
+   * an effect keyed on `[weeks, loadWeek]`, which only changes on import or delete, so
+   * reading the live week from disk would freeze its counts at whatever was stored
+   * when the tab first opened. Widening the deps to the draft would re-read every
+   * stored week on every stepper tap; only one week is live and the store already
+   * holds it in memory.
    */
   const shown = loaded.map((w) =>
     activePlan && activeDraft && w.week === activePlan.week

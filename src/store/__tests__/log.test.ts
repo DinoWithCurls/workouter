@@ -39,10 +39,9 @@ describe('parseTargetReps', () => {
 });
 
 describe('setRowsFor — extra rows are empty, not logged sets', () => {
-  // The bug this replaces: "+ Add set" copied the previous set straight into the
-  // log, so an accidental tap recorded a set that was never performed. An extra
-  // row must be an *invitation to log*, indistinguishable from a planned row you
-  // haven't done yet — and it must not appear in draft.sets until you tap ✓.
+  // "+ Add set" must not copy the previous set into the log: an extra row is an
+  // invitation to log, indistinguishable from a planned row not yet done, and is
+  // absent from draft.sets until ✓ is tapped.
 
   it('adds an unlogged row when you ask for one beyond the plan', () => {
     const rows = setRowsFor(lateralRaise, [], 1);
@@ -161,11 +160,9 @@ describe('isDayComplete', () => {
     expect(isDayComplete(validPlan, emptyWeekDraft(3), 2)).toBe(false);
   });
 
-  // The day and the exercise rows above it have to agree about what "done" means.
-  // They did not: the rows tick on `isExerciseComplete` (the flag *or* every
-  // planned set logged) while this asked for the flag alone, so a fully logged day
-  // rendered a column of ✓ under a day that claimed to be unfinished — and
-  // `initialDayNumber` reads this, so the app reopened on it the next morning.
+  // The day and its exercise rows must agree about what "done" means: rows tick on
+  // `isExerciseComplete` (the flag or every planned set logged) and `isDayComplete`,
+  // which `initialDayNumber` reads, uses the same definition.
   const threeSets = [
     { weightKg: 5, reps: 15 },
     { weightKg: 5, reps: 15 },
@@ -255,9 +252,9 @@ describe('buildLogJson', () => {
   });
 
   describe('an exercise marked done with nothing logged against it', () => {
-    // Week 2 exported three of these: `completed: true`, `setsLogged: []`, and the
-    // actual work sitting in `notes` as prose. Progression reads `setsLogged`, so
-    // the exposures were invisible while the day still read as finished.
+    // `completed: true` with `setsLogged: []` and the work described in `notes` as
+    // prose. Progression reads `setsLogged`, so the exposure would be invisible while
+    // the day reads as finished.
 
     it('says so explicitly, instead of looking like a lift that produced no numbers', () => {
       const draft: WeekDraft = {
@@ -316,8 +313,8 @@ describe('buildLogJson', () => {
   });
 
   it('omits days you skipped entirely rather than emitting them empty', () => {
-    // The skill reads a missing day as "skipped". An empty day would read as
-    // "showed up and did nothing", which is a different and wrong story.
+    // A missing day reads as "skipped"; an empty day would read as "showed up and
+    // did nothing".
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
       exercises: {
@@ -331,9 +328,9 @@ describe('buildLogJson', () => {
     expect(log.days[0].dayNumber).toBe(3);
   });
 
-  // Without the targets, `[{60,8},{60,7}]` is unreadable: strong against a target
-  // of 6, a miss against 10. The coach's whole progression rule turns on the
-  // comparison, so the Log has to carry both halves of it.
+  // Without the targets, `[{60,8},{60,7}]` is unreadable: strong against a target of
+  // 6, a miss against 10. Progression turns on the comparison, so the Log carries both
+  // halves.
   it('carries what the plan asked for alongside what was done', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
@@ -356,7 +353,7 @@ describe('buildLogJson', () => {
     expect(legPress.targetSets).toBe(3);
     expect(legPress.targetReps).toBe('10-12');
     expect(legPress.targetWeightKg).toBe(60);
-    // he did 2 of 3 sets, and missed the bottom of the rep range on both
+    // 2 of 3 sets, and missed the bottom of the rep range on both
     expect(legPress.setsLogged).toHaveLength(2);
   });
 
@@ -375,9 +372,8 @@ describe('buildLogJson', () => {
     expect(plank.targetWeightKg).toBeNull();
   });
 
-  // The lesson this encodes: curls done before rows made the rows look weak, and
-  // nothing in the log could say so. Plan order is the suggestion; this is what
-  // happened.
+  // Curls done before rows can make the rows look weak, and nothing else in the log
+  // would say so. Plan order is the suggestion; this is what happened.
   it('ranks exercises by when they were actually started, not by plan order', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
@@ -435,9 +431,7 @@ describe('buildLogJson', () => {
     expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
   });
 
-  // Pain used to ride out on a dedicated `kneePain` boolean. It now travels as
-  // difficulty + notes, which is what the skill keys deloads off — and unlike a
-  // knee-shaped field, it works for a shoulder or a lower back too.
+  // Pain travels as difficulty + notes, which works for any joint.
   it('carries a bad exposure through as difficulty plus notes', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
@@ -445,7 +439,7 @@ describe('buildLogJson', () => {
         [exerciseKey(3, 0)]: draftWith({
           sets: [{ weightKg: 60, reps: 8 }],
           difficulty: "couldn't complete",
-          notes: 'knee hurt on the way down, stopped early',
+          notes: 'sharp pain on the way down, stopped early',
         }),
       },
     };
@@ -455,7 +449,7 @@ describe('buildLogJson', () => {
 
     expect(legPress.patternId).toBe('leg_press');
     expect(legPress.difficulty).toBe("couldn't complete");
-    expect(legPress.notes).toBe('knee hurt on the way down, stopped early');
+    expect(legPress.notes).toBe('sharp pain on the way down, stopped early');
   });
 
   it('includes an exercise you only left a note on, with no sets', () => {

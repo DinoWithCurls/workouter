@@ -6,10 +6,9 @@ import {
 } from '../ui/type-scale';
 
 /**
- * The caps are an accessibility cost, so what is worth testing is not the
- * arithmetic for its own sake — it is the two rules that keep the cost honest:
- * a box that already survives 2× must not be capped at all, and a box that does
- * get capped must still clear the font size people actually use.
+ * The caps are an accessibility cost, so the rules worth testing are: a box that
+ * already survives 2x must not be capped at all, and a box that is capped must still
+ * clear the font sizes people actually use.
  */
 describe('maxFontScaleIn', () => {
   it('does not cap a box that already survives the largest system setting', () => {
@@ -51,9 +50,8 @@ describe('the capped controls', () => {
 
   /**
    * Android's font size slider has four steps above default; 1.3 is where most
-   * people who change it at all end up. A control that cannot reach that is not
-   * a cap any more, it is a control painted too small — which is a geometry bug
-   * to fix in the box, not a number to lower here.
+   * people who change it end up. A control that cannot reach that is painted too
+   * small, which is a geometry fix in the box, not a number to lower here.
    */
   it.each(Object.entries(CAPPED))('%s still clears the everyday large setting', (_name, cap) => {
     expect(cap).toBeGreaterThanOrEqual(1.3);

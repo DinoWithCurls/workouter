@@ -57,10 +57,9 @@ describe('ThisWeekScreen day selection', () => {
   });
 
   /**
-   * The README's headline behaviour: "It opens on the first session you haven't
-   * finished yet." That is seeded once, in a `useState` initializer, and `Week` is
-   * never remounted when the plan changes — so importing next week's plan while
-   * the screen is already mounted leaves the old day selected.
+   * The screen opens on the first unfinished session. That is seeded once, in a
+   * `useState` initializer, so importing next week's plan while the screen is mounted
+   * must remount `Week` (it is keyed on the week) or the old day stays selected.
    */
   it('lands on day 1 of a freshly imported week', async () => {
     mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained(), weeks: [validPlan.week] };

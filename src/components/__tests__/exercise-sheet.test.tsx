@@ -19,16 +19,10 @@ jest.mock('@/store/store', () => ({
 }));
 
 /**
- * What this file is for: the sheet's *mounting* rule, which is invisible to every
- * other kind of check.
- *
- * Opening the sheet used to mount every exercise in the day. It now mounts the
- * current page and its immediate neighbours and never unmounts one again — and
- * both halves of that matter for reasons a screenshot cannot show. Too eager and
- * the sheet is slow to open; too aggressive and swiping away discards the weight
- * and reps someone dialled in but had not yet logged.
- *
- * It was verified by hand on a device once. This is what stops it regressing.
+ * What this file is for: the sheet's mounting rule, which other kinds of check
+ * cannot see. The sheet mounts the current page and its immediate neighbours and
+ * never unmounts one again. Too eager and it is slow to open; too aggressive and
+ * swiping away discards the weight and reps dialled in but not yet logged.
  */
 const day: PlanExercise[] = [
   'shrug',
@@ -111,15 +105,11 @@ describe('ExerciseSheet mounting', () => {
   });
 
   /**
-   * The bug: a sheet left open, the app backgrounded, and the sheet coming back
-   * parked between two exercises.
-   *
-   * A `ScrollView` holds its offset in pixels while a page index is
-   * `offset / width`, so a width change re-points the same offset at a different
-   * place. Placement used to be one-shot — latched behind a `placed` ref on first
-   * layout — and afterwards a layout pass updated the width and nothing re-scrolled.
-   * Android re-lays this out going in and out of the background, so the pages
-   * resized underneath an offset that stayed put.
+   * A sheet left open while the app is backgrounded must not come back parked
+   * between two exercises. A `ScrollView` holds its offset in pixels while a page
+   * index is `offset / width`, so a width change (Android re-lays out going in and
+   * out of the background) re-points the same offset at a different place, and the
+   * pager has to re-scroll.
    */
   it('re-anchors on its page when the width changes underneath it', async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');

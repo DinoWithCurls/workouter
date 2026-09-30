@@ -1,18 +1,15 @@
 /**
  * Caps on system font scaling, for the few controls whose box cannot move.
  *
- * The app's default is to let text grow: fixed heights are `min-h-*` plus padding,
- * so a button gets taller instead of clipping. A cap is the exception, for controls
- * where the geometry *is* the control — a ± key painted at exactly the 48dp minimum
- * target (`hit-slop.ts`), a circle that would stop being one.
- *
- * A cap is a real accessibility cost, so it is derived from the box rather than
- * picked. The argument for which controls get one is in `docs/decisions.md`,
- * 2026-07-30.
+ * The default is to let text grow: fixed heights are `min-h-*` plus padding, so a
+ * button gets taller instead of clipping. A cap is the exception, for controls where
+ * the geometry is the control (a +/- key painted at exactly the 48dp minimum target,
+ * a circle). A cap is an accessibility cost, so it is derived from the box rather
+ * than picked.
  */
 
 /** The largest multiplier Android's font size setting can produce. */
-export const MAX_SYSTEM_FONT_SCALE = 2;
+const MAX_SYSTEM_FONT_SCALE = 2;
 
 /**
  * RN's default line box, as a multiple of font size, when no `lineHeight` is

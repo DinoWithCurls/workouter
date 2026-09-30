@@ -7,13 +7,11 @@ import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';
 import { StoreActions, StoreProvider, StoreState, useStore, useStoreActions } from '@/store/store';
 
 /**
- * The store had no tests, and it is the only module that can lose a week of
- * training. `async-storage-mock` was already wired in `jest.setup.js`, so the
- * fixture cost was never the reason.
- *
- * These drive the real provider rather than mocking it: what is being asserted is
- * what ends up on disk and in state after an action, which is the whole job.
+ * The store is the only module that can lose a week of training. These tests drive
+ * the real provider rather than mocking it: what is asserted is what ends up on disk
+ * and in state after an action.
  */
+
 const K = {
   plan: (week: number) => `workouter:plan:${week}`,
   draft: (week: number) => `workouter:draft:${week}`,
@@ -91,8 +89,8 @@ describe('hydration', () => {
 
     const store = await mountStore();
 
-    // `ready` is what App.tsx holds the splash screen on. Before this was a
-    // `finally`, the throw above left it false forever and the app never launched.
+    // `ready` is what App.tsx holds the splash screen on; it must become true even
+    // when hydration throws, or the app never launches.
     expect(store.state.ready).toBe(true);
     expect(store.state.plan).toBeNull();
   });

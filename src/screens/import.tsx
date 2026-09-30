@@ -69,17 +69,14 @@ export default function ImportScreen() {
   const [showFormat, setShowFormat] = useState(false);
   const { height: windowHeight } = useWindowDimensions();
 
-  // An empty box is empty — that's derived from the text, not a third thing to
-  // keep in sync with it.
+  // An empty box is empty: derived from the text, not a third thing to keep in sync.
   const stage: Stage = text.trim() ? parsed : { kind: 'empty' };
 
   /**
-   * Parsing is separate from importing. A plan is checked and shown back to you
-   * first — week, phase, days, exercise count — so you can see what you're about to
-   * overwrite instead of finding out afterwards.
-   *
-   * Debounced: a plan is a few thousand characters, and validating the whole
-   * document on every keystroke is work you can feel.
+   * Parsing is separate from importing: a plan is checked and shown back first
+   * (week, phase, days, exercise count) so the user sees what is about to be
+   * overwritten. Debounced because validating a few thousand characters on every
+   * keystroke is noticeable.
    */
   useEffect(() => {
     if (!text.trim()) return;
@@ -137,8 +134,8 @@ export default function ImportScreen() {
 
   const onImport = async () => {
     if (stage.kind !== 'valid' || busy) return;
-    // `busy` also guards the double-tap: importing twice races two writes of the
-    // same week index against each other for no gain.
+    // `busy` also guards the double-tap: two imports would race two writes of the
+    // same week index.
     setBusy(true);
     try {
       await importPlan(stage.plan);
@@ -204,9 +201,8 @@ export default function ImportScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}
-              // The border carries the parse result, which is why it is a colour
-              // change on the thing you are typing into rather than a message
-              // somewhere else on the screen.
+              // The border carries the parse result, so feedback sits on the thing
+              // being typed into.
               className={`min-h-40 rounded-control border-[3px] p-4 text-xs text-ink ${
                 stage.kind === 'invalid'
                   ? 'border-action bg-surface'
@@ -257,9 +253,8 @@ export default function ImportScreen() {
         title="Expected format"
         supportingText="A plan is JSON with one or more days, numbered 1 to N with no gaps. Each exercise names a patternId from the movement library."
         actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
-        {/* A share of the screen rather than 240dp. The dialog around it is already
-            capped at 85% of the screen, so a fixed number here was the one part of
-            this stack that did not know how tall the phone was. */}
+        {/* A share of the screen rather than a fixed height; the dialog around it is
+            already capped at 85%. */}
         <ScrollView
           style={{ maxHeight: windowHeight * 0.3 }}
           className="rounded-control border-[2.5px] border-ink bg-chip"
@@ -347,9 +342,8 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
 }
 
 function IssueList({ reason, issues }: { reason: ParseFailure; issues: ValidationIssue[] }) {
-  // Malformed text isn't worth itemising — a JSON parser's complaint about a
-  // truncated paste ("Unexpected end of input") tells you nothing useful. A schema
-  // mismatch is different: there, naming the field is the whole point.
+  // Malformed text isn't worth itemising (a parser's "Unexpected end of input" says
+  // nothing useful); for a schema mismatch, naming the field is the point.
   const shown = reason === 'malformed' ? [] : issues.slice(0, 8);
 
   return (

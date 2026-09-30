@@ -25,7 +25,6 @@
     "react-native-gesture-handler": "~2.32.0",
     "react-native-reanimated": "4.5.0",
     "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "4.25.2",
     "react-native-svg": "15.15.4",
     "react-native-vector-icons": "^10.3.0",
     "react-native-worklets": "0.10.0",
@@ -50,11 +49,7 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "test": "jest",
-    "sync-skill-data": "node scripts/sync-skill-data.js",
-    "typecheck": "tsc --noEmit",
-    "sync-skill-data:check": "node scripts/sync-skill-data.js --check",
-    "promote-skill": "node scripts/promote-skill.js",
-    "promote-skill:check": "node scripts/promote-skill.js --check"
+    "typecheck": "tsc --noEmit"
   },
   "jest": {
     "preset": "jest-expo",

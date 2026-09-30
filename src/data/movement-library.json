@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "note": "Fixed set of movement patterns. The app bundles one diagram, description and set of form cues per patternId, generated once. The weekly plan JSON only ever references a patternId plus numbers (sets/reps/weight) — never a gym-specific machine name. Do not invent new patternIds unless the app has been updated to support them; stick to this list. This file is canonical — the Claude skill's copy is a mirror. After editing, run `npm run sync-skill-data`.",
+  "note": "Fixed set of movement patterns. The app bundles one diagram, description and set of form cues per patternId, generated once. The weekly plan JSON only ever references a patternId plus numbers (sets/reps/weight) — never a gym-specific machine name. Do not invent new patternIds unless the app has been updated to support them; stick to this list. This file is canonical; anything else that reads it holds a copy.",
   "patterns": [
     {
       "id": "shoulder_press_machine",
