@@ -44,3 +44,6 @@ example
 
 # local Claude Code permission state
 .claude/settings.local.json
+
+# Claude Code settings are per machine.
+.claude/
