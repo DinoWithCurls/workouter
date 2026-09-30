@@ -5,7 +5,7 @@ export const validPlanJson = {
   week: 3,
   phase: 'build',
   generatedAt: '2026-07-27',
-  coachNotes: 'Knee felt fine last week, so leg press goes up 5kg.',
+  coachNotes: 'Last week went well, so leg press goes up 5kg.',
   days: [
     {
       dayNumber: 1,
@@ -99,7 +99,7 @@ export const validPlanJson = {
 export const validPlan = validPlanJson as unknown as Plan;
 
 /** A minimal 6-day PPL-shaped plan, to prove day count isn't special-cased at 5. */
-export const sixDayPlanJson = {
+const sixDayPlanJson = {
   week: 1,
   phase: 'build',
   generatedAt: '2026-07-27',

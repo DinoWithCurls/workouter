@@ -7,12 +7,9 @@ import { useColourway } from '@/theme/colourway';
 import { paletteColor } from '@/theme/palettes';
 
 /**
- * Name, muscle, the prescription, and the figure.
- *
- * The figure shows **by default** rather than behind a toggle. In a card that no
- * longer shares the screen with five others there is room, and the image is doing
- * *recognition* — am I at the right machine, set up the right way — which is
- * worth nothing if you have to go looking for it.
+ * Name, muscle, the prescription, and the figure. The figure shows by default: it is
+ * for recognition (right machine, right setup), which is worth nothing if it has to
+ * be found.
  */
 export function ExerciseHeader({
   exercise,
@@ -25,8 +22,7 @@ export function ExerciseHeader({
 
   return (
     <View className="flex-row items-start gap-3">
-      {/* Recognition, not instruction — so it sits beside the name rather than
-          in a drawer under it. */}
+      {/* Recognition, not instruction, so it sits beside the name. */}
       <View className="rounded-control border-[2.5px] border-ink bg-chip p-1">
         <Diagram
           patternId={exercise.patternId}

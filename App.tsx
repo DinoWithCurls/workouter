@@ -16,42 +16,32 @@ import { ColourwayProvider, useColourway } from '@/theme/colourway';
 SplashScreen.preventAutoHideAsync();
 
 /**
- * The app root.
+ * The app root. Provider order is load-bearing; see the comment on
+ * `BottomSheetModalProvider` below and `src/test-utils.tsx`, which mirrors this file.
  *
- * This was `src/app/_layout.tsx` when `expo-router` owned the entry point. The
- * provider tree is unchanged and the order is still load-bearing in both
- * directions — see the comment on `BottomSheetModalProvider` below, and
- * `src/test-utils.tsx`, which mirrors this file and breaks if the two drift.
- *
- * `SafeAreaProvider` is explicit now. `expo-router` mounted one for us; React
- * Navigation does not, and every `useSafeAreaInsets` in the app reads through it.
+ * `SafeAreaProvider` is explicit because React Navigation does not mount one, and
+ * every `useSafeAreaInsets` in the app reads through it.
  */
 export default function App() {
   return (
-    // Required by react-native-gesture-handler, and required *outermost* — the
-    // exercise sheet's drag-to-dismiss and swipe-between-lifts are gestures, and
-    // without this root they do not fail loudly, they simply never fire.
+    // Required by react-native-gesture-handler, and required outermost: the exercise
+    // sheet's drag-to-dismiss and swipe-between-lifts are gestures that silently
+    // never fire without this root.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ErrorBoundary>
           <ColourwayProvider>
             <StoreProvider>
-              {/* Hosts the exercise sheet's portal, and its position in this tree is
-                  load-bearing in **two** directions.
+              {/* Hosts the exercise sheet's portal; its position here matters two ways.
 
-                  Above the navigator: the sheet's container becomes the full window,
-                  so there is no container-to-window offset left for anything to
-                  measure wrong — the cause, in turn, of the sheet's sizing bug, its
-                  keyboard bug and its keyboard lift overshoot.
+                  Above the navigator: the sheet's container is then the full window,
+                  so there is no container-to-window offset to measure wrong.
 
-                  Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal` is
-                  not a React `createPortal` — there is no such thing in React Native.
-                  It re-renders the children at *this* position in the tree, so the
-                  sheet's contents see the context available **here**, not the context
-                  available where `<ExerciseSheet>` is written. Hoisted above
-                  `StoreProvider`, `HeroCard` throws `useStoreActions must be used
-                  inside <StoreProvider>`. Any provider the sheet needs has to be
-                  above this line. */}
+                  Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal`
+                  re-renders children at this position in the tree (it is not a React
+                  `createPortal`), so the sheet's contents see the context available
+                  here, not where `<ExerciseSheet>` is written. Any provider the sheet
+                  needs must be above this line. */}
               <BottomSheetModalProvider>
                 <Shell />
               </BottomSheetModalProvider>
@@ -67,11 +57,9 @@ function Shell() {
   const { ready } = useStore();
   const { scheme, ready: colourwayReady } = useColourway();
 
-  // Hold the splash until the stored plan and log are back from AsyncStorage,
-  // so the app never flashes an empty week before rehydrating. The colourway is
-  // read from the same storage and gated the same way — otherwise a cold start
-  // paints the default palette for a frame and then corrects itself, which is a
-  // visible colour flash rather than a subtle one.
+  // Hold the splash until the stored plan and log are back from AsyncStorage, so the
+  // app never flashes an empty week. The colourway is gated the same way, otherwise a
+  // cold start paints the default palette for a frame and then corrects itself.
   useEffect(() => {
     if (ready && colourwayReady) SplashScreen.hideAsync();
   }, [ready, colourwayReady]);

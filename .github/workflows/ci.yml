@@ -1,16 +1,6 @@
 name: CI
 
-# Every PR into an integration branch runs the suite so nothing merges broken.
-# The pull_request event re-runs automatically on each new commit pushed to
-# the PR, so this doubles as the branch tester.
-#
-# `dev/0.0.1` is listed alongside `main` because that is where the work actually
-# lands. Features branch off `dev/0.0.1` and merge back into it through the week;
-# `main` takes one merge at the weekend, and that merge is what fires the EAS
-# build. Gating only on `main` meant a week of PRs ran no tests and no lint at
-# all, and five features arrived at the weekend merge untested together — the
-# same gap that let a lint error sit on main for days before the lint step below
-# existed, reopened one branch down.
+# Runs tests, lint and typecheck on every PR into an integration branch.
 on:
   pull_request:
     branches: [main, 'dev/**']
@@ -34,17 +24,8 @@ jobs:
 
       - run: npm test
 
-      # Added 2026-07-26, once lint was green again. It matters more than style
-      # here: `app.json` sets `"reactCompiler": true`, so a rule like
-      # `react-hooks/set-state-in-effect` is flagging something the compiler will
-      # act on. That exact error sat on main unnoticed for days precisely because
-      # this step did not exist — CI ran only the tests.
-      #
-      # Deliberately after `npm test`: a failing test is the more useful signal to
-      # read first when both break.
+      # `app.json` sets `"reactCompiler": true`, so rules such as
+      # `react-hooks/set-state-in-effect` flag things the compiler acts on.
       - run: npm run lint
 
-      # The README documented `tsc --noEmit` as one of three checks from the day it
-      # was written, and CI ran the other two. `strict: true` is on and the tree has
-      # been clean throughout, but nothing was holding it that way.
       - run: npm run typecheck

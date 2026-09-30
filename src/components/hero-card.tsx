@@ -38,17 +38,10 @@ import { useStoreActions } from '@/store/store';
 /**
  * The Hero card: one exercise, with exactly one set expanded.
  *
- * It is **presentation only**. Every rule about what a tap means already lives
- * in `src/store/set-editing.ts`, tested directly; reimplementing any of it here
- * would mean two callers could disagree about what "✓" does while both look
- * correct.
- *
- * **What stays in this file, after the split:** the set-editing state — which row
- * is active, what is held but not committed, how many extra rows exist — and the
- * one region that reads and writes it. Everything that could be handed props and
- * asked to draw is now a file in `hero/`, and `Pill` is in `ui/` because it does
- * not know what it is selecting. The split lines were already drawn inside this
- * file; they are just files now.
+ * Presentation only. The rules for what a tap means live in `src/store/set-editing.ts`
+ * and are tested there, so this file cannot disagree with them. What stays here is
+ * the set-editing state (active row, held-but-uncommitted edits, extra rows) and
+ * the one region that reads and writes it; the rest is drawn by `hero/` and `ui/`.
  */
 export const HeroCard = memo(function HeroCard({
   exercise,
@@ -76,8 +69,8 @@ export const HeroCard = memo(function HeroCard({
   const [pending, setPending] = useState<PendingEdits>({});
 
   /**
-   * A done set you tapped to correct. Null means "whatever comes next", which is
-   * the normal case — you should never have to choose a set to be on.
+   * A done set tapped to correct. Null means "whatever comes next", the normal case:
+   * the user should never have to choose a set to be on.
    */
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -85,7 +78,7 @@ export const HeroCard = memo(function HeroCard({
 
   const firstUnlogged = rows.findIndex((r) => !r.logged);
   // `selected` is clamped rather than trusted: removing a row shortens the list
-  // underneath it, and a stale index would put the Hero on nothing at all.
+  // underneath it, and a stale index would leave the Hero on nothing.
   const activeIndex =
     selected != null && selected < rows.length
       ? selected
@@ -99,19 +92,12 @@ export const HeroCard = memo(function HeroCard({
   );
 
   /**
-   * Notes are held here while you type and committed on blur — the same bargain
-   * the set steppers already make with `pending`.
-   *
-   * Writing through on every keystroke put a new `WeekDraft` into the store per
-   * character, and the store is what the whole screen hangs off: `this-week.tsx`
-   * re-walked the entire week twice (`buildLogJson`, `findMissingDifficulty`) and
-   * the sheet's `handleComponent` changed identity, which React reads as a new
-   * component *type* — so the grabber, the title and the segment bar unmounted and
-   * remounted, per character, while you typed.
-   *
-   * Seeded from the draft and re-seeded when the draft's own value changes, so a
-   * card revealed later, or one whose notes were replaced by a remap, still shows
-   * the stored text rather than a stale local copy.
+   * Notes are held here while typing and committed on blur, like the set steppers
+   * do with `pending`. Writing through per keystroke would put a new `WeekDraft` in
+   * the store per character, re-walking the week in `this-week.tsx` and changing the
+   * sheet's `handleComponent` identity, which remounts the header. Re-seeded when the
+   * draft's own value changes, so a late-revealed card or a remapped draft shows the
+   * stored text.
    */
   const [notes, setNotes] = useState(draft.notes);
   const committed = useRef(draft.notes);
@@ -129,10 +115,9 @@ export const HeroCard = memo(function HeroCard({
   const reduceMotion = useReducedMotion();
 
   /**
-   * Set promotion. Without a layout spring the next set does not *rise* into the
-   * Hero slot — it teleports, and the done set vanishes and reappears as a chip
-   * somewhere above. This is what makes the two read as the same object moving.
-   * `undefined` under reduced motion leaves the layout instant rather than slow.
+   * Set promotion: a layout spring so the next set rises into the Hero slot and reads
+   * as the same object moving rather than teleporting. `undefined` under reduced
+   * motion leaves the layout instant.
    */
   const promote = reduceMotion ? undefined : LinearTransition.springify().damping(18);
 
@@ -150,14 +135,14 @@ export const HeroCard = memo(function HeroCard({
       delete next[i];
       return next;
     });
-    // Hand the Hero back to the next set. Staying on the one just logged is how
-    // you double-log a set without noticing.
+    // Hand the Hero back to the next set; staying on the one just logged invites a
+    // double-log.
     setSelected(null);
   };
 
   /**
-   * Every pending edit is dropped, not just this row's — `pending` is keyed by
-   * row index, so removing a row would slide a held edit onto its neighbour.
+   * Every pending edit is dropped, not just this row's: `pending` is keyed by row
+   * index, so removing a row would slide a held edit onto its neighbour.
    */
   const removeRow = (i: number) => {
     setPending({});
@@ -183,9 +168,9 @@ export const HeroCard = memo(function HeroCard({
         <Text className="text-sm font-medium text-ink/70">{exercise.notes}</Text>
       ) : null}
 
-      {/* Movements loaded more than one way get a picker. Movements with a single
-          implement still show its label on the ladder, unpressable — the label is
-          what says whether the number means one dumbbell or the whole bar. */}
+      {/* Movements loaded more than one way get a picker. A single implement still
+          shows its label on the ladder, since the label says whether the number is
+          one dumbbell or the whole bar. */}
       {implementOptions.length > 1 ? (
         <View className="flex-row flex-wrap gap-2">
           {implementOptions.map((id) => (
@@ -199,9 +184,8 @@ export const HeroCard = memo(function HeroCard({
         </View>
       ) : null}
 
-      {/* Range of motion is a second axis from implement — calf_raise off a
-          platform vs flat-footed is the same machine, a different movement — so
-          it gets its own row rather than being folded into the picker above. */}
+      {/* Range of motion is a second axis from implement (a calf raise off a platform
+          vs flat-footed is a different movement), so it gets its own row. */}
       {romOptions && Object.keys(romOptions).length > 1 ? (
         <View className="flex-row flex-wrap gap-2">
           {Object.entries(romOptions).map(([id, variant]) => (
@@ -244,17 +228,10 @@ export const HeroCard = memo(function HeroCard({
 
           {loaded && implement ? (
             <>
-              {/* The log-set pop — the one piece of motion doing real work rather
-                  than decorating, and now the *only* confirmation a set landed.
-                  Visible progress is the only fuel this app has, and with
-                  `expo-haptics` gone there is no buzz to fall back on: without
-                  this, the number would simply stop being there.
-
-                  Keyed on the logged-set count so it replays on each log, which
-                  makes it *declarative* — the alternative was driving a shared
-                  value from the commit handler, and `reactCompiler` rejects
-                  writing to a shared value that a `useAnimatedStyle` already
-                  reads. This has no such value to write. */}
+              {/* The log-set pop: the only confirmation a set landed. Keyed on the
+                  logged-set count so it replays on each log, which keeps it declarative;
+                  driving a shared value from the commit handler is rejected by
+                  `reactCompiler` when a `useAnimatedStyle` already reads it. */}
               <Animated.Text
                 key={draft.sets.length}
                 entering={reduceMotion ? undefined : popIn}
@@ -311,8 +288,8 @@ export const HeroCard = memo(function HeroCard({
           </View>
         </Animated.View>
       ) : (
-        /* Every planned set is in. The card still has to offer one more, because
-           a day that felt good is a real reason to add a set. */
+        /* Every planned set is in; the card still offers one more, since a good day is
+           a real reason to add a set. */
         <Pressable
           onPress={() => setExtraRows((n) => n + 1)}
           accessibilityRole="button"
@@ -332,8 +309,7 @@ export const HeroCard = memo(function HeroCard({
                 key={d}
                 label={d}
                 selected={selectedDifficulty}
-                // Tapping the selected chip clears it — a rating picked by
-                // accident has to be removable.
+                // Tapping the selected chip clears it, so an accidental rating is removable.
                 onPress={() => patch({ difficulty: selectedDifficulty ? undefined : (d as Difficulty) })}
               />
             );
@@ -353,16 +329,12 @@ export const HeroCard = memo(function HeroCard({
         </Text>
       </Pressable>
 
-      {/* Free text, and the one field the coach reads as prose. It is also where
-          a swap under time pressure ends up ("did these instead"), so it must
-          not be harder to reach than the thing it explains.
-
-          `BottomSheetTextInput`, not the RN one: it reports focus and blur to the
-          enclosing sheet, which is what lets the sheet offset itself by the
-          keyboard. A plain `TextInput` here focuses without the sheet ever
-          knowing, and the field opens underneath the keyboard — the bug that
-          started all of this. This component only ever renders inside the sheet,
-          so the coupling is real rather than incidental. */}
+      {/* Free text, the one field the planner reads as prose. It is also where a swap
+          under time pressure ends up ("did these instead"), so it must stay easy to
+          reach. `BottomSheetTextInput`, not the RN one: it reports focus and blur to
+          the enclosing sheet so the sheet can offset for the keyboard, and a plain
+          `TextInput` would open underneath it. This card only renders inside the
+          sheet. */}
       <BottomSheetTextInput
         value={notes}
         onChangeText={setNotes}

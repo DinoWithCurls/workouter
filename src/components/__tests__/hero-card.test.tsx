@@ -82,14 +82,10 @@ describe('HeroCard', () => {
   });
 
   /**
-   * Notes are held locally while you type and written on blur, the same bargain
-   * the set steppers make with `pending`.
-   *
-   * Writing through per keystroke put a new `WeekDraft` into the store per
-   * character. The store is what the screen hangs off, so that re-walked the whole
-   * week twice and changed the identity of the sheet's `handleComponent` — which
-   * React reads as a new component type, remounting the grabber, title and segment
-   * bar on every character typed.
+   * Notes are held locally while typing and written on blur, like the set steppers
+   * do with `pending`. Writing through per keystroke would put a new `WeekDraft` in
+   * the store per character, re-walking the week and changing the identity of the
+   * sheet's `handleComponent`, which remounts the header on every character.
    */
   it('holds notes while typing rather than writing every keystroke through', async () => {
     const { getByPlaceholderText } = await renderCard();

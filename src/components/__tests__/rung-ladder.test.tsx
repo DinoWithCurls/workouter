@@ -69,7 +69,7 @@ describe('RungLadder', () => {
   it('names the basis, because a set logged against the wrong one is unreadable later', async () => {
     const { getByText } = await ladder();
 
-    // Week 2 produced exactly that: "20kg" logged with two 20kg plates loaded.
+    // e.g. "20kg" logged with two 20kg plates loaded.
     expect(getByText(/kg/i)).toBeTruthy();
   });
 });

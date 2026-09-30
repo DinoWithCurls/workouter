@@ -39,11 +39,9 @@ describe('palette slots', () => {
   });
 
   /**
-   * `tailwind.config.js` says "keep this list identical to `PaletteSlots`. A name
-   * here with no slot behind it renders transparent, silently." Nothing enforced
-   * that, and the silent half is what makes it worth a test — adding `track`
-   * without the config entry would have produced an invisible bar rather than an
-   * error.
+   * `tailwind.config.js` must list exactly the `PaletteSlots`. A name there with no
+   * slot behind it renders transparent, silently, so a missing config entry (e.g. for
+   * `track`) would produce an invisible bar rather than an error.
    */
   it('exposes every slot as a Tailwind colour name', () => {
     // The config is plain JS, so its type here is the fully-optional Tailwind
@@ -59,10 +57,10 @@ describe('palette slots', () => {
 });
 
 /**
- * The day strip in the exercise sheet draws on `ground`, unlike everything else
- * quiet in the language, which draws on `surface`. This is the regression that
- * produced it: Court light had `mark === ground` exactly, so a finished exercise
- * was drawn in the background colour and disappeared.
+ * The day strip in the exercise sheet draws on `ground`, unlike the other quiet
+ * slots, which draw on `surface`. Regression guard: Court light once had
+ * `mark === ground`, so a finished exercise was drawn in the background colour and
+ * disappeared.
  */
 describe('slots drawn on ground stay visible against it', () => {
   const MIN_DISTANCE = 20;

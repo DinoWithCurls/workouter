@@ -13,18 +13,14 @@ export type DialogAction = {
 };
 
 /**
- * The app's own dialog, replacing the platform Alert.
+ * The app's own dialog, replacing the platform Alert, which on Android ignores the
+ * app's palette, shape and type, so confirming something irreversible would look
+ * like a different app.
  *
- * `Alert.alert` renders whatever the OS feels like — on Android a dialog that
- * ignores the app's palette, shape and type entirely, so the one moment the app
- * asks you to confirm something irreversible is the one moment it stops looking
- * like the app.
- *
- * **The palette is re-applied inside the `Modal` on purpose.** A Modal is a
- * separate native root, and the CSS variables `ColourwayProvider` paints onto the
- * tree do not cross that boundary — without this the dialog renders with every
- * semantic colour unresolved, which is transparent-on-transparent rather than a
- * loud failure. Anything else that ever renders in a Modal needs the same.
+ * The palette is re-applied inside the `Modal` on purpose: a Modal is a separate
+ * native root, so the CSS variables `ColourwayProvider` sets do not cross it and
+ * every semantic colour would be unresolved. Anything else rendered in a Modal needs
+ * the same.
  */
 export function Dialog({
   visible,
@@ -52,9 +48,9 @@ export function Dialog({
       onRequestClose={onDismiss}>
       <View style={vars(paletteVars(colourway, scheme))} className="flex-1">
         <View className="flex-1 items-center justify-center p-6">
-          {/* The scrim sits *behind* the dialog rather than wrapping it. Wrapping
-              put a Pressable between the dialog and the touch, which swallowed
-              gestures before any ScrollView inside could claim them. */}
+          {/* The scrim sits behind the dialog rather than wrapping it: a wrapping
+              Pressable would swallow gestures before an inner ScrollView could claim
+              them. */}
           <Pressable
             style={StyleSheet.absoluteFill}
             className="bg-ink/40"
@@ -63,14 +59,9 @@ export function Dialog({
             accessibilityLabel="Dismiss"
           />
 
-          {/* Height is capped so a long dialog can never run off the screen and
-              strand its action buttons somewhere unreachable.
-
-              `maxWidth: 400` stays a fixed number on purpose — it is a limit on line
-              length, not a guess about the device. Paired with `w-full` it means
-              min(screen, 400), so it already adapts downwards; what it prevents is a
-              dialog stretching to the full width of a tablet, where the text would
-              be unreadable for having too long a measure. */}
+          {/* Height is capped so a long dialog cannot strand its buttons off-screen.
+              `maxWidth: 400` limits line length on tablets (with `w-full` it is
+              min(screen, 400)); it is not a guess about the device. */}
           <View
             style={{ maxWidth: 400, maxHeight: '85%' }}
             className="w-full gap-4 rounded-card border-[3px] border-ink bg-surface p-6">

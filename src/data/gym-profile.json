@@ -1,13 +1,13 @@
 {
   "id": "default",
-  "name": "Home gym (Bengaluru)",
-  "note": "What THIS gym has. The movement library says what a movement is; this says how it can be loaded here. A different gym swaps this file and keeps the library. Every load must land on a rung — a gym has a ladder of weights that exist, not a step size. This file is canonical — the Claude skill's copy is a mirror. After editing, run `npm run sync-skill-data`.",
+  "name": "Home gym",
+  "note": "What THIS gym has. The movement library says what a movement is; this says how it can be loaded here. A different gym swaps this file and keeps the library. Every load must land on a rung — a gym has a ladder of weights that exist, not a step size. This file is canonical; anything else that reads it holds a copy.",
 
   "implements": {
     "dumbbell": {
       "label": "KG / DUMBBELL",
       "basis": "The weight of one dumbbell, not the pair.",
-      "note": "The 3 is real and deliberate — this gym has one odd 3kg pair sitting between the 2.5 and the 5 of the otherwise-standard Indian ladder (confirmed 2026-07-26). It is a genuine rung, so the coach may progress 2.5 -> 3, which matters most on lateral and rear-delt work where 2.5 -> 5 is a doubling.",
+      "note": "The 3 is real and deliberate — this gym has one odd 3kg pair sitting between the 2.5 and the 5 of the otherwise-standard ladder. It is a genuine rung, so the coach may progress 2.5 -> 3, which matters most on lateral and rear-delt work where 2.5 -> 5 is a doubling.",
       "rungs": [2.5, 3, 5, 7.5, 10, 12.5, 15, 17.5, 20],
       "beyondStep": 5
     },
@@ -42,7 +42,7 @@
 
     "ez_bar": {
       "label": "KG (BAR + PLATES)",
-      "basis": "TOTAL weight including the bar. This gym's angled/EZ bar is ~10kg (confirmed 2026-07-26), and because that weight is a known fact rather than a guess it is counted — unlike the free bar. So the lightest possible entry is 10, the bar on its own, and 'preacher curl at 10kg' means exactly what he says it means.",
+      "basis": "TOTAL weight including the bar. This gym's angled/EZ bar is ~10kg, and because that weight is a known fact rather than a guess it is counted — unlike the free bar. So the lightest possible entry is 10, the bar on its own, and 'preacher curl at 10kg' means exactly what he says it means.",
       "rungs": [10, 15],
       "beyondStep": 5
     },
@@ -50,6 +50,7 @@
     "assist_stack": {
       "label": "KG ASSIST",
       "basis": "Counterweight that makes the movement EASIER. It goes DOWN as you get stronger. This is not a load: the real load is bodyweight minus this number.",
+      "note": "One machine for assisted pull-ups, chin-ups and dips. A small number is almost no help: for a 90kg person, 5 leaves 85kg to pull and 10 leaves 80. A first session starts high, at half to three-quarters of bodyweight, at whatever lets 8-10 clean reps happen. It then comes down one step at a time once the reps are beaten. Commercial stacks top out around 90-120kg; this machine's top number and step have not been checked (open, 2026-09-16).",
       "rungs": [5],
       "beyondStep": 5,
       "inverted": true
@@ -72,6 +73,8 @@
 
   "movements": {
     "lat_pulldown": ["pin_stack"],
+    "close_grip_pulldown": ["pin_stack"],
+    "neutral_grip_pulldown": ["pin_stack"],
     "seated_cable_row": ["pin_stack"],
     "straight_arm_pulldown": ["pin_stack"],
     "triceps_pushdown": ["pin_stack"],
@@ -80,6 +83,8 @@
     "cable_crunch": ["pin_stack"],
     "seated_leg_curl": ["pin_stack"],
     "leg_extension": ["pin_stack"],
+    "single_leg_extension": ["pin_stack"],
+    "single_leg_curl": ["pin_stack"],
     "hip_abduction": ["pin_stack"],
     "hip_adduction": ["pin_stack"],
     "seated_chest_press": ["pin_stack", "plate_loaded"],
@@ -135,6 +140,7 @@
     "lying_triceps_extension": ["dumbbell", "barbell", "ez_bar"],
 
     "hip_thrust": ["bodyweight", "dumbbell", "barbell", "plate_loaded"],
+    "hip_thrust_machine": ["plate_loaded"],
     "plank": ["bodyweight"],
     "side_plank": ["bodyweight"],
     "dead_bug": ["bodyweight"],

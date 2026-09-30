@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 
 import { WorkoutLog } from '@/schema';
 
-export function serializeLog(log: WorkoutLog): string {
+function serializeLog(log: WorkoutLog): string {
   return JSON.stringify(log, null, 2);
 }
 
@@ -13,9 +13,8 @@ export async function copyLogToClipboard(log: WorkoutLog): Promise<void> {
 }
 
 /**
- * Writes the log to a real file and opens the share sheet, so it can go to
- * wherever you talk to Claude. Falls back to the clipboard on platforms with no
- * share sheet available.
+ * Writes the log to a real file and opens the share sheet, so it can be sent to the
+ * planner. Falls back to the clipboard on platforms with no share sheet.
  */
 export async function shareLog(log: WorkoutLog): Promise<'shared' | 'copied'> {
   if (!(await Sharing.isAvailableAsync())) {
@@ -38,8 +37,8 @@ export async function shareLog(log: WorkoutLog): Promise<'shared' | 'copied'> {
 }
 
 /**
- * Reads a picked file. Uses the current expo-file-system class API — the legacy
- * `readAsStringAsync` shown in the document-picker docs is deprecated.
+ * Reads a picked file with the expo-file-system class API; the legacy
+ * `readAsStringAsync` is deprecated.
  */
 export async function readTextFile(uri: string): Promise<string> {
   return await new File(uri).text();

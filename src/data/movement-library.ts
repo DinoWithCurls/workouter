@@ -21,22 +21,19 @@ export type MovementPattern = {
   cues: string[];
   youtube: string;
   /**
-   * A genuine second axis, distinct from implement — e.g. calf_raise's
-   * toes-on-a-platform vs flat-footed range of motion. Only present on
-   * movements that actually have more than one variant; folding this into
-   * implement ids would repeat the patternId-conflates-equipment bug.
+   * A genuine second axis, distinct from implement, e.g. a dip done upright or
+   * leaning. Only present on movements with more than one variant; folding this
+   * into implement ids would conflate equipment with movement.
    */
   romVariants?: Record<string, RomVariant>;
   defaultRomVariant?: string;
 };
 
 /**
- * The assertion is load-bearing, not laziness. TypeScript infers the JSON's
- * patterns as a union of literal object types, and once two movements carry
- * *different* romVariant keys (`dip` has upright/leaning, `stationary_cycle` has
- * upright/recumbent) it widens each to include the other's key as `undefined` —
- * which no longer satisfies `Record<string, RomVariant>`. The data is correct;
- * the inference isn't. Shape is enforced by the movement-library tests instead.
+ * The assertion is load-bearing: TypeScript infers the JSON's patterns as a union of
+ * literal object types, and once two movements carry different romVariant keys it
+ * widens each to include the other's key as `undefined`, which no longer satisfies
+ * `Record<string, RomVariant>`. Shape is enforced by the movement-library tests.
  */
 export const MOVEMENT_LIBRARY: MovementPattern[] = raw.patterns as MovementPattern[];
 
@@ -55,8 +52,8 @@ export function defaultRomVariantFor(patternId: string): string | undefined {
 }
 
 /**
- * The plan JSON is authored by the Claude skill, which is instructed never to
- * invent a patternId outside this list. Import validation enforces that, so a
- * bad plan is rejected at the door rather than rendering a blank card.
+ * The plan JSON is authored by the planner, which must not invent a patternId outside
+ * this list. Import validation enforces that, so a bad plan is rejected at the door
+ * rather than rendering a blank card.
  */
 export const PATTERN_IDS = MOVEMENT_LIBRARY.map((p) => p.id);

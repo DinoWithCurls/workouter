@@ -24,8 +24,8 @@ describe('parsePlan — accepting a good plan', () => {
   });
 
   it('accepts an exercise with no implement or romVariant field at all', () => {
-    // The critical backward-compat case: plans the skill wrote before these
-    // fields existed must keep parsing, with both left undefined.
+    // Backward compatibility: plans written before these fields existed must keep
+    // parsing, with both left undefined.
     const result = parsePlan(JSON.stringify(validPlanJson));
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -115,8 +115,8 @@ describe('parsePlan — rejecting a bad plan without crashing', () => {
   });
 
   it('accepts a plan with a different day count, not just five', () => {
-    // Day count is the Coach's call (a 6-day PPL split, say) — the schema
-    // shouldn't special-case exactly five.
+    // Day count is the plan's call (a 6-day PPL split, say); the schema must not
+    // special-case exactly five.
     const sixDays = clone();
     sixDays.days.push({ ...sixDays.days[4], dayNumber: 6, label: 'Legs' });
 

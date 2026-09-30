@@ -44,22 +44,14 @@ export default function ThisWeekScreen() {
     );
   }
 
-  // Split so the day can be seeded with a lazy `useState` initializer below,
-  // which needs `plan` and `draft` to exist. Doing it in an effect instead was
-  // the `react-hooks/set-state-in-effect` error that fails `npm run lint` — and
-  // with `reactCompiler` on, that rule is not a style preference.
+  // Split so the day can be seeded by a lazy `useState` initializer, which needs
+  // `plan` and `draft` to exist (an effect would trip `react-hooks/set-state-in-effect`,
+  // which matters with `reactCompiler` on).
   //
-  // **Keyed on the week, so a different week is a different `Week`.** The selected
-  // day is seeded once and deliberately never recomputed — finishing the day you
-  // are looking at must not yank you to the next one. But without a key, "once"
-  // meant once per *app launch*: importing next week's plan swapped `plan`
-  // underneath a component that never remounted, so the header read the new week
-  // while the screen still showed whichever day you were last on. The README's
-  // headline behaviour — opens on the first session you haven't finished — was
-  // false after every import until the app was killed.
-  //
-  // Re-importing the *same* week keeps its identity and so keeps your place, which
-  // is what you want when the correction is a typo in one load.
+  // Keyed on the week so a different week is a different `Week`: the selected day is
+  // seeded once and never recomputed, so without a key an imported next week would
+  // show whichever day was last open. Re-importing the same week keeps its identity
+  // and so keeps the user's place.
   return <Week key={plan.week} plan={plan} draft={draft} />;
 }
 
@@ -88,9 +80,8 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   const blocked = !empty && missingDifficulty.length > 0;
   const dayComplete = isDayComplete(plan, draft, selectedDay);
 
-  // The dialog closes first in both, and the `catch` is what guarantees it: a
-  // throw used to leave the export dialog open with no feedback at all, which
-  // reads as the button having done nothing.
+  // The dialog closes first in both, and the `catch` guarantees it: a throw would
+  // otherwise leave the dialog open with no feedback.
   const onCopy = async () => {
     setExporting(false);
     try {
@@ -123,14 +114,8 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   };
 
   /**
-   * The export dialog is three dialogs wearing one component, and this is the one
-   * place that decides which.
-   *
-   * It used to be decided three times over — a nested ternary in `title`, the same
-   * shape again in `supportingText`, and a third in `actions` — so reading any one
-   * of them told you nothing about the other two, and adding a fourth state meant
-   * finding all three. One object per state instead: the branch happens once and
-   * each case can be read as a whole.
+   * The export dialog is three dialogs in one component, and this is the one place
+   * that decides which: one object per state rather than parallel ternaries.
    */
   const exportDialog = empty
     ? {
@@ -229,8 +214,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
           </RackPanel>
         ) : null}
 
-        {/* Every day, not just day 1. coachNotes is plan-level and the coach is
-            told to put load-change rationale in it; days 2-5 used to discard it. */}
+        {/* Plan-level notes (e.g. load-change rationale), shown on every day. */}
         {plan.coachNotes ? (
           <RackPanel className="gap-1 p-4" offset={3}>
             <Text className="text-[11px] font-bold tracking-wider text-ink/50">COACH NOTES</Text>
@@ -238,8 +222,8 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
           </RackPanel>
         ) : null}
 
-        {/* The day as a list of *rows*, not cards — the card is the sheet now.
-            This is the peek behind it: where you are, what is left. */}
+        {/* The day as a list of rows; the card is the sheet. This is the peek behind
+            it: where you are, what is left. */}
         {day?.exercises.map((exercise, i) => {
           const d = draft.exercises[exerciseKey(selectedDay, i)];
           const done = d ? isExerciseComplete(exercise, d) : false;

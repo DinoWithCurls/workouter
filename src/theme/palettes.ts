@@ -1,19 +1,16 @@
 /**
- * The four palettes: two colourways × two schemes.
+ * The four palettes: two colourways x two schemes.
  *
- * **Colour is data.** No component may write a hex — they reference semantic
- * Tailwind names (`bg-ground`, `border-ink`, `bg-action`) which resolve to CSS
- * variables set at runtime from this file. That indirection is the only reason
- * the colourway can be switched at all, and the only reason the choice stays
- * reversible after seeing it on a phone rather than a monitor.
+ * Colour is data. Components never write a hex; they use semantic Tailwind names
+ * (`bg-ground`, `border-ink`, `bg-action`) that resolve to CSS variables set at
+ * runtime from this file, which is what lets the colourway be switched.
  *
- * Colourway and scheme are **orthogonal axes**. The OS decides light/dark; the
- * person decides Court/Chalk. So there are four palettes here, and each one is
- * authored — none is derived by inverting another. Deriving is exactly how the
- * previous design language ("Tide") ended up unbuildable in dark.
+ * Colourway and scheme are orthogonal: the OS picks light/dark and the user picks
+ * Court/Chalk. Each of the four palettes is authored, none derived by inverting
+ * another.
  *
- * Values are `R G B` triplets, space-separated and without `rgb()`, so Tailwind
- * can apply its own alpha via `rgb(var(--x) / <alpha-value>)`.
+ * Values are `R G B` triplets, space-separated and without `rgb()`, so Tailwind can
+ * apply its own alpha via `rgb(var(--x) / <alpha-value>)`.
  */
 
 export const COLOURWAYS = ['court', 'chalk'] as const;
@@ -28,9 +25,7 @@ export const COLOURWAY_LABELS: Record<Colourway, string> = {
 };
 
 /**
- * The semantic slots. Deliberately few — a language with thirty colour roles is
- * one nobody can hold in their head, and every slot added has to be designed
- * four times.
+ * The semantic slots. Deliberately few: every slot has to be designed four times.
  */
 export type PaletteSlots = {
   /** Page behind the card. In Court this stays a hue in both schemes. */
@@ -45,27 +40,23 @@ export type PaletteSlots = {
   action: string;
   /** Text/icon sitting on `action`. */
   actionInk: string;
-  /** "Now" — the current rung, the selected pill, the live day pip. */
+  /** "Now": the current rung, the selected pill, the live day pip. */
   state: string;
   /** Last week's rung on the ladder. Must never compete with `state`. */
   mark: string;
   /**
-   * An empty slot waiting to be filled — the undone segments of the day strip.
-   *
-   * It exists because it is the only recessive fill that sits on **`ground`**
-   * rather than on `surface`. Every other quiet slot here (`chip`, `mark`) is
-   * authored against the card, and the day strip is on the sheet's ground: in
-   * Court light `mark` is *the same RGB as* `ground`, and the `ink/20` this
-   * replaced landed 15/255 away from it. Both vanished.
+   * An empty slot waiting to be filled, e.g. the undone segments of the day strip.
+   * It is the only recessive fill that sits on `ground` rather than `surface`; the
+   * other quiet slots (`chip`, `mark`) are authored against the card, and `mark`
+   * equals `ground` in Court light, so neither would show on the sheet's ground.
    */
   track: string;
 };
 
 export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
   /**
-   * Court — painted sports surfaces. The ground is a *hue* rather than a
-   * brightness, which is why the identity survives the light/dark switch instead
-   * of evaporating the way a yellow ground would.
+   * Court: painted sports surfaces. The ground is a hue rather than a brightness,
+   * so the identity survives the light/dark switch.
    */
   court: {
     light: {
@@ -77,8 +68,7 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '26 12 4',
       state: '255 201 75',
       mark: '31 111 92',
-      // Darker than the ground, so an empty segment reads as a recess cut into
-      // the court rather than something laid on top of it.
+      // Darker than the ground, so an empty segment reads as a recess cut into it.
       track: '20 84 69',
     },
     dark: {
@@ -90,18 +80,15 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
       actionInk: '26 12 4',
       state: '255 201 75',
       mark: '127 214 184',
-      // Lifted off the ground instead: on a near-black ground, cutting downwards
-      // has nowhere to go.
+      // Lifted off the ground instead: on a near-black ground there is nowhere darker.
       track: '38 66 58',
     },
   },
 
   /**
-   * Chalk — nearly monochrome. Linework and the hard shadow carry the cartoon;
-   * colour is reserved entirely for signalling. `action` and `state` are the
-   * same red on purpose here: in a one-accent scheme, "press this" and "you are
-   * here" are the same idea, and splitting them would need a second hue the
-   * language does not have.
+   * Chalk: nearly monochrome; colour is reserved for signalling. `action` and
+   * `state` are the same red on purpose: with one accent, "press this" and "you are
+   * here" are the same idea.
    */
   chalk: {
     light: {
@@ -130,16 +117,10 @@ export const PALETTES: Record<Colourway, Record<Scheme, PaletteSlots>> = {
 };
 
 /**
- * A slot as a colour string React Native can parse.
- *
- * The escape hatch for the handful of places a class name cannot reach —
- * `react-native-svg` stroke props, `placeholderTextColor` — which take a colour
- * *value*, not a style. Commas are not decoration: the triplets are stored
- * space-separated for Tailwind's `rgb(var(--x) / <alpha>)` syntax, and RN's
- * colour parser does not accept that spelling.
- *
- * Everything that *can* use a semantic class name must; this is not a general
- * way to read colours out of the palette.
+ * A slot as a colour string React Native can parse, for the few places a class name
+ * cannot reach (`react-native-svg` stroke props, `placeholderTextColor`). The commas
+ * matter: triplets are stored space-separated for Tailwind, which RN's parser
+ * rejects. Use a semantic class name wherever one works.
  */
 export const paletteColor = (colourway: Colourway, scheme: Scheme, slot: keyof PaletteSlots) =>
   `rgb(${PALETTES[colourway][scheme][slot].split(' ').join(', ')})`;

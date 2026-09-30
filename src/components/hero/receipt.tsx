@@ -41,8 +41,7 @@ export function Receipt({
 
       <Pressable
         onPress={onRemove}
-        // ~24dp painted, counting its own padding — a ✕ that has to stay small
-        // enough not to dominate the chip it sits in.
+        // ~24dp painted; kept small so it does not dominate the chip.
         hitSlop={hitSlopTo(24)}
         accessibilityRole="button"
         accessibilityLabel={`remove set ${index + 1}`}

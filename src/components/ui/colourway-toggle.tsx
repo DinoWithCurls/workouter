@@ -4,15 +4,9 @@ import { COLOURWAYS, COLOURWAY_LABELS } from '@/theme/palettes';
 import { useColourway } from '@/theme/colourway';
 
 /**
- * The two-state colourway control.
- *
- * Deliberately not a settings screen: the app has three screens and this is the
- * only preference that exists, so a screen for one toggle is more structure than
- * the choice deserves. If a second setting ever appears, revisit.
- *
- * Every colour here is a semantic Tailwind name resolving to a CSS variable —
- * this component is also the proof that the token pipeline works end to end, so
- * it must never gain a literal hex.
+ * The two-state colourway control. Not a settings screen: it is the app's only
+ * preference. Every colour is a semantic Tailwind name, so it must never gain a
+ * literal hex.
  */
 export function ColourwayToggle() {
   const { colourway, setColourway } = useColourway();

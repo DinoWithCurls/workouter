@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'workouter.colourway';
 
 /**
- * Court is the default because its ground is a hue rather than a brightness, so
- * a first launch looks the same at 7am and 9pm. Chalk is the quieter opt-out.
+ * Court is the default because its ground is a hue rather than a brightness, so a
+ * first launch looks the same day or night.
  */
 const DEFAULT_COLOURWAY: Colourway = 'court';
 
@@ -25,7 +25,7 @@ type ColourwayContext = {
   colourway: Colourway;
   scheme: Scheme;
   setColourway: (next: Colourway) => void;
-  /** False until the stored choice has been read — see `ColourwayProvider`. */
+  /** False until the stored choice has been read. */
   ready: boolean;
 };
 
@@ -34,15 +34,13 @@ const Ctx = createContext<ColourwayContext | null>(null);
 /**
  * Holds the chosen colourway and paints it onto the tree as CSS variables.
  *
- * Two axes, deliberately independent: the **scheme** comes from the OS
- * (`app.json` sets `userInterfaceStyle: "automatic"`) and the **colourway** is
- * the single thing the person picks. Together they select one of four authored
+ * The scheme comes from the OS (`userInterfaceStyle: "automatic"`) and the
+ * colourway is the one thing the user picks; together they select one of four
  * palettes.
  *
- * `ready` exists because the stored choice arrives asynchronously. Rendering the
- * default first and correcting it a frame later is a visible colour flash on
- * every cold start, so the caller holds the splash until this is true — the same
- * thing the plan/draft hydration in `store.tsx` already does.
+ * `ready` exists because the stored choice arrives asynchronously; rendering the
+ * default first would flash the wrong colours, so the caller holds the splash until
+ * it is true.
  */
 export function ColourwayProvider({ children }: { children: React.ReactNode }) {
   const scheme: Scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -52,8 +50,7 @@ export function ColourwayProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // A read failure is not worth blocking launch over — the default is a
-      // perfectly good app, just not necessarily the one he last chose.
+      // A read failure is not worth blocking launch; the default is a good app.
       const stored = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
       if (cancelled) return;
       if (isColourway(stored)) setColourwayState(stored);
@@ -65,8 +62,8 @@ export function ColourwayProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setColourway = useCallback((next: Colourway) => {
-    // Optimistic: the toggle should feel instant. If the write fails the choice
-    // simply does not survive a restart, which beats a laggy control.
+    // Optimistic so the toggle feels instant; if the write fails the choice just
+    // does not survive a restart.
     setColourwayState(next);
     AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
   }, []);
