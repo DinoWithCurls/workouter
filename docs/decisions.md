@@ -2290,3 +2290,23 @@ change once a week 5 eval confirms it (the edit rule for the skill: verified cha
 
 *What would change this:* an eval where loads move his way no better than repeating last week
 (34%), or a step taken on the second clause that he has to walk back.
+
+## 2026-09-30 (later) — Rep ranges follow the movement's role, capped at 15
+
+**His ruling.** Main compound lifts (presses, rows, pulldowns, leg press, squats): 8-10 or 8-12,
+heavier, for strength. Accessories and isolation: 10-12 or 12-15. Never above 15, unless an open
+issue calls for light and high, and the note says why. Nothing said this before, and his seven
+plans had 12-15 on 105 slots, 10-12 on 64, 8-10 on 9; the only targets above 15 were week 7's
+hip abduction and adduction (15-20).
+
+**Reps past the top** (prescribed 15, did 20): the load is light, not a new target. One step
+(the one-rung cap still holds), the range stays; if they overshoot again at the new load, another
+step next week. The app may let someone log more reps than asked; if they keep overshooting after
+the load has risen, that is a preference, and the place to raise it is the talk before planning
+(B25), not a silently widened range.
+
+Evidence: hypertrophy is similar across roughly 6-30+ reps taken near failure (Schoenfeld et
+al., 2017, J Strength Cond Res, meta-analysis); strength favours heavier loads; the ACSM 2009
+position stand gives novices 8-12. High reps are not harmful, they buy little strength per set.
+
+*What would change this:* a joint issue that needs light-and-high work on more than the odd slot.
