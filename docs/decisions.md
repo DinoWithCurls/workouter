@@ -2260,3 +2260,33 @@ app will move to per-day generation with the design update.
 
 *What would change this:* a second user (B6 becomes real work), or the app needing a route the
 contract lacks.
+
+## 2026-09-30 — Rule 3: a load steps up at the top of the rep range, not past it
+
+**His ruling**, on the evidence below: take the step when every set reached the top of the rep
+range (a single number is its own top), or when some did and every set did the week before.
+Below that, hold and work the reps. Replaces "advance when they do 1-2 reps over target,
+preferably twice running; hitting it exactly means the load is right, so repeat it" (09-16).
+
+**Why:** in every week 5 backtest the agent held where he went up (chest press, cable row, leg
+curl, both abductors, leg press). His weeks 1-6, the load the week after, by how the reps sat
+against the target:
+
+| reps against the target | up | hold | down |
+|---|---|---|---|
+| every set over the top | 1 | 0 | 0 |
+| every set at the top | 17 | 9 | 1 |
+| some sets at or over the top | 8 | 10 | 2 |
+| inside the range | 3 | 5 | 0 |
+| below the range | 0 | 6 | 2 |
+
+"Over the top" happened once in six weeks, so the old trigger almost never fired, and "hitting
+it exactly, repeat it" told the agent to hold exactly where he steps. The target was also
+missing from the history lines, so the agent could not see the top at all; it is now shown on
+each movement's latest exposure (API `777aae5`).
+
+**Where it lives:** `workouter-api/RULES_OF_CREATION.md` now. `skill-v2/SKILL.md` gets the same
+change once a week 5 eval confirms it (the edit rule for the skill: verified changes only).
+
+*What would change this:* an eval where loads move his way no better than repeating last week
+(34%), or a step taken on the second clause that he has to walk back.
