@@ -2303,7 +2303,10 @@ hip abduction and adduction (15-20).
 (the one-rung cap still holds), the range stays; if they overshoot again at the new load, another
 step next week. The app may let someone log more reps than asked; if they keep overshooting after
 the load has risen, that is a preference, and the place to raise it is the talk before planning
-(B25), not a silently widened range.
+(B25), not a silently widened range. **Unless the note says so** (his ask, same day): a note on
+the exercise saying the extra reps were wanted is the intent; the agent holds the load and uses
+their range. Notes already reach the agent on every history line, so nothing new is needed in the
+app; a one-tap "more reps on purpose" tag would make it cheaper to say (app, later).
 
 Evidence: hypertrophy is similar across roughly 6-30+ reps taken near failure (Schoenfeld et
 al., 2017, J Strength Cond Res, meta-analysis); strength favours heavier loads; the ACSM 2009
