@@ -1,0 +1,143 @@
+import { z } from 'zod';
+
+/**
+ * What the API sends, as the app reads it. The server is the authority on these
+ * shapes: `workouter-api/docs/examples` holds one example of each, its tests
+ * check the handlers against them, and `__tests__/schema.test.ts` here parses the
+ * same files. Movement and implement ids are plain strings, not the bundled
+ * enums: the library only grows, and a movement newer than this build must not
+ * make a whole day unreadable.
+ */
+
+export const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
+export const LogStateSchema = z.enum(['none', 'partial', 'done']);
+
+export const WeekSchema = z.object({
+  week: z.number().int().positive(),
+  phase: z.string(),
+  days: z.array(
+    z.object({
+      day: z.number().int().positive(),
+      type: z.string(),
+      label: z.string(),
+      plan: PlanStateSchema,
+      log: LogStateSchema,
+      offPlanAllowed: z.boolean(),
+    }),
+  ),
+});
+
+export const SlotSchema = z.object({
+  slotId: z.string(),
+  patternId: z.string(),
+  targetSets: z.number().int().positive(),
+  targetReps: z.string(),
+  targetWeightKg: z.number().nonnegative().nullable(),
+  restSeconds: z.number().int().nonnegative().optional(),
+  notes: z.string().optional(),
+  implement: z.string().optional(),
+});
+
+export const DayPlanSchema = z.object({
+  day: z.number().int().positive(),
+  label: z.string(),
+  generatedAt: z.string().optional(),
+  source: z.string(),
+  exercises: z.array(SlotSchema),
+});
+
+export const OutcomeSchema = z.enum(['completed', 'incomplete', 'skipped']);
+
+export const LogEntrySchema = z.object({
+  /** null is off-plan: done without a plan slot asking for it. */
+  slotId: z.string().nullable(),
+  patternId: z.string(),
+  implement: z.string().optional(),
+  sets: z.array(z.object({ weightKg: z.number().nonnegative().nullable(), reps: z.number().int().nonnegative() })),
+  outcome: OutcomeSchema,
+  difficulty: z.enum(['easy', 'moderate', 'hard']).optional(),
+  notes: z.string().optional(),
+  performedOrder: z.number().int().nonnegative().optional(),
+});
+
+export const DayLogSchema = z.object({
+  day: z.number().int().positive(),
+  loggedAt: z.string().optional(),
+  bodyweightKg: z.number().positive().optional(),
+  notes: z.string().optional(),
+  entries: z.array(LogEntrySchema),
+});
+
+export const DayLogStoredSchema = z.object({
+  stored: z.boolean(),
+  week: z.number().int().positive(),
+  day: z.number().int().positive(),
+  changed: z.boolean(),
+  digests: z.number().int().optional(),
+  painNotes: z.array(z.string()).optional(),
+  ingest: z.string().optional(),
+});
+
+export const ReasonSchema = z.object({
+  code: z.string(),
+  text: z.string(),
+  retryAt: z.string().optional(),
+});
+
+export const JobSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  week: z.number().int().positive(),
+  days: z.array(z.number().int().positive()),
+  backtest: z.boolean(),
+  status: z.enum(['queued', 'running', 'done', 'failed']),
+  spent: z.number().int().nonnegative(),
+  error: z.string().optional(),
+  reason: ReasonSchema.optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const JobStatusSchema = z.object({
+  job: JobSchema,
+  days: z.array(
+    z.object({
+      day: z.number().int().positive(),
+      accepted: z.boolean(),
+      /** The day as the agent wrote it, when accepted. Read the day plan for the slots as stored. */
+      plan: z.unknown().optional(),
+      tokens: z.number().int().nonnegative(),
+      error: z.string().optional(),
+      reason: ReasonSchema.optional(),
+    }),
+  ),
+});
+
+export const MovementsSchema = z.object({
+  day: z.number().int().positive(),
+  type: z.string(),
+  movements: z.array(
+    z.object({
+      patternId: z.string(),
+      implements: z.array(z.string()),
+      last: z
+        .object({ weightKg: z.number(), implement: z.string().optional(), week: z.number().int().positive() })
+        .optional(),
+      limitedBy: z.array(z.object({ id: z.string(), level: z.string() })).optional(),
+    }),
+  ),
+});
+
+export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
+
+export type Week = z.infer<typeof WeekSchema>;
+export type Slot = z.infer<typeof SlotSchema>;
+export type DayPlan = z.infer<typeof DayPlanSchema>;
+export type Outcome = z.infer<typeof OutcomeSchema>;
+export type LogEntry = z.infer<typeof LogEntrySchema>;
+export type DayLog = z.infer<typeof DayLogSchema>;
+export type DayLogStored = z.infer<typeof DayLogStoredSchema>;
+export type Reason = z.infer<typeof ReasonSchema>;
+export type Job = z.infer<typeof JobSchema>;
+export type JobStatus = z.infer<typeof JobStatusSchema>;
+export type Movements = z.infer<typeof MovementsSchema>;

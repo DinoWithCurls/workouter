@@ -1,0 +1,86 @@
+import { example } from '../__fixtures__/examples';
+import { ApiError, createClient } from '../client';
+import { DayLog } from '../schema';
+
+type Call = { url: string; init: RequestInit };
+
+/** A fetch that answers from a list and records what it was asked. */
+function fakeFetch(...answers: { status: number; body?: unknown; headers?: Record<string, string> }[]) {
+  const calls: Call[] = [];
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const a = answers.shift();
+    if (!a) throw new Error('network down');
+    return new Response(a.body === undefined ? null : JSON.stringify(a.body), {
+      status: a.status,
+      headers: a.headers,
+    });
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+
+const headerOf = (c: Call, name: string) => (c.init.headers as Record<string, string>)[name];
+
+describe('the API client', () => {
+  it('sends the token and reads a week', async () => {
+    const { f, calls } = fakeFetch({ status: 200, body: example('week.json') });
+    const week = await createClient({ baseUrl: 'http://api', token: 't', fetch: f }).week(8);
+    expect(week.days).toHaveLength(3);
+    expect(calls[0].url).toBe('http://api/v1/weeks/8');
+    expect(headerOf(calls[0], 'Authorization')).toBe('Bearer t');
+  });
+
+  it('reads a missing plan or log as null, not an error', async () => {
+    const { f } = fakeFetch({ status: 404, body: { error: 'no', code: 'not_found' } }, { status: 404 });
+    const c = createClient({ baseUrl: 'http://api', fetch: f });
+    expect(await c.dayPlan(8, 2)).toBeNull();
+    expect(await c.dayLog(8, 2)).toBeNull();
+  });
+
+  it('carries the ETag both ways on a day log', async () => {
+    const { f, calls } = fakeFetch(
+      { status: 200, body: example('day-log.json'), headers: { ETag: '"a"' } },
+      { status: 200, body: example('day-log-stored.json'), headers: { ETag: '"b"' } },
+    );
+    const c = createClient({ baseUrl: 'http://api', fetch: f });
+    const got = await c.dayLog(8, 1);
+    expect(got?.etag).toBe('"a"');
+    const put = await c.putDayLog(8, 1, got!.log, got!.etag);
+    expect(headerOf(calls[1], 'If-Match')).toBe('"a"');
+    expect(calls[1].init.method).toBe('PUT');
+    expect(put.etag).toBe('"b"');
+  });
+
+  it('turns a refusal into its code, and keeps Retry-After', async () => {
+    const { f } = fakeFetch(
+      { status: 412, body: { error: 'changed', code: 'stale' } },
+      { status: 429, body: { error: 'budget', code: 'daily_budget' }, headers: { 'Retry-After': '3600' } },
+    );
+    const c = createClient({ baseUrl: 'http://api', fetch: f });
+    await expect(c.putDayLog(8, 1, example('day-log.json') as DayLog, '"old"')).rejects.toMatchObject({
+      status: 412,
+      code: 'stale',
+    });
+    await expect(c.planDays(8, [1], 'k')).rejects.toMatchObject({ status: 429, code: 'daily_budget', retryAfter: 3600 });
+  });
+
+  it('says offline when there is no response', async () => {
+    const { f } = fakeFetch();
+    const err = await createClient({ baseUrl: 'http://api', fetch: f }).week(8).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 0, code: 'offline' });
+  });
+
+  it('sends the idempotency key with a planning request', async () => {
+    const { f, calls } = fakeFetch({ status: 202, body: example('job.json') });
+    const job = await createClient({ baseUrl: 'http://api', fetch: f }).planDays(8, [1, 2], 'key-1');
+    expect(job.status).toBe('running');
+    expect(headerOf(calls[0], 'Idempotency-Key')).toBe('key-1');
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ kind: 'plan', week: 8, days: [1, 2] });
+  });
+
+  it('refuses a response that does not match the contract', async () => {
+    const { f } = fakeFetch({ status: 200, body: { week: 'eight' } });
+    await expect(createClient({ baseUrl: 'http://api', fetch: f }).week(8)).rejects.toMatchObject({ code: 'bad_response' });
+  });
+});
