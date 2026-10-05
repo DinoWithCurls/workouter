@@ -18,3 +18,9 @@ jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetTextInput: require('react-native').TextInput,
   BottomSheetScrollView: require('react-native').ScrollView,
 }));
+
+// NetInfo reads the device's network through a native module; the library ships
+// its own mock.
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);
