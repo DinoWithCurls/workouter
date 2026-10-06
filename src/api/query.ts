@@ -19,6 +19,7 @@ import { DayLog, JobStatus } from './schema';
  */
 
 export const keys = {
+  weeks: ['weeks'] as const,
   week: (week: number) => ['week', week] as const,
   dayPlan: (week: number, day: number) => ['dayPlan', week, day] as const,
   dayLog: (week: number, day: number) => ['dayLog', week, day] as const,
@@ -56,6 +57,7 @@ export async function sendDayLog(client: Client, qc: QueryClient, { week, day, l
   const data: DayLogData = { log: sent, etag: res.etag };
   qc.setQueryData(keys.dayLog(week, day), data);
   qc.invalidateQueries({ queryKey: keys.week(week) });
+  qc.invalidateQueries({ queryKey: keys.weeks });
   return res.stored;
 }
 
@@ -94,10 +96,15 @@ export function makeQueryClient(client: Client): QueryClient {
 const ClientContext = createContext<Client | null>(null);
 export const ClientProvider = ClientContext.Provider;
 
-function useClient(): Client {
+export function useClient(): Client {
   const c = useContext(ClientContext);
   if (!c) throw new Error('useClient must be used inside <ApiProvider>');
   return c;
+}
+
+export function useWeeks() {
+  const client = useClient();
+  return useQuery({ queryKey: keys.weeks, queryFn: () => client.weeks() });
 }
 
 export function useWeek(week: number) {

@@ -12,6 +12,18 @@ import { z } from 'zod';
 export const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
 export const LogStateSchema = z.enum(['none', 'partial', 'done']);
 
+/** Every week the server holds. `plan` and `log` are where each came from, absent when there is none. */
+export const WeeksSchema = z.object({
+  weeks: z.array(
+    z.object({
+      week: z.number().int().positive(),
+      plan: z.string().optional(),
+      log: z.string().optional(),
+      planDays: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
 export const WeekSchema = z.object({
   week: z.number().int().positive(),
   phase: z.string(),
@@ -130,6 +142,7 @@ export const MovementsSchema = z.object({
 
 export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
 
+export type Weeks = z.infer<typeof WeeksSchema>;
 export type Week = z.infer<typeof WeekSchema>;
 export type Slot = z.infer<typeof SlotSchema>;
 export type DayPlan = z.infer<typeof DayPlanSchema>;

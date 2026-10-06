@@ -8,6 +8,7 @@ import {
   JobStatusSchema,
   MovementsSchema,
   WeekSchema,
+  WeeksSchema,
 } from '../schema';
 
 /**
@@ -17,6 +18,7 @@ import {
  */
 
 const cases = {
+  'weeks.json': WeeksSchema,
   'week.json': WeekSchema,
   'day-plan.json': DayPlanSchema,
   'day-log.json': DayLogSchema,
