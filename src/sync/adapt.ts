@@ -49,8 +49,8 @@ export function toPlan(week: Week, days: DayPlan[]): Plan {
  * so entries this phone cannot show (off-plan, or for a slot no longer in the
  * plan) are carried over from the server's copy rather than erased.
  *
- * "Couldn't complete" has no place in the API's difficulty; it is sent as an
- * incomplete outcome with no difficulty.
+ * "Couldn't complete" is an outcome, not a difficulty: it is sent as
+ * `incomplete` with no difficulty, and `draftFromLog` reads it back.
  */
 export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null): DayLog {
   const kept = plan.exercises
@@ -97,6 +97,9 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
  * it: a fresh install, or a day logged elsewhere. Only planned slots have a
  * place in the draft; the rest stays on the server and `toDayLog` keeps it.
  *
+ * An `incomplete` outcome with no difficulty is "couldn't complete", which is
+ * how `toDayLog` sends it, and how the older logs said it.
+ *
  * `firstLoggedAt` is set to the stored order, so the order survives the day
  * being sent again; real timestamps are far larger and sort after it.
  */
@@ -109,7 +112,11 @@ export function draftFromLog(plan: DayPlan, log: DayLog): Record<string, Exercis
       sets: e.sets.map((s) => ({ weightKg: s.weightKg ?? 0, reps: s.reps })),
       completed: e.outcome === 'completed',
       notes: e.notes ?? '',
-      ...(e.difficulty ? { difficulty: e.difficulty } : {}),
+      ...(e.difficulty
+        ? { difficulty: e.difficulty }
+        : e.outcome === 'incomplete'
+          ? { difficulty: "couldn't complete" as const }
+          : {}),
       ...(e.performedOrder != null ? { firstLoggedAt: e.performedOrder } : {}),
       ...implement(e.implement),
     };

@@ -70,7 +70,7 @@ describe('toDayLog', () => {
     ]);
   });
 
-  it("sends couldn't complete as incomplete, with no difficulty", () => {
+  it("sends couldn't complete as incomplete, with no difficulty, and reads it back", () => {
     const log = toDayLog(
       plan,
       draftWith({
@@ -85,6 +85,7 @@ describe('toDayLog', () => {
     );
     expect(log.entries[0].outcome).toBe('incomplete');
     expect(log.entries[0]).not.toHaveProperty('difficulty');
+    expect(draftFromLog(plan, log)[exerciseKey(2, 0)].difficulty).toBe("couldn't complete");
   });
 
   it("keeps what the server has that this phone can't show", () => {
