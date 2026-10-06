@@ -4,7 +4,7 @@ import type { Plan } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
 import ThisWeekScreen from '@/screens/this-week';
 import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';
-import { renderWithProviders } from '@/test-utils';
+import { fireEvent, renderWithProviders } from '@/test-utils';
 
 /**
  * The store is mocked so the *screen* can be driven directly: what matters here is
@@ -22,6 +22,16 @@ jest.mock('@/store/store', () => ({
     updateExercise: jest.fn(),
   }),
 }));
+
+let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.Mock };
+
+jest.mock('@/sync/server-sync', () => ({
+  useServerStatus: () => mockServer,
+}));
+
+beforeEach(() => {
+  mockServer = { status: 'ready', retry: jest.fn() };
+});
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
@@ -81,5 +91,36 @@ describe('ThisWeekScreen day selection', () => {
     // Nothing is logged against the new week, so day 1 is the first unfinished one.
     expect(getByText('Lateral Raise')).toBeTruthy();
     expect(queryByText('Leg Press')).toBeNull();
+  });
+});
+
+/**
+ * A phone with no plan saved: a fresh install, before it has heard from the server.
+ * What it shows is whatever the server says.
+ */
+describe('ThisWeekScreen with nothing on the phone', () => {
+  beforeEach(() => {
+    mockStoreState = { ready: true, plan: null, draft: null, weeks: [] };
+  });
+
+  it('waits for the server while it is being read', async () => {
+    mockServer.status = 'loading';
+    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    expect(getByText('Getting your week')).toBeTruthy();
+  });
+
+  it('says when the server cannot be reached, and tries again on a tap', async () => {
+    mockServer.status = 'error';
+    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    expect(getByText("Can't reach the server")).toBeTruthy();
+    await fireEvent.press(getByText('TRY AGAIN'));
+    expect(mockServer.retry).toHaveBeenCalled();
+  });
+
+  it('offers the import when the server has nothing planned', async () => {
+    mockServer.status = 'empty';
+    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    expect(getByText('No plan yet')).toBeTruthy();
+    expect(getByText('GO TO IMPORT')).toBeTruthy();
   });
 });

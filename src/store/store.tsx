@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Difficulty, LoggedSet, Plan } from '@/schema';
 import {
@@ -16,6 +16,7 @@ const K = {
   draft: (week: number) => `workouter:draft:${week}`,
   weeks: 'workouter:weeks',
   currentWeek: 'workouter:currentWeek',
+  unsent: 'workouter:unsent',
 };
 
 /**
@@ -52,6 +53,13 @@ export type StoreState = {
   plan: Plan | null;
   draft: WeekDraft | null;
   weeks: number[];
+  /**
+   * Days edited here that the server has not confirmed yet, by `${week}:${day}`,
+   * with a count that moves on every edit. Kept on disk, so a day the server never
+   * got is sent again after a restart. Only a day logged here is ever sent, never
+   * one that was read in from the server.
+   */
+  unsent: Record<string, number>;
 };
 
 export type StoreActions = {
@@ -66,6 +74,10 @@ export type StoreActions = {
   removeSet: (dayNumber: number, exerciseIndex: number, setIndex: number) => void;
   setDifficulty: (dayNumber: number, exerciseIndex: number, d: Difficulty) => void;
   setWeekMeta: (patch: Partial<Pick<WeekDraft, 'bodyweightKg' | 'generalNotes'>>) => void;
+  /** Adds the server's log for exercises this phone has no entry for. Local entries win. */
+  fillDraft: (week: number, exercises: WeekDraft['exercises']) => void;
+  /** The server has a day as it was at `count` edits; a later edit keeps it unsent. */
+  markSent: (key: string, count: number) => void;
 };
 
 /**
@@ -81,6 +93,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [draft, setDraft] = useState<WeekDraft | null>(null);
   const [weeks, setWeeks] = useState<number[]>([]);
+  const [unsent, setUnsent] = useState<Record<string, number>>({});
+
+  // Read by the actions, which are created once.
+  const week = useRef<number | null>(null);
+  useEffect(() => {
+    week.current = draft?.week ?? null;
+  }, [draft?.week]);
 
   // The actions close over nothing that changes, so their identity is stable. What
   // they need to read (which weeks exist, which is current) comes from storage,
@@ -89,12 +108,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [knownWeeks, currentRaw] = await Promise.all([
+        const [knownWeeks, currentRaw, storedUnsent] = await Promise.all([
           readWeeks(K.weeks),
           AsyncStorage.getItem(K.currentWeek),
+          readJson<Record<string, number>>(K.unsent),
         ]);
 
         setWeeks(knownWeeks);
+        if (storedUnsent && typeof storedUnsent === 'object') setUnsent(storedUnsent);
 
         const current = currentRaw ? Number(currentRaw) : knownWeeks[knownWeeks.length - 1];
         if (current != null && !Number.isNaN(current)) {
@@ -113,6 +134,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  // Written as it changes, once launch has read the stored copy.
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(K.unsent, JSON.stringify(unsent));
+  }, [ready, unsent]);
+
   // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
   // short enough that closing the app straight after a set can't lose it.
   useEffect(() => {
@@ -129,6 +155,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       exerciseIndex: number,
       fn: (d: ExerciseDraft) => ExerciseDraft,
     ) => {
+      if (week.current != null) {
+        const k = `${week.current}:${dayNumber}`;
+        setUnsent((u) => ({ ...u, [k]: (u[k] ?? 0) + 1 }));
+      }
       setDraft((prev) => {
         if (!prev) return prev;
         const key = exerciseKey(dayNumber, exerciseIndex);
@@ -245,12 +275,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setDifficulty: (day, i, difficulty) => mutateExercise(day, i, (d) => ({ ...d, difficulty })),
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
+
+      markSent: (key, count) =>
+        setUnsent((u) => {
+          if (u[key] !== count) return u;
+          const { [key]: _, ...rest } = u;
+          return rest;
+        }),
+
+      fillDraft: (w, exercises) =>
+        setDraft((prev) => {
+          if (!prev || prev.week !== w) return prev;
+          const missing = Object.entries(exercises).filter(([k]) => !(k in prev.exercises));
+          if (missing.length === 0) return prev;
+          return { ...prev, exercises: { ...prev.exercises, ...Object.fromEntries(missing) } };
+        }),
     };
   }, []);
 
   const state = useMemo<StoreState>(
-    () => ({ ready, plan, draft, weeks }),
-    [ready, plan, draft, weeks],
+    () => ({ ready, plan, draft, weeks, unsent }),
+    [ready, plan, draft, weeks, unsent],
   );
 
   return (

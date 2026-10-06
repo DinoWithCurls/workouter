@@ -21,26 +21,33 @@ import {
   type WeekDraft,
 } from '@/store/log';
 import { useStore } from '@/store/store';
+import { useServerStatus } from '@/sync/server-sync';
 
 export default function ThisWeekScreen() {
   const navigation = useNavigation();
   const { ready, plan, draft } = useStore();
+  const server = useServerStatus();
 
   if (!ready) return <View className="flex-1 bg-ground" />;
 
+  // Nothing on this phone yet, so what to show is whatever the server says.
   if (!plan || !draft) {
+    if (server.status === 'error') {
+      return (
+        <Empty
+          title="Can't reach the server"
+          body="This phone has no plan saved yet, so it needs the server once. Check the connection and try again."
+          action={{ label: 'TRY AGAIN', onPress: server.retry }}
+        />
+      );
+    }
+    if (server.status !== 'empty') return <Empty title="Getting your week" body="Reading this week's plan from the server." />;
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-ground p-8">
-        <Text className="text-center text-2xl font-black text-ink">No plan yet</Text>
-        <Text className="text-center text-sm font-medium text-ink/60">
-          Ask Claude for this week&apos;s plan, then bring the JSON in from the Import tab.
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('Import')}
-          className="mt-2 min-h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6 py-2.5">
-          <Text className="font-black text-action-ink">GO TO IMPORT</Text>
-        </Pressable>
-      </SafeAreaView>
+      <Empty
+        title="No plan yet"
+        body="Ask Claude for this week's plan, then bring the JSON in from the Import tab."
+        action={{ label: 'GO TO IMPORT', onPress: () => navigation.navigate('Import') }}
+      />
     );
   }
 
@@ -53,6 +60,30 @@ export default function ThisWeekScreen() {
   // show whichever day was last open. Re-importing the same week keeps its identity
   // and so keeps the user's place.
   return <Week key={plan.week} plan={plan} draft={draft} />;
+}
+
+function Empty({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  return (
+    <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-ground p-8">
+      <Text className="text-center text-2xl font-black text-ink">{title}</Text>
+      <Text className="text-center text-sm font-medium text-ink/60">{body}</Text>
+      {action ? (
+        <Pressable
+          onPress={action.onPress}
+          className="mt-2 min-h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6 py-2.5">
+          <Text className="font-black text-action-ink">{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </SafeAreaView>
+  );
 }
 
 function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {

@@ -12,6 +12,7 @@ import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Tabs } from '@/navigation/tabs';
 import { StoreProvider, useStore } from '@/store/store';
+import { ServerSync } from '@/sync/server-sync';
 import { ColourwayProvider, useColourway } from '@/theme/colourway';
 
 SplashScreen.preventAutoHideAsync();
@@ -73,6 +74,7 @@ function Shell() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <ServerSync />
       <NavigationContainer>
         <Tabs />
       </NavigationContainer>

@@ -15,7 +15,9 @@ import {
   Movements,
   MovementsSchema,
   Week,
+  Weeks,
   WeekSchema,
+  WeeksSchema,
 } from './schema';
 
 /**
@@ -47,6 +49,7 @@ export type ClientConfig = {
 export type PutDayLogResult = { etag: string; stored: DayLogStored };
 
 export type Client = {
+  weeks(): Promise<Weeks>;
   week(week: number): Promise<Week>;
   /** null when the day has no plan. */
   dayPlan(week: number, day: number): Promise<DayPlan | null>;
@@ -106,6 +109,8 @@ export function createClient(config: ClientConfig): Client {
   const value = async <T>(p: Promise<{ value: T | null }>) => (await p).value as T;
 
   return {
+    weeks: () => value(call('GET', '/weeks', WeeksSchema)),
+
     week: (week) => value(call('GET', `/weeks/${week}`, WeekSchema)),
 
     dayPlan: async (week, day) =>

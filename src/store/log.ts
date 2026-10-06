@@ -214,7 +214,7 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
 
 /* -------------------------------------------------------------- log export */
 
-const hasAnyData = (d: ExerciseDraft) =>
+export const hasAnyData = (d: ExerciseDraft) =>
   d.sets.length > 0 || d.completed || !!d.difficulty || d.notes.trim() !== '';
 
 export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
@@ -241,11 +241,28 @@ export function findMissingDifficulty(plan: Plan, draft: WeekDraft): MissingDiff
  * Today in the local timezone. Not `toISOString()`, which is UTC: at +05:30 every
  * export before 05:30 local would be stamped with yesterday's date.
  */
-const todayISO = () => {
+export const todayISO = () => {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 10);
 };
+
+/**
+ * Rank by when the first set landed, 1-based, keyed by position in `drafts`.
+ * Exercises with no logged set have no time and get no rank. The list stays in
+ * plan order; the rank carries "actually trained third".
+ */
+export function performedRanks(drafts: ExerciseDraft[]): Map<number, number> {
+  const rank = new Map<number, number>();
+  drafts
+    .map((d, index) => ({ index, at: d.firstLoggedAt }))
+    .filter((e): e is { index: number; at: number } => e.at != null)
+    // Keyed by position, not timestamp: two exercises can share a millisecond and
+    // would collapse onto one rank.
+    .sort((a, b) => a.at - b.at)
+    .forEach((e, i) => rank.set(e.index, i + 1));
+  return rank;
+}
 
 /**
  * Builds the Log JSON to hand back to the planner.
@@ -267,19 +284,7 @@ export function buildLogJson(
           e.draft != null && hasAnyData(e.draft),
         );
 
-      /**
-       * Rank by when the first set landed. Exercises with no logged set have no
-       * time and get no rank. The array stays in plan order; the rank carries
-       * "actually trained third".
-       */
-      const rank = new Map<number, number>();
-      kept
-        .map((e, index) => ({ index, at: e.draft.firstLoggedAt }))
-        .filter((e): e is { index: number; at: number } => e.at != null)
-        // Keyed by position in `kept`, not timestamp: two exercises can share a
-        // millisecond and would collapse onto one rank.
-        .sort((a, b) => a.at - b.at)
-        .forEach((e, i) => rank.set(e.index, i + 1));
+      const rank = performedRanks(kept.map((e) => e.draft));
 
       const exercises = kept.map(({ exercise, draft: d }, index) => ({
           patternId: exercise.patternId,
