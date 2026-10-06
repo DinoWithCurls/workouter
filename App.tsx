@@ -10,10 +10,10 @@ import './global.css';
 
 import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { Tabs } from '@/navigation/tabs';
+import { Navigation } from '@/navigation/tabs';
 import { StoreProvider, useStore } from '@/store/store';
 import { ServerSync } from '@/sync/server-sync';
-import { ColourwayProvider, useColourway } from '@/theme/colourway';
+import { LookProvider, useLook } from '@/theme/look';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,14 +36,14 @@ export default function App() {
       <SafeAreaProvider>
         <ErrorBoundary>
           <ApiProvider baseUrl={API_URL}>
-            <ColourwayProvider>
+            <LookProvider>
               <StoreProvider>
                 {/* Hosts the exercise sheet's portal; its position here matters two ways.
 
                     Above the navigator: the sheet's container is then the full window,
                     so there is no container-to-window offset to measure wrong.
 
-                    Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal`
+                    Below `StoreProvider` and `LookProvider`: `@gorhom/portal`
                     re-renders children at this position in the tree (it is not a React
                     `createPortal`), so the sheet's contents see the context available
                     here, not where `<ExerciseSheet>` is written. Any provider the sheet
@@ -52,7 +52,7 @@ export default function App() {
                   <Shell />
                 </BottomSheetModalProvider>
               </StoreProvider>
-            </ColourwayProvider>
+            </LookProvider>
           </ApiProvider>
         </ErrorBoundary>
       </SafeAreaProvider>
@@ -62,21 +62,21 @@ export default function App() {
 
 function Shell() {
   const { ready } = useStore();
-  const { scheme, ready: colourwayReady } = useColourway();
+  const { scheme, ready: lookReady } = useLook();
 
   // Hold the splash until the stored plan and log are back from AsyncStorage, so the
-  // app never flashes an empty week. The colourway is gated the same way, otherwise a
+  // app never flashes an empty week. The look is gated the same way, otherwise a
   // cold start paints the default palette for a frame and then corrects itself.
   useEffect(() => {
-    if (ready && colourwayReady) SplashScreen.hideAsync();
-  }, [ready, colourwayReady]);
+    if (ready && lookReady) SplashScreen.hideAsync();
+  }, [ready, lookReady]);
 
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ServerSync />
       <NavigationContainer>
-        <Tabs />
+        <Navigation />
       </NavigationContainer>
     </>
   );

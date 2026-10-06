@@ -85,14 +85,14 @@ export function RungLadder({
                 className="h-full flex-1 items-center justify-end">
                 <Text
                   className={`mb-1 text-[11px] font-bold ${
-                    current ? 'text-ink' : marked ? 'text-mark' : 'text-transparent'
+                    current ? 'text-ink' : marked ? 'text-ink-muted' : 'text-transparent'
                   }`}
                   numberOfLines={1}>
                   {rung}
                 </Text>
                 <View
                   className={`w-[3px] rounded-full ${
-                    current ? 'h-8 bg-state' : marked ? 'h-6 bg-mark' : 'h-4 bg-ink/30'
+                    current ? 'h-8 bg-action' : marked ? 'h-6 bg-ink-muted' : 'h-4 bg-ink/30'
                   }`}
                 />
               </Pressable>
@@ -130,7 +130,7 @@ function LadderKey({
       accessibilityLabel={label}
       // 48dp, the minimum target that survives a tired thumb mid-set. Painted at the
       // minimum already, so no hitSlop (see `ui/hit-slop.ts`).
-      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
+      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong active:bg-action">
       {/* The key stays 48dp at any font size, so the glyph scales down instead. */}
       <Text
         className="text-2xl font-black leading-none text-ink"

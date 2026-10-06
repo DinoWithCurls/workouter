@@ -34,7 +34,7 @@ function RepKey({ glyph, label, onPress }: { glyph: string; label: string; onPre
       // steals taps from the key on the other side of the number.
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip active:bg-state">
+      className="h-12 w-12 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong active:bg-action">
       {/* As with the ladder's keys, the 48dp target is fixed and the glyph scale is
           capped instead (`ui/type-scale.ts`). */}
       <Text

@@ -15,14 +15,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dialog } from '@/components/ui/dialog';
+import { PageHeader } from '@/components/ui/page-header';
 import { hitSlopTo } from '@/components/ui/hit-slop';
 import { ROUND_ICON_SCALE } from '@/components/ui/type-scale';
 import { RackPanel } from '@/components/ui/rack';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
 import { useStore, useStoreActions } from '@/store/store';
-import { useColourway } from '@/theme/colourway';
-import { paletteColor } from '@/theme/palettes';
+import { useLook } from '@/theme/look';
 
 type Stage =
   | { kind: 'empty' }
@@ -61,7 +61,7 @@ export default function ImportScreen() {
   const navigation = useNavigation();
   const { weeks } = useStore();
   const { importPlan } = useStoreActions();
-  const { colourway, scheme } = useColourway();
+  const { color } = useLook();
 
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<Stage>({ kind: 'empty' });
@@ -140,7 +140,7 @@ export default function ImportScreen() {
     try {
       await importPlan(stage.plan);
       clear();
-      navigation.navigate('ThisWeek');
+      navigation.navigate('Tabs', { screen: 'Week' });
     } catch (e) {
       setParsed({
         kind: 'invalid',
@@ -155,7 +155,8 @@ export default function ImportScreen() {
   const valid = stage.kind === 'valid';
 
   return (
-    <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-ground" edges={['top', 'bottom']}>
+      <PageHeader back="Settings" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -175,7 +176,7 @@ export default function ImportScreen() {
               hitSlop={hitSlopTo(40)}
               accessibilityRole="button"
               accessibilityLabel="What format does a plan need to be in?"
-              className="h-10 w-10 items-center justify-center rounded-full border-[3px] border-ink bg-chip">
+              className="h-10 w-10 items-center justify-center rounded-full border-[3px] border-ink bg-surface-strong">
               {/* A circle that grows on one axis stops being a circle. */}
               <Text className="font-black text-ink" maxFontSizeMultiplier={ROUND_ICON_SCALE}>
                 i
@@ -196,7 +197,7 @@ export default function ImportScreen() {
               value={text}
               onChangeText={setText}
               placeholder={'{\n  "week": 1,\n  "phase": "ease",\n  ...\n}'}
-              placeholderTextColor={paletteColor(colourway, scheme, 'mark')}
+              placeholderTextColor={color('inkMuted')}
               multiline
               autoCapitalize="none"
               autoCorrect={false}
@@ -207,7 +208,7 @@ export default function ImportScreen() {
                 stage.kind === 'invalid'
                   ? 'border-action bg-surface'
                   : valid
-                    ? 'border-state bg-surface'
+                    ? 'border-action bg-surface'
                     : 'border-ink bg-surface'
               }`}
               style={{ fontFamily: mono, textAlignVertical: 'top' }}
@@ -224,7 +225,7 @@ export default function ImportScreen() {
               <Pressable
                 onPress={clear}
                 accessibilityRole="button"
-                className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-6 py-3">
+                className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong px-6 py-3">
                 <Text className="text-xs font-black tracking-wide text-ink">CLEAR</Text>
               </Pressable>
             ) : null}
@@ -234,7 +235,7 @@ export default function ImportScreen() {
               disabled={!valid || busy}
               accessibilityRole="button"
               className={`min-h-14 flex-1 items-center justify-center rounded-control border-[3px] border-ink py-3 ${
-                valid ? 'bg-action' : 'bg-chip opacity-50'
+                valid ? 'bg-action' : 'bg-surface-strong opacity-50'
               }`}>
               <Text
                 className={`text-sm font-black tracking-wide ${
@@ -257,7 +258,7 @@ export default function ImportScreen() {
             already capped at 85%. */}
         <ScrollView
           style={{ maxHeight: windowHeight * 0.3 }}
-          className="rounded-control border-[2.5px] border-ink bg-chip"
+          className="rounded-control border-[2.5px] border-ink bg-surface-strong"
           nestedScrollEnabled
           showsVerticalScrollIndicator
           contentContainerStyle={{ padding: 12 }}>
@@ -311,7 +312,7 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
         <Text className="text-lg font-black text-ink">
           Week {plan.week} · {plan.phase}
         </Text>
-        <View className="rounded-full border-[2.5px] border-ink bg-state px-2 py-0.5">
+        <View className="rounded-full border-[2.5px] border-ink bg-action px-2 py-0.5">
           <Text className="text-[10px] font-black tracking-wider text-ink">✓ VALID</Text>
         </View>
       </View>

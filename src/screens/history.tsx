@@ -135,7 +135,7 @@ export default function HistoryScreen() {
                       <Pressable
                         onPress={() => void switchToWeek(week)}
                         accessibilityRole="button"
-                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
+                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong py-2.5">
                         <Text className="text-xs font-black tracking-wide text-ink">
                           MAKE ACTIVE
                         </Text>

@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DaySelector } from '@/components/day-selector';
 import { ExerciseSheet } from '@/components/exercise-sheet';
 import { RackPanel } from '@/components/ui/rack';
-import { ColourwayToggle } from '@/components/ui/colourway-toggle';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { getPattern } from '@/data';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
@@ -45,8 +44,8 @@ export default function ThisWeekScreen() {
     return (
       <Empty
         title="No plan yet"
-        body="Ask Claude for this week's plan, then bring the JSON in from the Import tab."
-        action={{ label: 'GO TO IMPORT', onPress: () => navigation.navigate('Import') }}
+        body="Ask Claude for this week's plan, then bring the JSON in with Paste a plan."
+        action={{ label: 'PASTE A PLAN', onPress: () => navigation.navigate('PasteAPlan') }}
       />
     );
   }
@@ -186,14 +185,13 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
             WEEK {plan.week} · {plan.phase.toUpperCase()}
           </Text>
           <Text className="text-3xl font-black text-ink">{day?.label ?? `Day ${selectedDay}`}</Text>
-          <ColourwayToggle />
         </View>
 
         <Pressable
           onPress={() => setExporting(true)}
           accessibilityRole="button"
           accessibilityLabel="Export this week's log"
-          className="min-h-11 justify-center rounded-control border-[3px] border-ink bg-chip px-4 py-2.5">
+          className="min-h-11 justify-center rounded-control border-[3px] border-ink bg-surface-strong px-4 py-2.5">
           <Text className="text-xs font-black tracking-wide text-ink">EXPORT</Text>
         </Pressable>
       </View>
@@ -240,7 +238,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 96 }}>
         {dayComplete ? (
-          <RackPanel className="bg-state p-4" offset={3}>
+          <RackPanel className="bg-action p-4" offset={3}>
             <Text className="font-black text-ink">✓ Day {selectedDay} done — nice.</Text>
           </RackPanel>
         ) : null}
@@ -269,7 +267,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
               <RackPanel className="flex-row items-center gap-3 p-3" offset={3}>
                 <View
                   className={`h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink ${
-                    done ? 'bg-state' : 'bg-chip'
+                    done ? 'bg-action' : 'bg-surface-strong'
                   }`}>
                   <Text className="text-xs font-black text-ink">{done ? '✓' : i + 1}</Text>
                 </View>

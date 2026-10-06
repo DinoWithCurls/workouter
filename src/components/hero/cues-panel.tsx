@@ -24,7 +24,7 @@ export function CuesPanel({
       </Pressable>
 
       {showCues ? (
-        <View className="mt-2 gap-2 rounded-control border-[2.5px] border-ink bg-chip p-3">
+        <View className="mt-2 gap-2 rounded-control border-[2.5px] border-ink bg-surface-strong p-3">
           <Text className="text-[11px] font-bold tracking-wider text-ink/50">SPOT IT</Text>
           <Text className="text-sm font-medium text-ink">{pattern.spotIt}</Text>
 

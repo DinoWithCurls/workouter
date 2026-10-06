@@ -27,7 +27,7 @@ export function Receipt({
     <Animated.View
       entering={reduceMotion ? undefined : FadeIn.duration(220)}
       className={`flex-row items-center rounded-control border-[2.5px] border-ink ${
-        editing ? 'bg-state' : 'bg-chip'
+        editing ? 'bg-action' : 'bg-surface-strong'
       }`}>
       <Pressable
         onPress={onPress}

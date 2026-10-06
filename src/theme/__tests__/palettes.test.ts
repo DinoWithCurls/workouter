@@ -1,82 +1,85 @@
 import tailwindConfig from '../../../tailwind.config.js';
-import { COLOURWAYS, PALETTES, cssVarName, type PaletteSlots } from '../palettes';
+import { type DayTint, LOOKS, type PaletteSlots, cssVarName, palette, paletteVars } from '../palettes';
 
 const SCHEMES = ['light', 'dark'] as const;
+const TINTS: DayTint[] = ['neutral', 'push', 'pull', 'legs'];
 
-const slotNames = () => Object.keys(PALETTES.court.light) as (keyof PaletteSlots)[];
+/** Every palette the app can draw: Day colour has one per tint, the others one. */
+const ALL = LOOKS.flatMap((look) =>
+  SCHEMES.flatMap((scheme) =>
+    (look === 'day' ? TINTS : (['neutral'] as DayTint[])).map((tint) => ({
+      name: `${look} ${scheme}${look === 'day' ? ` ${tint}` : ''}`,
+      p: palette(look, scheme, tint),
+    })),
+  ),
+);
 
-const rgb = (triplet: string) => triplet.split(' ').map(Number);
+const slotNames = () => Object.keys(palette('floor', 'dark')) as (keyof PaletteSlots)[];
 
-/** Largest per-channel gap between two `R G B` triplets, 0-255. */
-const channelDistance = (a: string, b: string) => {
-  const [ar, ag, ab] = rgb(a);
-  const [br, bg, bb] = rgb(b);
-  return Math.max(Math.abs(ar - br), Math.abs(ag - bg), Math.abs(ab - bb));
+/** WCAG relative luminance of an `R G B` triplet. */
+const luminance = (triplet: string) => {
+  const [r, g, b] = triplet.split(' ').map((v) => {
+    const s = Number(v) / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 };
 
 describe('palette slots', () => {
-  it('defines every slot in all four palettes', () => {
-    const expected = slotNames();
-
-    for (const colourway of COLOURWAYS) {
-      for (const scheme of SCHEMES) {
-        expect(Object.keys(PALETTES[colourway][scheme]).sort()).toEqual([...expected].sort());
-      }
-    }
-  });
-
-  it('stores every slot as a space-separated RGB triplet', () => {
+  it.each(ALL)('$name defines every slot as a space-separated RGB triplet', ({ p }) => {
     // The spelling is load-bearing: Tailwind needs `R G B` for its
     // `rgb(var(--x) / <alpha-value>)` syntax. A stray `rgb(...)` or comma here
     // fails at render, not at import.
-    for (const colourway of COLOURWAYS) {
-      for (const scheme of SCHEMES) {
-        for (const slot of slotNames()) {
-          expect(PALETTES[colourway][scheme][slot]).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
-        }
-      }
-    }
+    expect(Object.keys(p).sort()).toEqual([...slotNames()].sort());
+    for (const slot of slotNames()) expect(p[slot]).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
   });
 
   /**
    * `tailwind.config.js` must list exactly the `PaletteSlots`. A name there with no
-   * slot behind it renders transparent, silently, so a missing config entry (e.g. for
-   * `track`) would produce an invisible bar rather than an error.
+   * slot behind it renders transparent, silently.
    */
   it('exposes every slot as a Tailwind colour name', () => {
-    // The config is plain JS, so its type here is the fully-optional Tailwind
-    // `Config`. Reading through it rather than asserting a shape keeps the
-    // failure at "colour is missing" instead of a type-cast lie.
     const colours = Object.keys(tailwindConfig.theme?.extend?.colors ?? {});
+    expect(colours.sort()).toEqual(slotNames().map((s) => cssVarName(s).replace(/^--/, '')).sort());
+  });
+});
 
-    for (const slot of slotNames()) {
-      expect(colours).toContain(cssVarName(slot).replace(/^--/, ''));
+describe('tint', () => {
+  it('re-colours Day colour by the day on screen', () => {
+    const actions = TINTS.map((t) => palette('day', 'light', t).action);
+    // pull shares neutral's hue; push and legs each have their own.
+    expect(new Set(actions).size).toBe(3);
+    expect(paletteVars('day', 'dark', 'legs')['--action']).toBe(palette('day', 'dark', 'legs').action);
+  });
+
+  it.each(['floor', 'ledger'] as const)('leaves %s alone', (look) => {
+    for (const scheme of SCHEMES) {
+      for (const tint of TINTS) expect(palette(look, scheme, tint)).toBe(palette(look, scheme));
     }
-    expect(colours).toHaveLength(slotNames().length);
   });
 });
 
 /**
- * The day strip in the exercise sheet draws on `ground`, unlike the other quiet
- * slots, which draw on `surface`. Regression guard: Court light once had
- * `mark === ground`, so a finished exercise was drawn in the background colour and
- * disappeared.
+ * Design doc §11: body text at least 4.5:1 against its background in every look and
+ * scheme. `inkFaint` is exempt: it is only for disabled or decorative text.
  */
-describe('slots drawn on ground stay visible against it', () => {
-  const MIN_DISTANCE = 20;
-
-  for (const colourway of COLOURWAYS) {
-    for (const scheme of SCHEMES) {
-      const palette = PALETTES[colourway][scheme];
-
-      it.each(['track', 'ink', 'state'] as const)(
-        `${colourway} ${scheme}: %s is distinguishable from ground`,
-        (slot) => {
-          expect(channelDistance(palette[slot], palette.ground)).toBeGreaterThanOrEqual(
-            MIN_DISTANCE,
-          );
-        },
-      );
+describe('text contrast', () => {
+  const pairs: [keyof PaletteSlots, keyof PaletteSlots][] = [
+    ['ink', 'ground'],
+    ['ink', 'surface'],
+    ['inkMuted', 'ground'],
+    ['inkMuted', 'surface'],
+    ['note', 'ground'],
+    ['changed', 'ground'],
+    ['actionInk', 'action'],
+  ];
+  it.each(ALL)('$name', ({ p }) => {
+    for (const [fg, bg] of pairs) {
+      expect({ fg, bg, ratio: contrast(p[fg], p[bg]) >= 4.5 }).toEqual({ fg, bg, ratio: true });
     }
-  }
+  });
 });

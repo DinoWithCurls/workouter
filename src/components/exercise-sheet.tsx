@@ -345,7 +345,7 @@ function Header({
           hitSlop={hitSlopTo(36)}
           accessibilityRole="button"
           accessibilityLabel="close exercise"
-          className="h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink bg-chip">
+          className="h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink bg-surface-strong">
           <Text className="text-sm font-black leading-none text-ink">✕</Text>
         </Pressable>
       </View>
@@ -388,10 +388,8 @@ function SegmentBar({
             // Thin strip, full-height touch target.
             className="flex-1 py-2">
             <View
-              // `ink` for done, not `mark`: in the light colourway `mark` equals the
-              // ground colour, so a finished segment would vanish.
               className={`h-1.5 rounded-full ${
-                current ? 'bg-state' : done ? 'bg-ink' : 'bg-track'
+                current ? 'bg-action' : done ? 'bg-ink' : 'bg-rule'
               }`}
             />
           </Pressable>
