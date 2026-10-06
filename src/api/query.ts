@@ -1,0 +1,147 @@
+import {
+  QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { createContext, useContext } from 'react';
+
+import { mergeDay } from '@/sync/merge';
+import { ApiError, Client, PutDayLogResult } from './client';
+import { DayLog, JobStatus } from './schema';
+
+/**
+ * Every read and write the app makes to the API goes through React Query. Reads
+ * are cached and persisted, so a week opened once is there with no network.
+ * Writes are mutations with defaults registered by key: a mutation made offline
+ * is persisted paused, and after a restart it resumes with the function
+ * registered here, since a function can't be saved to disk.
+ */
+
+export const keys = {
+  week: (week: number) => ['week', week] as const,
+  dayPlan: (week: number, day: number) => ['dayPlan', week, day] as const,
+  dayLog: (week: number, day: number) => ['dayLog', week, day] as const,
+  movements: (week: number, day: number) => ['movements', week, day] as const,
+  job: (id: string) => ['job', id] as const,
+};
+
+export type DayLogData = { log: DayLog; etag: string } | null;
+export type SaveDayLog = { week: number; day: number; log: DayLog };
+export type PlanDays = { week: number; days: number[]; idempotencyKey: string };
+
+/** Worth trying again as it is: no response, the server down, or asked to wait. */
+export const transient = (e: unknown) =>
+  !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.status === 429;
+
+/**
+ * Sends one day's log. The ETag is read from the cache when the send runs, not
+ * when it was queued, so a send queued behind another uses the tag the first
+ * one got back. If the server's copy changed meanwhile (412, or 428 because it
+ * has a day this phone never read), its copy is merged in and sent once more:
+ * nothing logged on either side is lost.
+ */
+export async function sendDayLog(client: Client, qc: QueryClient, { week, day, log }: SaveDayLog) {
+  const etag = qc.getQueryData<DayLogData>(keys.dayLog(week, day))?.etag;
+  let sent = log;
+  let res: PutDayLogResult;
+  try {
+    res = await client.putDayLog(week, day, log, etag);
+  } catch (e) {
+    if (!(e instanceof ApiError) || (e.code !== 'stale' && e.code !== 'if_match_required')) throw e;
+    const server = await client.dayLog(week, day);
+    sent = mergeDay(log, server?.log ?? null);
+    res = await client.putDayLog(week, day, sent, server?.etag);
+  }
+  const data: DayLogData = { log: sent, etag: res.etag };
+  qc.setQueryData(keys.dayLog(week, day), data);
+  qc.invalidateQueries({ queryKey: keys.week(week) });
+  return res.stored;
+}
+
+/**
+ * How often to read a planning job while it runs (D4): every 2 s for the first
+ * 20 s, then every 5 s, and not at all once it ends.
+ */
+export function jobPollInterval(status: JobStatus | undefined, since: number, now = Date.now()): number | false {
+  if (status && status.job.status !== 'queued' && status.job.status !== 'running') return false;
+  return now - since < 20_000 ? 2_000 : 5_000;
+}
+
+export function makeQueryClient(client: Client): QueryClient {
+  const qc: QueryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        // A week read once is good for the day; it is refreshed on focus anyway.
+        staleTime: 30_000,
+        gcTime: 7 * 24 * 60 * 60 * 1000,
+        retry: (n, e) => transient(e) && n < 3,
+      },
+    },
+  });
+  qc.setMutationDefaults(['dayLog'], {
+    mutationFn: (v: SaveDayLog) => sendDayLog(client, qc, v),
+    retry: (n, e) => transient(e) && n < 5,
+  });
+  qc.setMutationDefaults(['planDays'], {
+    // The key travels in the variables, so a retried or resumed request reuses it.
+    mutationFn: (v: PlanDays) => client.planDays(v.week, v.days, v.idempotencyKey),
+    retry: (n, e) => transient(e) && n < 3,
+  });
+  return qc;
+}
+
+const ClientContext = createContext<Client | null>(null);
+export const ClientProvider = ClientContext.Provider;
+
+function useClient(): Client {
+  const c = useContext(ClientContext);
+  if (!c) throw new Error('useClient must be used inside <ApiProvider>');
+  return c;
+}
+
+export function useWeek(week: number) {
+  const client = useClient();
+  return useQuery({ queryKey: keys.week(week), queryFn: () => client.week(week) });
+}
+
+export function useDayPlan(week: number, day: number) {
+  const client = useClient();
+  return useQuery({ queryKey: keys.dayPlan(week, day), queryFn: () => client.dayPlan(week, day) });
+}
+
+export function useDayLog(week: number, day: number) {
+  const client = useClient();
+  return useQuery<DayLogData>({ queryKey: keys.dayLog(week, day), queryFn: () => client.dayLog(week, day) });
+}
+
+export function useMovements(week: number, day: number) {
+  const client = useClient();
+  return useQuery({ queryKey: keys.movements(week, day), queryFn: () => client.movements(week, day) });
+}
+
+/** Polls a planning job while it runs; `since` is when it was started. */
+export function useJob(id: string | null, since: number) {
+  const client = useClient();
+  return useQuery({
+    queryKey: keys.job(id ?? ''),
+    queryFn: () => client.job(id!),
+    enabled: id != null,
+    refetchInterval: (q) => jobPollInterval(q.state.data, since),
+  });
+}
+
+/** Saves a day's log. Sends for one day run in order; different days don't wait on each other. */
+export function useSaveDayLog(week: number, day: number) {
+  return useMutation<unknown, Error, SaveDayLog>({ mutationKey: ['dayLog'], scope: { id: dayScope(week, day) } });
+}
+
+export const dayScope = (week: number, day: number) => `dayLog:${week}:${day}`;
+
+export function usePlanDays() {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, PlanDays>({
+    mutationKey: ['planDays'],
+    onSuccess: (_, v) => qc.invalidateQueries({ queryKey: keys.week(v.week) }),
+  });
+}
