@@ -82,7 +82,8 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
 
   return {
     day: plan.day,
-    loggedAt: server?.loggedAt ?? todayISO(),
+    // A new day is dated today; a day the server has keeps its date, or its lack of one.
+    ...(server ? (server.loggedAt ? { loggedAt: server.loggedAt } : {}) : { loggedAt: todayISO() }),
     ...((draft.bodyweightKg ?? server?.bodyweightKg) != null
       ? { bodyweightKg: draft.bodyweightKg ?? server?.bodyweightKg }
       : {}),

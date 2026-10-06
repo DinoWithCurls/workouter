@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react-native';
 import React, { useEffect } from 'react';
 
-import { Client } from '@/api/client';
+import { ApiError, Client } from '@/api/client';
 import { ClientProvider, makeQueryClient } from '@/api/query';
 import { DayLog, DayPlan } from '@/api/schema';
 import { exerciseKey } from '@/store/log';
@@ -33,11 +34,11 @@ const stored: DayLog = {
   ],
 };
 
-function fakeServer() {
-  const putDayLog = jest.fn(async () => ({
-    etag: '"2"',
-    stored: { stored: true, week: 6, day: 2, changed: true },
-  }));
+function fakeServer(put: () => Promise<unknown> = async () => ({
+  etag: '"2"',
+  stored: { stored: true, week: 6, day: 2, changed: true },
+})) {
+  const putDayLog = jest.fn(put);
   const client = {
     weeks: async () => ({ weeks: [{ week: 5, planDays: 6 }, { week: 6, plan: 'generated', planDays: 1 }, { week: 7, planDays: 0 }] }),
     week: async () => ({
@@ -95,6 +96,8 @@ async function mount(client: Client) {
   return { sink };
 }
 
+beforeEach(() => AsyncStorage.clear());
+
 describe('ServerSync on a fresh install', () => {
   it('brings in the newest planned week and its log, and sends nothing back', async () => {
     const { client, putDayLog } = fakeServer();
@@ -124,5 +127,46 @@ describe('ServerSync on a fresh install', () => {
       ['s2', 1],
       [null, 1],
     ]);
+  });
+});
+
+describe('ServerSync with a day the server never got', () => {
+  /** Week 6 is open on this phone, with a set on day 2 that was never confirmed. */
+  async function leftUnsent() {
+    await AsyncStorage.multiSet([
+      ['workouter:currentWeek', '6'],
+      [
+        'workouter:draft:6',
+        JSON.stringify({
+          week: 6,
+          generalNotes: '',
+          exercises: { [exerciseKey(2, 0)]: { sets: [{ weightKg: 30, reps: 10 }], completed: false, notes: '' } },
+        }),
+      ],
+      ['workouter:unsent', JSON.stringify({ '6:2': 1 })],
+    ]);
+  }
+
+  it('sends it on the next launch, and then counts it sent', async () => {
+    await leftUnsent();
+    const { client, putDayLog } = fakeServer();
+    const { sink } = await mount(client);
+
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    const sent = (putDayLog.mock.calls[0] as unknown as [number, number, DayLog])[2];
+    expect(sent.entries[0]).toMatchObject({ slotId: 's1', sets: [{ weightKg: 30, reps: 10 }] });
+    await waitFor(() => expect(sink.state.unsent).toEqual({}));
+  });
+
+  it('keeps it unsent when the send fails', async () => {
+    await leftUnsent();
+    const { client, putDayLog } = fakeServer(async () => {
+      throw new ApiError(400, 'bad_request', 'no');
+    });
+    const { sink } = await mount(client);
+
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(sink.state.unsent).toEqual({ '6:2': 1 });
   });
 });

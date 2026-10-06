@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { DayLogData, keys, useClient, useSaveDayLog, useWeeks } from '@/api/query';
@@ -9,6 +9,8 @@ import { draftFromLog, toDayLog, toPlan } from './adapt';
 
 /** How long after the last tap a day is sent. Leaving the app sends it at once. */
 const SEND_AFTER_MS = 1500;
+/** How long after a failed send it is tried again, beyond the mutation's own retries. */
+const RETRY_AFTER_MS = 30_000;
 
 /** The newest week with a planned day. */
 export const newestPlanned = (weeks: Weeks | undefined) =>
@@ -106,38 +108,67 @@ export function ServerSync() {
   return days.map((day) => <DaySync key={`${week}:${day}`} week={week} day={day} />);
 }
 
-/** Sends one day whenever it is edited here: after a pause, or when the app is left. */
+/**
+ * Sends one day while it is unsent: after a pause once it is edited, at once
+ * when the app is left, and again until the server has it. A send that fails
+ * (no network, or the server down) is tried again after a while, whenever the
+ * app comes back, and on the next launch.
+ */
 function DaySync({ week, day }: { week: number; day: number }) {
   const qc = useQueryClient();
-  const { draft, edits } = useStore();
+  const { draft, unsent } = useStore();
+  const { markSent } = useStoreActions();
   const save = useSaveDayLog(week, day);
-  const count = edits[`${week}:${day}`] ?? 0;
-  const pending = useRef(false);
+  const key = `${week}:${day}`;
+  const count = unsent[key] ?? 0;
+
+  // Moves to try again: when a send ends, and when the app comes back.
+  const [attempt, setAttempt] = useState(0);
+  const inFlight = useRef(false);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const send = useEffectEvent(() => {
-    if (!pending.current || !draft) return;
-    pending.current = false;
+    if (count === 0 || !draft || inFlight.current) return;
     const dayPlan = qc.getQueryData<DayPlan | null>(keys.dayPlan(week, day));
     if (!dayPlan) return;
     const server: DayLog | null = qc.getQueryData<DayLogData>(keys.dayLog(week, day))?.log ?? null;
     const log = toDayLog(dayPlan, draft, server);
-    if (log.entries.length === 0 && !server) return;
-    save.mutate({ week, day, log });
+    if (log.entries.length === 0 && !server) {
+      markSent(key, count);
+      return;
+    }
+    inFlight.current = true;
+    save.mutate(
+      { week, day, log },
+      {
+        onSuccess: () => {
+          markSent(key, count);
+          setAttempt((a) => a + 1);
+        },
+        onError: () => {
+          retry.current = setTimeout(() => setAttempt((a) => a + 1), RETRY_AFTER_MS);
+        },
+        onSettled: () => {
+          inFlight.current = false;
+        },
+      },
+    );
   });
 
   useEffect(() => {
     if (count === 0) return;
-    pending.current = true;
     const t = setTimeout(send, SEND_AFTER_MS);
     return () => clearTimeout(t);
-  }, [count]);
+  }, [count, attempt]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') send();
+      if (s === 'active') setAttempt((a) => a + 1);
+      else send();
     });
     return () => {
       sub.remove();
+      clearTimeout(retry.current);
       send();
     };
   }, []);

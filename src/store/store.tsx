@@ -16,6 +16,7 @@ const K = {
   draft: (week: number) => `workouter:draft:${week}`,
   weeks: 'workouter:weeks',
   currentWeek: 'workouter:currentWeek',
+  unsent: 'workouter:unsent',
 };
 
 /**
@@ -53,11 +54,12 @@ export type StoreState = {
   draft: WeekDraft | null;
   weeks: number[];
   /**
-   * How many times each day was edited this session, by `${week}:${day}`. What
-   * sends a day to the server: only a day logged here is sent, never one that
-   * was read in from it.
+   * Days edited here that the server has not confirmed yet, by `${week}:${day}`,
+   * with a count that moves on every edit. Kept on disk, so a day the server never
+   * got is sent again after a restart. Only a day logged here is ever sent, never
+   * one that was read in from the server.
    */
-  edits: Record<string, number>;
+  unsent: Record<string, number>;
 };
 
 export type StoreActions = {
@@ -74,6 +76,8 @@ export type StoreActions = {
   setWeekMeta: (patch: Partial<Pick<WeekDraft, 'bodyweightKg' | 'generalNotes'>>) => void;
   /** Adds the server's log for exercises this phone has no entry for. Local entries win. */
   fillDraft: (week: number, exercises: WeekDraft['exercises']) => void;
+  /** The server has a day as it was at `count` edits; a later edit keeps it unsent. */
+  markSent: (key: string, count: number) => void;
 };
 
 /**
@@ -89,7 +93,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [draft, setDraft] = useState<WeekDraft | null>(null);
   const [weeks, setWeeks] = useState<number[]>([]);
-  const [edits, setEdits] = useState<Record<string, number>>({});
+  const [unsent, setUnsent] = useState<Record<string, number>>({});
 
   // Read by the actions, which are created once.
   const week = useRef<number | null>(null);
@@ -104,12 +108,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [knownWeeks, currentRaw] = await Promise.all([
+        const [knownWeeks, currentRaw, storedUnsent] = await Promise.all([
           readWeeks(K.weeks),
           AsyncStorage.getItem(K.currentWeek),
+          readJson<Record<string, number>>(K.unsent),
         ]);
 
         setWeeks(knownWeeks);
+        if (storedUnsent && typeof storedUnsent === 'object') setUnsent(storedUnsent);
 
         const current = currentRaw ? Number(currentRaw) : knownWeeks[knownWeeks.length - 1];
         if (current != null && !Number.isNaN(current)) {
@@ -127,6 +133,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     })();
   }, []);
+
+  // Written as it changes, once launch has read the stored copy.
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(K.unsent, JSON.stringify(unsent));
+  }, [ready, unsent]);
 
   // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
   // short enough that closing the app straight after a set can't lose it.
@@ -146,7 +157,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ) => {
       if (week.current != null) {
         const k = `${week.current}:${dayNumber}`;
-        setEdits((e) => ({ ...e, [k]: (e[k] ?? 0) + 1 }));
+        setUnsent((u) => ({ ...u, [k]: (u[k] ?? 0) + 1 }));
       }
       setDraft((prev) => {
         if (!prev) return prev;
@@ -265,6 +276,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
 
+      markSent: (key, count) =>
+        setUnsent((u) => {
+          if (u[key] !== count) return u;
+          const { [key]: _, ...rest } = u;
+          return rest;
+        }),
+
       fillDraft: (w, exercises) =>
         setDraft((prev) => {
           if (!prev || prev.week !== w) return prev;
@@ -276,8 +294,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const state = useMemo<StoreState>(
-    () => ({ ready, plan, draft, weeks, edits }),
-    [ready, plan, draft, weeks, edits],
+    () => ({ ready, plan, draft, weeks, unsent }),
+    [ready, plan, draft, weeks, unsent],
   );
 
   return (
