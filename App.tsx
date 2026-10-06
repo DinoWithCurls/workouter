@@ -8,12 +8,16 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './global.css';
 
+import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Tabs } from '@/navigation/tabs';
 import { StoreProvider, useStore } from '@/store/store';
 import { ColourwayProvider, useColourway } from '@/theme/colourway';
 
 SplashScreen.preventAutoHideAsync();
+
+// On a phone over USB, `adb reverse tcp:8080 tcp:8080` makes the Mac's API its localhost.
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 /**
  * The app root. Provider order is load-bearing; see the comment on
@@ -30,23 +34,25 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ErrorBoundary>
-          <ColourwayProvider>
-            <StoreProvider>
-              {/* Hosts the exercise sheet's portal; its position here matters two ways.
+          <ApiProvider baseUrl={API_URL}>
+            <ColourwayProvider>
+              <StoreProvider>
+                {/* Hosts the exercise sheet's portal; its position here matters two ways.
 
-                  Above the navigator: the sheet's container is then the full window,
-                  so there is no container-to-window offset to measure wrong.
+                    Above the navigator: the sheet's container is then the full window,
+                    so there is no container-to-window offset to measure wrong.
 
-                  Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal`
-                  re-renders children at this position in the tree (it is not a React
-                  `createPortal`), so the sheet's contents see the context available
-                  here, not where `<ExerciseSheet>` is written. Any provider the sheet
-                  needs must be above this line. */}
-              <BottomSheetModalProvider>
-                <Shell />
-              </BottomSheetModalProvider>
-            </StoreProvider>
-          </ColourwayProvider>
+                    Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal`
+                    re-renders children at this position in the tree (it is not a React
+                    `createPortal`), so the sheet's contents see the context available
+                    here, not where `<ExerciseSheet>` is written. Any provider the sheet
+                    needs must be above this line. */}
+                <BottomSheetModalProvider>
+                  <Shell />
+                </BottomSheetModalProvider>
+              </StoreProvider>
+            </ColourwayProvider>
+          </ApiProvider>
         </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
