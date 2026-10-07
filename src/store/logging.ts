@@ -234,6 +234,10 @@ export const askFeel = (
   editing: boolean,
 ) => planned > 0 && logged >= planned && !answered && !editing;
 
+/** The inline question. One planned set is "Set logged", not "All 1 sets logged". */
+export const feelQuestion = (planned: number) =>
+  planned === 1 ? 'Set logged. How did it feel?' : `All ${planned} sets logged. How did it feel?`;
+
 /* ------------------------------------------------------------- changed line */
 
 /**

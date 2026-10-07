@@ -1,5 +1,5 @@
-import { useFocusEffect, useNavigation, type StaticScreenProps } from '@react-navigation/native';
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import {
   dayTitle,
   equipmentCopy,
   equipmentLine,
+  feelQuestion,
   fw,
   logButton,
   logValue,
@@ -47,7 +48,7 @@ import {
 } from '@/store/logging';
 import { useStore, useStoreActions } from '@/store/store';
 import { edgeShadow } from '@/theme/looks';
-import { useLook } from '@/theme/look';
+import { TintScope, useLook } from '@/theme/look';
 
 export type LoggingParams = { day: number; exerciseIndex: number };
 
@@ -76,35 +77,27 @@ export default function LoggingScreen({ route }: StaticScreenProps<LoggingParams
   const { day: dayNumber, exerciseIndex } = route.params;
   const navigation = useNavigation();
   const { plan, draft } = useStore();
-  const { setTint } = useLook();
 
   const day = plan?.days.find((d) => d.dayNumber === dayNumber) ?? null;
   const exercise = day?.exercises[exerciseIndex] ?? null;
-
-  // Day colour draws the day's type here, and hands back the neutral palette on the
-  // way out.
-  const tint = day ? dayTint(day) : 'neutral';
-  useFocusEffect(
-    useCallback(() => {
-      setTint(tint);
-      return () => setTint('neutral');
-    }, [setTint, tint]),
-  );
 
   if (!day || !exercise || !draft) return null;
 
   const d = draft.exercises[exerciseKey(dayNumber, exerciseIndex)] ?? NO_DRAFT;
   return (
-    <ExerciseLog
-      // Each exercise starts with its own wheels: paging resets them.
-      key={`${dayNumber}:${exerciseIndex}`}
-      day={day}
-      exercise={exercise}
-      exerciseIndex={exerciseIndex}
-      draft={d}
-      onBack={() => navigation.goBack()}
-      onPage={(next) => navigation.setParams({ exerciseIndex: next })}
-    />
+    // Day colour draws this page in the day's colours.
+    <TintScope tint={dayTint(day)}>
+      <ExerciseLog
+        // Each exercise starts with its own wheels: paging resets them.
+        key={`${dayNumber}:${exerciseIndex}`}
+        day={day}
+        exercise={exercise}
+        exerciseIndex={exerciseIndex}
+        draft={d}
+        onBack={() => navigation.goBack()}
+        onPage={(next) => navigation.setParams({ exerciseIndex: next })}
+      />
+    </TintScope>
   );
 }
 
@@ -207,8 +200,9 @@ function ExerciseLog({
 
   const editing = editIndex != null;
   const asking = askFeel(planned, sets.length, draft.difficulty != null, editing);
+  // Rest follows a set: with none logged (the last one removed) there is nothing to rest from.
   const showRest =
-    draft.restStartedAt != null && !editing && !(size.compact && asking);
+    draft.restStartedAt != null && sets.length > 0 && !editing && !(size.compact && asking);
   const [now, setNow] = useState(() => Date.now());
   // Until the first tick `now` may be before the set; the rest then reads 0:00.
   useEffect(() => {
@@ -218,11 +212,17 @@ function ExerciseLog({
   }, [draft.restStartedAt]);
   const rest = draft.restStartedAt != null ? restState(draft.restStartedAt, now, restSecondsOf(exercise)) : null;
 
-  // The panel steps aside while the note is typed, so the field stays in view.
+  // The panel steps aside while the note is typed, so the field stays in view. When
+  // the keyboard goes, the field lets go too: kept focused, Android brings the
+  // keyboard back over whatever is open the next time the app comes forward.
   const [typing, setTyping] = useState(false);
+  const noteField = useRef<TextInput>(null);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setTyping(false);
+      noteField.current?.blur();
+    });
     return () => {
       show.remove();
       hide.remove();
@@ -396,6 +396,7 @@ function ExerciseLog({
               />
             </View>
             <TextInput
+              ref={noteField}
               value={note}
               onChangeText={setNote}
               placeholder="Note (saves as you type)"
@@ -459,7 +460,7 @@ function ExerciseLog({
             {asking ? (
               <View style={{ gap: 8 }}>
                 <Text style={{ ...font('text', 600), fontSize: 15, textAlign: 'center', color: color('ink') }}>
-                  All {planned} sets logged. How did it feel?
+                  {feelQuestion(planned)}
                 </Text>
                 <View style={{ gap: 6 }} className="flex-row">
                   {FEEL_OPTIONS.map((o) => (
@@ -517,10 +518,17 @@ function ExerciseLog({
               />
             </View>
 
-            {changed ? (
+            {/* Its line is kept even when empty, so the wheels above never move under
+                the thumb when it appears; one line always, shrunk to fit if it must. */}
+            {measure.weighted ? (
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                accessibilityElementsHidden={!changed}
+                importantForAccessibility={changed ? 'auto' : 'no-hide-descendants'}
                 style={{ ...font('text', 600), fontSize: 14, marginTop: -2, textAlign: 'center', color: color('changed') }}>
-                {changed}
+                {changed ?? '\u00a0'}
               </Text>
             ) : null}
 

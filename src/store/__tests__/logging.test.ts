@@ -7,6 +7,7 @@ import {
   changedLine,
   dayTint,
   equipmentLine,
+  feelQuestion,
   logButton,
   logValue,
   measureOf,
@@ -201,6 +202,11 @@ describe('How it felt, asked inline', () => {
     expect(askFeel(3, 2, false, false)).toBe(false);
     expect(askFeel(3, 3, false, false)).toBe(true);
     expect(askFeel(3, 4, false, false)).toBe(true);
+  });
+
+  it('counts the sets in plain words, one set included', () => {
+    expect(feelQuestion(3)).toBe('All 3 sets logged. How did it feel?');
+    expect(feelQuestion(1)).toBe('Set logged. How did it feel?');
   });
 
   it('goes away once answered, and waits while a set is corrected', () => {

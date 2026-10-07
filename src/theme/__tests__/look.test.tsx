@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, Pressable, Text } from 'react-native';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { LookProvider, useLook } from '../look';
+import { LookProvider, TintScope, useLook } from '../look';
 
 const mockPhoneScheme = jest.fn<'light' | 'dark', []>(() => 'light');
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
@@ -12,7 +12,7 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
 
 /** Shows what the provider resolved, and offers its setters as buttons. */
 function Probe() {
-  const { look, scheme, schemePreference, tint, color, ready, setLook, setSchemePreference, setTint } =
+  const { look, scheme, schemePreference, tint, color, ready, setLook, setSchemePreference } =
     useLook();
   return (
     <>
@@ -22,7 +22,6 @@ function Probe() {
       <Pressable onPress={() => setLook('day')}><Text>day</Text></Pressable>
       <Pressable onPress={() => setSchemePreference('dark')}><Text>dark</Text></Pressable>
       <Pressable onPress={() => setSchemePreference('system')}><Text>system</Text></Pressable>
-      <Pressable onPress={() => setTint('legs')}><Text>legs</Text></Pressable>
     </>
   );
 }
@@ -81,12 +80,29 @@ it('ignores a stored value it does not know', async () => {
   expect(state()).toBe('floor system light neutral');
 });
 
-it('re-colours Day colour by the tint, and nothing else', async () => {
-  await mount();
+/** Shows the action colour inside a day's scope. */
+function Tinted() {
+  const { color, tint } = useLook();
+  return <Text testID="tinted">{`${tint} ${color('action')}`}</Text>;
+}
+
+it('re-colours Day colour inside a day’s scope, and nothing outside it', async () => {
+  await render(
+    <LookProvider>
+      <Probe />
+      <TintScope tint="legs">
+        <Tinted />
+      </TintScope>
+    </LookProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
   const floorAction = screen.getByTestId('action').props.children;
-  await fireEvent.press(screen.getByText('legs'));
-  expect(screen.getByTestId('action').props.children).toBe(floorAction);
+  // Floor has one palette: the scope changes nothing.
+  expect(screen.getByTestId('tinted').props.children).toBe(`legs ${floorAction}`);
 
   await fireEvent.press(screen.getByText('day'));
-  expect(screen.getByTestId('action').props.children).toBe('rgb(29, 125, 62)');
+  expect(screen.getByTestId('tinted').props.children).toBe('legs rgb(29, 125, 62)');
+  // Outside the scope the app stays neutral.
+  expect(screen.getByTestId('state').props.children).toBe('day system light neutral');
+  expect(screen.getByTestId('action').props.children).not.toBe('rgb(29, 125, 62)');
 });

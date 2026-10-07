@@ -178,3 +178,34 @@ it('opens How to with the spotting note, the cues and a video search', async () 
   await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('header', { name: 'How to' })).not.toBeOnTheScreen();
 });
+
+it('picks a range of motion in Equipment, and How to follows it', async () => {
+  // Dip has two ranges of motion and one way to load it.
+  const plan = structuredClone(validPlanJson);
+  plan.days[0].exercises[0] = { ...plan.days[0].exercises[0], patternId: 'dip', targetWeightKg: 40 };
+  await AsyncStorage.setItem('workouter:plan:3', JSON.stringify(plan));
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Dip, 0 of 3 sets/ }));
+
+  await fireEvent.press(screen.getByRole('button', { name: /Assisted machine/ }));
+  expect(screen.getByText('Range of motion')).toBeOnTheScreen();
+  expect(screen.queryByText('Switching is recorded. The weights on offer change with it.')).not.toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: /Upright \(triceps\) · planned/ })).toBeChecked();
+  await fireEvent.press(screen.getByRole('radio', { name: /Leaning \(chest\)/ }));
+  await waitFor(async () => expect((await stored()).romVariant).toBe('leaning'));
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Spot it · cues · video' }));
+  expect(screen.getByText(getPattern('dip')!.romVariants!.leaning.cues[0])).toBeOnTheScreen();
+  expect(screen.queryByText(getPattern('dip')!.romVariants!.upright.cues[0])).not.toBeOnTheScreen();
+});
+
+it('drops the rest timer once the last set is removed', async () => {
+  await openLateralRaise();
+  await fireEvent.press(logButton());
+  expect(screen.getByLabelText(/^Rest /)).toBeOnTheScreen();
+  await fireEvent.press(bead('Set 1'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove set 1' }));
+  expect(screen.queryByLabelText(/^Rest /)).not.toBeOnTheScreen();
+  expect(logButton()).toHaveAccessibleName('Log set 1, 5 × 15');
+});
+
