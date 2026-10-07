@@ -8,7 +8,7 @@ import { ClientProvider, makeQueryClient } from '@/api/query';
 import { DayLog, DayPlan } from '@/api/schema';
 import { exerciseKey } from '@/store/log';
 import { StoreActions, StoreProvider, StoreState, useStore, useStoreActions } from '@/store/store';
-import { ServerSync } from '../server-sync';
+import { sendFailure, ServerSync, useSendFailure } from '../server-sync';
 
 /**
  * A fresh install against a server that has a planned, partly logged week: the
@@ -168,5 +168,93 @@ describe('ServerSync with a day the server never got', () => {
     await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 3000 });
     await new Promise((r) => setTimeout(r, 200));
     expect(sink.state.unsent).toEqual({ '6:2': 1 });
+  });
+});
+
+describe('sendFailure', () => {
+  const ok = { status: 'success' as const, error: null };
+  const refused = { status: 'error' as const, error: new ApiError(400, 'bad_request', 'no') };
+  const offline = { status: 'error' as const, error: new ApiError(0, 'offline', 'Network request failed') };
+  const sending = { status: 'pending' as const, error: null };
+
+  it('says why the latest send gave up while the day is unsent', () => {
+    expect(sendFailure(true, [refused])).toBe('failed');
+    expect(sendFailure(true, [offline])).toBe('offline');
+    expect(sendFailure(true, [ok, offline])).toBe('offline');
+  });
+
+  it('is failed for anything that is not a missing answer', () => {
+    expect(sendFailure(true, [{ status: 'error', error: new TypeError('x') }])).toBe('failed');
+    expect(sendFailure(true, [{ status: 'error', error: new ApiError(503, 'unavailable', 'down') }])).toBe('failed');
+  });
+
+  it('keeps saying why while the next try is in flight', () => {
+    expect(sendFailure(true, [offline, sending])).toBe('offline');
+  });
+
+  it('is null once sent, before any send has ended, and when the latest worked', () => {
+    expect(sendFailure(false, [refused])).toBeNull();
+    expect(sendFailure(true, [])).toBeNull();
+    expect(sendFailure(true, [sending])).toBeNull();
+    expect(sendFailure(true, [refused, ok])).toBeNull();
+  });
+});
+
+describe('useSendFailure', () => {
+  it("reads only its own day's sends", async () => {
+    // Days 1 and 2 both unsent: day 1's send never comes back, day 2's is refused.
+    const day = (n: number): DayPlan => ({ ...plan, day: n, label: n === 1 ? 'Push' : 'Pull' });
+    const putDayLog = jest.fn((_w: number, d: number) =>
+      d === 1 ? new Promise(() => {}) : Promise.reject(new ApiError(400, 'bad_request', 'no')),
+    );
+    const client = {
+      weeks: async () => ({ weeks: [{ week: 6, plan: 'generated', planDays: 2 }] }),
+      week: async () => ({
+        week: 6,
+        phase: 'build',
+        days: [1, 2].map((n) => ({ day: n, type: n === 1 ? 'push' : 'pull', label: 'x', plan: 'ready', log: 'none', offPlanAllowed: true })),
+      }),
+      dayPlan: async (_w: number, d: number) => day(d),
+      dayLog: async () => null,
+      putDayLog,
+    } as unknown as Client;
+    await AsyncStorage.multiSet([
+      ['workouter:currentWeek', '6'],
+      [
+        'workouter:draft:6',
+        JSON.stringify({
+          week: 6,
+          generalNotes: '',
+          exercises: {
+            [exerciseKey(1, 0)]: { sets: [{ weightKg: 30, reps: 10 }], notes: '' },
+            [exerciseKey(2, 0)]: { sets: [{ weightKg: 30, reps: 10 }], notes: '' },
+          },
+        }),
+      ],
+      ['workouter:unsent', JSON.stringify({ '6:1': 1, '6:2': 1 })],
+    ]);
+
+    const seen: Record<number, string | null> = {};
+    function Probe({ n }: { n: number }) {
+      seen[n] = useSendFailure(6, n);
+      return null;
+    }
+    const qc = makeQueryClient(client);
+    const view = await render(
+      <QueryClientProvider client={qc}>
+        <ClientProvider value={client}>
+          <StoreProvider>
+            <Probe n={1} />
+            <Probe n={2} />
+            <ServerSync />
+          </StoreProvider>
+        </ClientProvider>
+      </QueryClientProvider>,
+    );
+    mounted.push({ qc, unmount: view.unmount });
+
+    await waitFor(() => expect(seen[2]).toBe('failed'), { timeout: 4000 });
+    expect(putDayLog.mock.calls.map((c) => c[1]).sort()).toEqual([1, 2]);
+    expect(seen[1]).toBeNull();
   });
 });
