@@ -44,10 +44,9 @@ describe('toDayLog', () => {
     const log = toDayLog(
       plan,
       draftWith({
-        [exerciseKey(2, 1)]: { sets: [{ weightKg: 0, reps: 30 }], completed: false, notes: '', firstLoggedAt: 5 },
+        [exerciseKey(2, 1)]: { sets: [{ weightKg: 0, reps: 30 }], notes: '', firstLoggedAt: 5 },
         [exerciseKey(2, 0)]: {
           sets: [{ weightKg: 30, reps: 12 }, { weightKg: 30, reps: 12 }, { weightKg: 30, reps: 10 }],
-          completed: false,
           notes: ' heavy ',
           difficulty: 'hard',
           firstLoggedAt: 9,
@@ -70,22 +69,26 @@ describe('toDayLog', () => {
     ]);
   });
 
-  it("sends couldn't complete as incomplete, with no difficulty, and reads it back", () => {
+  it("sends couldn't finish with how it felt, every set in, and reads both back", () => {
     const log = toDayLog(
       plan,
       draftWith({
         [exerciseKey(2, 0)]: {
           sets: [{ weightKg: 30, reps: 6 }, { weightKg: 30, reps: 5 }, { weightKg: 30, reps: 4 }],
-          completed: false,
           notes: '',
-          difficulty: "couldn't complete",
+          outcome: 'incomplete',
+          difficulty: 'hard',
         },
       }),
       null,
     );
-    expect(log.entries[0].outcome).toBe('incomplete');
-    expect(log.entries[0]).not.toHaveProperty('difficulty');
-    expect(draftFromLog(plan, log)[exerciseKey(2, 0)].difficulty).toBe("couldn't complete");
+    expect(log.entries[0]).toMatchObject({ outcome: 'incomplete', difficulty: 'hard' });
+    expect(draftFromLog(plan, log)[exerciseKey(2, 0)]).toMatchObject({ outcome: 'incomplete', difficulty: 'hard' });
+  });
+
+  it('sends a skipped exercise as skipped', () => {
+    const log = toDayLog(plan, draftWith({ [exerciseKey(2, 0)]: { sets: [], notes: '', outcome: 'skipped' } }), null);
+    expect(log.entries[0]).toMatchObject({ outcome: 'skipped', sets: [] });
   });
 
   it("keeps what the server has that this phone can't show", () => {

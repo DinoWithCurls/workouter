@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Difficulty, LoggedSet, Plan } from '@/schema';
+import { LoggedSet, Plan } from '@/schema';
 import {
   emptyExerciseDraft,
   emptyWeekDraft,
   ExerciseDraft,
   exerciseKey,
+  normalizeWeekDraft,
   remapDraftToPlan,
   WeekDraft,
 } from './log';
@@ -34,6 +35,12 @@ async function readJson<T>(key: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+/** A stored week's log, in the current shape whatever shape it was saved in. */
+async function readDraft(key: string): Promise<WeekDraft | null> {
+  const stored = await readJson<WeekDraft>(key);
+  return stored && typeof stored === 'object' ? normalizeWeekDraft(stored) : null;
 }
 
 /**
@@ -72,7 +79,6 @@ export type StoreActions = {
   logSet: (dayNumber: number, exerciseIndex: number, set: LoggedSet) => void;
   updateSet: (dayNumber: number, exerciseIndex: number, setIndex: number, set: LoggedSet) => void;
   removeSet: (dayNumber: number, exerciseIndex: number, setIndex: number) => void;
-  setDifficulty: (dayNumber: number, exerciseIndex: number, d: Difficulty) => void;
   setWeekMeta: (patch: Partial<Pick<WeekDraft, 'bodyweightKg' | 'generalNotes'>>) => void;
   /** Adds the server's log for exercises this phone has no entry for. Local entries win. */
   fillDraft: (week: number, exercises: WeekDraft['exercises']) => void;
@@ -121,7 +127,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (current != null && !Number.isNaN(current)) {
           const [storedPlan, storedDraft] = await Promise.all([
             readJson<Plan>(K.plan(current)),
-            readJson<WeekDraft>(K.draft(current)),
+            readDraft(K.draft(current)),
           ]);
           if (storedPlan) setPlan(storedPlan);
           setDraft(storedDraft ?? emptyWeekDraft(current));
@@ -170,7 +176,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const loadWeek = async (week: number) => {
       const [plan, draft] = await Promise.all([
         readJson<Plan>(K.plan(week)),
-        readJson<WeekDraft>(K.draft(week)),
+        readDraft(K.draft(week)),
       ]);
       return { plan, draft };
     };
@@ -252,13 +258,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updateExercise: (day, i, patch) => mutateExercise(day, i, (d) => ({ ...d, ...patch })),
 
       // The first set stamps the clock, which recovers the order the day was trained
-      // in. Later sets must not re-stamp it.
+      // in; later sets must not re-stamp it. Every set restarts the rest timer.
       logSet: (day, i, set) =>
-        mutateExercise(day, i, (d) => ({
-          ...d,
-          sets: [...d.sets, set],
-          firstLoggedAt: d.firstLoggedAt ?? Date.now(),
-        })),
+        mutateExercise(day, i, (d) => {
+          const now = Date.now();
+          return {
+            ...d,
+            sets: [...d.sets, set],
+            firstLoggedAt: d.firstLoggedAt ?? now,
+            restStartedAt: now,
+          };
+        }),
 
       updateSet: (day, i, setIndex, set) =>
         mutateExercise(day, i, (d) => ({
@@ -271,8 +281,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...d,
           sets: d.sets.filter((_, n) => n !== setIndex),
         })),
-
-      setDifficulty: (day, i, difficulty) => mutateExercise(day, i, (d) => ({ ...d, difficulty })),
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
 

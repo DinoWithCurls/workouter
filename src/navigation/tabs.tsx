@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HistoryScreen from '@/screens/history';
 import ImportScreen from '@/screens/import';
+import LoggingScreen, { type LoggingParams } from '@/screens/logging';
 import SettingsScreen from '@/screens/settings';
 import ThisWeekScreen from '@/screens/this-week';
 import YouScreen from '@/screens/you';
@@ -12,7 +13,7 @@ import { SlideScene } from './slide-scene';
 
 /**
  * The app's navigation: a stack over the three tabs. Screens without the tab bar
- * (Paste a plan, and later Logging) sit on the root stack; Settings sits inside the
+ * (Paste a plan, Logging) sit on the root stack; Settings sits inside the
  * You tab, so the bar stays under it.
  *
  * The dynamic API rather than the static config: the tab bar takes its colours from
@@ -34,6 +35,7 @@ type TabParamList = {
 type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PasteAPlan: undefined;
+  Logging: LoggingParams;
 };
 
 declare global {
@@ -153,6 +155,7 @@ export function Navigation() {
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
       <Root.Screen name="Tabs" component={Tabs} />
       <Root.Screen name="PasteAPlan" component={ImportScreen} />
+      <Root.Screen name="Logging" component={LoggingScreen} />
     </Root.Navigator>
   );
 }

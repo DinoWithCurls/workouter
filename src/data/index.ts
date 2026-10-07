@@ -19,7 +19,7 @@ export {
   isLoaded,
   nextRung,
   prevRung,
-  rungWindow,
+  snapToRung,
   type ImplementId,
 } from './gym-profile';
 

@@ -1,19 +1,8 @@
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Client } from '@/api/client';
-import { ClientProvider, makeQueryClient } from '@/api/query';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { StoreProvider } from '@/store/store';
-import { ServerSync } from '@/sync/server-sync';
-import { LookProvider } from '@/theme/look';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Navigation } from '../tabs';
+import { appNavigation as navigation, renderApp, teardownApp } from '@/test-app';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**
  * First launch, end to end: the real navigator, look, store and sync, with only the
@@ -21,51 +10,14 @@ import { Navigation } from '../tabs';
  * picks a look and pastes a plan, and the plan lands on Week.
  */
 
-// A server that answers but has nothing planned: the first-launch case.
-const emptyServer = {
-  weeks: async () => ({ weeks: [] }),
-} as unknown as Client;
-
-const navigation = createNavigationContainerRef();
-const metrics = {
-  frame: { x: 0, y: 0, width: 412, height: 892 },
-  insets: { top: 24, left: 0, right: 0, bottom: 24 },
-};
-
-// The testing library unmounts after each test; the cache's timers are torn down
-// here, or Jest never exits.
-let qc: QueryClient;
-afterEach(() => {
-  qc.getMutationCache().getAll().forEach((m) => m.destroy());
-  qc.clear();
-});
+afterEach(teardownApp);
 
 beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
 async function launch() {
-  qc = makeQueryClient(emptyServer);
-  const view = await render(
-    <GestureHandlerRootView>
-      <SafeAreaProvider initialMetrics={metrics}>
-        <QueryClientProvider client={qc}>
-          <ClientProvider value={emptyServer}>
-            <LookProvider>
-              <StoreProvider>
-                <BottomSheetModalProvider>
-                  <ServerSync />
-                  <NavigationContainer ref={navigation}>
-                    <Navigation />
-                  </NavigationContainer>
-                </BottomSheetModalProvider>
-              </StoreProvider>
-            </LookProvider>
-          </ClientProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>,
-  );
+  const view = await renderApp();
   await screen.findByText('No plan yet');
   return view;
 }
@@ -121,7 +73,7 @@ it('keeps the chosen look across a restart', async () => {
   await fireEvent.press(lookCard('Day colour'));
   await waitFor(async () => expect(await AsyncStorage.getItem('workouter.look')).toBe('day'));
   await first.unmount();
-  qc.clear();
+  teardownApp();
 
   await launch();
   await openYou();

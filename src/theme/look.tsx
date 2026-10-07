@@ -39,13 +39,12 @@ type LookContext = {
   schemePreference: SchemePreference;
   /** The scheme actually drawn: the preference, or the phone's when it is 'system'. */
   scheme: Scheme;
-  /** The day type on screen; only Day colour draws it. */
+  /** The day type drawn here; only Day colour draws it. Set by `TintScope`. */
   tint: DayTint;
   tokens: LookTokens;
   size: SizeTokens;
   setLook: (next: Look) => void;
   setSchemePreference: (next: SchemePreference) => void;
-  setTint: (next: DayTint) => void;
   /** A slot or paint as a colour string, for native views and style props. */
   color: (p: Paint) => string;
   /** The look's font for a role, weight and width. */
@@ -73,7 +72,7 @@ export function LookProvider({ children }: { children: React.ReactNode }) {
   const [look, setLookState] = useState<Look>(DEFAULT_LOOK);
   const [schemePreference, setPreferenceState] =
     useState<SchemePreference>(DEFAULT_SCHEME_PREFERENCE);
-  const [tint, setTint] = useState<DayTint>('neutral');
+  const tint: DayTint = 'neutral';
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -122,14 +121,39 @@ export function LookProvider({ children }: { children: React.ReactNode }) {
       size: sizeTokens(look, width, height),
       setLook,
       setSchemePreference,
-      setTint,
       color: (p) => paint(p, look, scheme, tint),
       font: (role, weight, w) => font(look, role, weight, w),
       ready,
     }),
-    [look, schemePreference, scheme, tint, width, height, setLook, setSchemePreference, ready],
+    [look, schemePreference, scheme, width, height, setLook, setSchemePreference, ready],
   );
 
+  return (
+    <Ctx.Provider value={value}>
+      <View style={vars(paletteVars(look, scheme, tint))} className="flex-1">
+        {children}
+      </View>
+    </Ctx.Provider>
+  );
+}
+
+/**
+ * Draws its children in a day's colours (Day colour only; the other looks have one
+ * palette). Scoped to the screen that shows the day, so nothing outside it changes
+ * colour, even mid-transition as that screen comes or goes.
+ */
+export function TintScope({ tint, children }: { tint: DayTint; children: React.ReactNode }) {
+  const parent = useLook();
+  const { look, scheme } = parent;
+  const value = useMemo<LookContext>(
+    () => ({
+      ...parent,
+      tint,
+      tokens: lookTokens(look, scheme, tint),
+      color: (p) => paint(p, look, scheme, tint),
+    }),
+    [parent, look, scheme, tint],
+  );
   return (
     <Ctx.Provider value={value}>
       <View style={vars(paletteVars(look, scheme, tint))} className="flex-1">

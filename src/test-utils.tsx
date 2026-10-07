@@ -1,7 +1,5 @@
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { render, type RenderOptions } from '@testing-library/react-native';
 import React from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 
 import { LookProvider } from '@/theme/look';
@@ -18,18 +16,13 @@ const METRICS: Metrics = {
 };
 
 /**
- * Render a component with the providers the app gives it, in the same order as
- * `App.tsx` (the order matters):
- *
- * - `LookProvider` paints the palette variables, and `useLook` throws
- *   outside it.
- * - `BottomSheetModalProvider` hosts sheet content through a portal that re-renders
- *   children at the host's position, so anything the sheet consumes must sit above
- *   it, as in the app.
+ * Render a component with the look it draws in and the phone's insets.
+ * `LookProvider` paints the palette variables, and `useLook` throws outside it.
  *
  * `StoreProvider` is deliberately not here: components take data as props and reach
  * into the store only for actions, so tests that care about those mock
- * `@/store/store` and assert the calls.
+ * `@/store/store` and assert the calls. A test of the whole app uses
+ * `renderApp` from `@/test-app`.
  */
 export function renderWithProviders(
   ui: React.ReactElement,
@@ -39,13 +32,9 @@ export function renderWithProviders(
   // `getByText is not a function`); `fireEvent` is async too.
   return render(ui, {
     wrapper: ({ children }) => (
-      <GestureHandlerRootView>
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <LookProvider>
-            <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
-          </LookProvider>
-        </SafeAreaProvider>
-      </GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <LookProvider>{children}</LookProvider>
+      </SafeAreaProvider>
     ),
     ...options,
   });

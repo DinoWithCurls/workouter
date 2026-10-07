@@ -20,6 +20,12 @@ import {
 const implement = (id: string | undefined): { implement?: ImplementId } =>
   id && (IMPLEMENT_IDS as readonly string[]).includes(id) ? { implement: id as ImplementId } : {};
 
+/** The day's type from the week summary, which knows the split. */
+const typeOf = (week: Week, day: number): { type?: string } => {
+  const type = week.days.find((d) => d.day === day)?.type;
+  return type ? { type } : {};
+};
+
 /** The week as the app draws it, from the days the server has planned. */
 export function toPlan(week: Week, days: DayPlan[]): Plan {
   const sorted = [...days].sort((a, b) => a.day - b.day);
@@ -31,6 +37,7 @@ export function toPlan(week: Week, days: DayPlan[]): Plan {
     days: sorted.map((d) => ({
       dayNumber: d.day,
       label: d.label,
+      ...typeOf(week, d.day),
       exercises: d.exercises.map((s) => ({
         patternId: s.patternId,
         targetSets: s.targetSets,
@@ -49,8 +56,8 @@ export function toPlan(week: Week, days: DayPlan[]): Plan {
  * so entries this phone cannot show (off-plan, or for a slot no longer in the
  * plan) are carried over from the server's copy rather than erased.
  *
- * "Couldn't complete" is an outcome, not a difficulty: it is sent as
- * `incomplete` with no difficulty, and `draftFromLog` reads it back.
+ * An exercise the lifter gave no outcome is completed once every planned set is
+ * in, and incomplete before that.
  */
 export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null): DayLog {
   const kept = plan.exercises
@@ -59,8 +66,7 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
   const rank = performedRanks(kept.map((e) => e.d));
 
   const entries: LogEntry[] = kept.map(({ slot, d }, i) => {
-    const couldnt = d.difficulty === "couldn't complete";
-    const done = !couldnt && (d.completed || d.sets.length >= slot.targetSets);
+    const outcome = d.outcome ?? (d.sets.length >= slot.targetSets ? 'completed' : 'incomplete');
     return {
       slotId: slot.slotId,
       patternId: slot.patternId,
@@ -70,8 +76,8 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
         weightKg: slot.targetWeightKg == null && s.weightKg === 0 ? null : s.weightKg,
         reps: s.reps,
       })),
-      outcome: done ? 'completed' : 'incomplete',
-      ...(d.difficulty && d.difficulty !== "couldn't complete" ? { difficulty: d.difficulty } : {}),
+      outcome,
+      ...(d.difficulty ? { difficulty: d.difficulty } : {}),
       ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
       ...(rank.has(i) ? { performedOrder: rank.get(i) } : {}),
     };
@@ -97,8 +103,8 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
  * it: a fresh install, or a day logged elsewhere. Only planned slots have a
  * place in the draft; the rest stays on the server and `toDayLog` keeps it.
  *
- * An `incomplete` outcome with no difficulty is "couldn't complete", which is
- * how `toDayLog` sends it, and how the older logs said it.
+ * The outcome is taken as the lifter's: the server cannot say whether it was
+ * chosen or worked out from the sets.
  *
  * `firstLoggedAt` is set to the stored order, so the order survives the day
  * being sent again; real timestamps are far larger and sort after it.
@@ -110,13 +116,9 @@ export function draftFromLog(plan: DayPlan, log: DayLog): Record<string, Exercis
     if (i < 0) continue;
     out[exerciseKey(plan.day, i)] = {
       sets: e.sets.map((s) => ({ weightKg: s.weightKg ?? 0, reps: s.reps })),
-      completed: e.outcome === 'completed',
+      outcome: e.outcome,
       notes: e.notes ?? '',
-      ...(e.difficulty
-        ? { difficulty: e.difficulty }
-        : e.outcome === 'incomplete'
-          ? { difficulty: "couldn't complete" as const }
-          : {}),
+      ...(e.difficulty ? { difficulty: e.difficulty } : {}),
       ...(e.performedOrder != null ? { firstLoggedAt: e.performedOrder } : {}),
       ...implement(e.implement),
     };

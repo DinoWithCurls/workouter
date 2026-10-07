@@ -1,7 +1,10 @@
 import { ImplementId } from '@/data';
 import {
-  Difficulty,
+  FEELINGS,
+  type Feeling,
   LoggedSet,
+  OUTCOMES,
+  type Outcome,
   Plan,
   PlanExercise,
   WorkoutLog,
@@ -14,14 +17,17 @@ import {
  */
 export type ExerciseDraft = {
   sets: LoggedSet[];
-  completed: boolean;
+  /** Set by the lifter. Without it, an exercise is done once every planned set is in. */
+  outcome?: Outcome;
   /**
    * When the first set landed, epoch ms. Stamped by `logSet`, never entered. It
    * recovers the order a day was actually trained in, which plan order does not
    * give, and asking the user to record it would not survive a real session.
    */
   firstLoggedAt?: number;
-  difficulty?: Difficulty;
+  /** When the latest set was logged, epoch ms; the rest timer counts from it. */
+  restStartedAt?: number;
+  difficulty?: Feeling;
   notes: string;
   /** The implement actually used this session; may differ from the plan's. */
   implement?: ImplementId;
@@ -42,7 +48,6 @@ export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
 
 export const emptyExerciseDraft = (): ExerciseDraft => ({
   sets: [],
-  completed: false,
   notes: '',
 });
 
@@ -53,7 +58,6 @@ export const emptyExerciseDraft = (): ExerciseDraft => ({
  */
 export const NO_DRAFT: ExerciseDraft = Object.freeze({
   sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
-  completed: false,
   notes: '',
 });
 
@@ -62,6 +66,46 @@ export const emptyWeekDraft = (week: number): WeekDraft => ({
   generalNotes: '',
   exercises: {},
 });
+
+/**
+ * A stored draft in the current shape. Drafts saved before the Logging screen said
+ * "done" with `completed: true` and "couldn't complete" as a difficulty; both are
+ * outcomes now. Anything else unknown is dropped rather than trusted.
+ */
+export function normalizeWeekDraft(raw: WeekDraft): WeekDraft {
+  const exercises: WeekDraft['exercises'] = {};
+  for (const [key, value] of Object.entries(raw.exercises ?? {})) {
+    exercises[key] = normalizeExerciseDraft(value as LegacyExerciseDraft);
+  }
+  return { ...raw, generalNotes: raw.generalNotes ?? '', exercises };
+}
+
+type LegacyExerciseDraft = Omit<ExerciseDraft, 'difficulty' | 'outcome'> & {
+  difficulty?: string;
+  outcome?: string;
+  completed?: boolean;
+};
+
+function normalizeExerciseDraft(raw: LegacyExerciseDraft): ExerciseDraft {
+  const { completed, difficulty, outcome, ...rest } = raw;
+  const feeling = (FEELINGS as readonly string[]).includes(difficulty ?? '')
+    ? (difficulty as Feeling)
+    : undefined;
+  const kept = (OUTCOMES as readonly string[]).includes(outcome ?? '')
+    ? (outcome as Outcome)
+    : difficulty === "couldn't complete"
+      ? 'incomplete'
+      : completed
+        ? 'completed'
+        : undefined;
+  return {
+    ...rest,
+    sets: rest.sets ?? [],
+    notes: rest.notes ?? '',
+    ...(feeling ? { difficulty: feeling } : {}),
+    ...(kept ? { outcome: kept } : {}),
+  };
+}
 
 /* --------------------------------------------------------- draft migration */
 
@@ -124,7 +168,7 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
   return { draft: { ...draft, exercises }, dropped };
 }
 
-/* ------------------------------------------------------- prefill / baseline */
+/* ------------------------------------------------------------- targets */
 
 /**
  * `targetReps` is free text: "12-15", "15", "45s" for a timed hold. Returns the
@@ -137,70 +181,15 @@ export function parseTargetReps(targetReps: string): number | null {
   return Number(numbers[numbers.length - 1]);
 }
 
-export type SetRow = {
-  weightKg: number;
-  reps: number;
-  /** false = a prefilled expectation, not yet real data. */
-  logged: boolean;
-};
-
-/**
- * How many rows an exercise shows before more are requested: one per planned set,
- * and never fewer than the sets logged.
- */
-export const baseRowCount = (exercise: PlanExercise, logged: LoggedSet[]) =>
-  Math.max(exercise.targetSets, logged.length);
-
-/**
- * The rows shown under an exercise.
- *
- * Rows start prefilled from the plan's target. Once a set is logged at anything
- * other than the target, it becomes the baseline and the remaining unlogged rows
- * re-prefill to it; the plan's target stays visible as a reference only.
- *
- * `extraRows` are rows requested beyond the plan. They are empty rows, not logged
- * sets: prefilled and unlogged like a planned row not yet done, and real only once
- * ✓ is tapped. Without this, "+ Add set" would have to log a set that never
- * happened.
- */
-export function setRowsFor(
-  exercise: PlanExercise,
-  logged: LoggedSet[],
-  extraRows = 0,
-): SetRow[] {
-  const targetWeight = exercise.targetWeightKg ?? 0;
-  const targetReps = parseTargetReps(exercise.targetReps) ?? 0;
-
-  const baseline: LoggedSet =
-    logged.length > 0
-      ? logged[logged.length - 1]
-      : { weightKg: targetWeight, reps: targetReps };
-
-  const rowCount = baseRowCount(exercise, logged) + Math.max(0, extraRows);
-  const rows: SetRow[] = [];
-
-  for (let i = 0; i < rowCount; i++) {
-    if (i < logged.length) {
-      rows.push({ ...logged[i], logged: true });
-    } else {
-      rows.push({ ...baseline, logged: false });
-    }
-  }
-
-  return rows;
-}
-
-/** True once every set the plan asked for has actually been logged. */
+/** Done: every planned set is in, or the lifter said how it ended. */
 export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft): boolean {
-  return draft.completed || draft.sets.length >= exercise.targetSets;
+  return draft.outcome != null || draft.sets.length >= exercise.targetSets;
 }
 
 /**
  * A day is done when every exercise in it is done, by the same definition the rest
- * of the app uses (`isExerciseComplete`: the flag or every planned set logged), so
- * the ticks on the exercise rows, the day chip and `initialDayNumber` agree. The
- * explicit MARK COMPLETED tap remains for an exercise done without numbers (the
- * `completedWithoutSets` case).
+ * of the app uses (`isExerciseComplete`: an outcome or every planned set logged), so
+ * the ticks on the exercise rows, the day chip and `initialDayNumber` agree.
  */
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
@@ -215,7 +204,7 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
 /* -------------------------------------------------------------- log export */
 
 export const hasAnyData = (d: ExerciseDraft) =>
-  d.sets.length > 0 || d.completed || !!d.difficulty || d.notes.trim() !== '';
+  d.sets.length > 0 || d.outcome != null || !!d.difficulty || d.notes.trim() !== '';
 
 export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
 
@@ -293,12 +282,17 @@ export function buildLogJson(
           targetSets: exercise.targetSets,
           targetReps: exercise.targetReps,
           targetWeightKg: exercise.targetWeightKg,
-          completed: d.completed,
+          completed: d.outcome === 'completed',
           // Makes `completed: true` with no sets explicit, so it is not read as a
           // finished lift that produced no numbers.
-          ...(d.completed && d.sets.length === 0 ? { completedWithoutSets: true } : {}),
+          ...(d.outcome === 'completed' && d.sets.length === 0 ? { completedWithoutSets: true } : {}),
           ...(rank.has(index) ? { performedOrder: rank.get(index) } : {}),
-          ...(d.difficulty ? { difficulty: d.difficulty } : {}),
+          // The exported log carries "couldn't complete" as a difficulty, as it always has.
+          ...(d.difficulty
+            ? { difficulty: d.difficulty }
+            : d.outcome === 'incomplete'
+              ? { difficulty: "couldn't complete" as const }
+              : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
           ...(d.implement ? { implement: d.implement } : {}),
           ...(d.romVariant ? { romVariant: d.romVariant } : {}),

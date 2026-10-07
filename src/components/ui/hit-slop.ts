@@ -18,9 +18,3 @@ const MIN_TARGET_DP = 48;
  */
 export const hitSlopTo = (paintedDp: number) =>
   Math.max(0, Math.round((MIN_TARGET_DP - paintedDp) / 2));
-
-/**
- * A `Pressable` wrapped straight around a `Text` with no padding: one line of
- * `text-sm`, about 20dp. The most common under-sized target in the app.
- */
-export const TEXT_ROW_SLOP = hitSlopTo(20);

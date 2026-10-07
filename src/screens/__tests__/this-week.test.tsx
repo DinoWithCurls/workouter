@@ -44,7 +44,7 @@ function partlyTrained(): WeekDraft {
     day.exercises.forEach((exercise, i) => {
       draft.exercises[exerciseKey(day.dayNumber, i)] = {
         sets: [],
-        completed: true,
+        outcome: 'completed',
         notes: '',
       };
     });

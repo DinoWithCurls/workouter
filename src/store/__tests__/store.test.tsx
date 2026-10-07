@@ -115,7 +115,6 @@ describe('importPlan', () => {
     const draft: WeekDraft = emptyWeekDraft(5);
     draft.exercises[exerciseKey(1, 0)] = {
       sets: [{ weightKg: 80, reps: 12 }],
-      completed: false,
       notes: '',
     };
 

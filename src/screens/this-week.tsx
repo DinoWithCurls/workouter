@@ -4,7 +4,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySelector } from '@/components/day-selector';
-import { ExerciseSheet } from '@/components/exercise-sheet';
 import { RackPanel } from '@/components/ui/rack';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { getPattern } from '@/data';
@@ -90,9 +89,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   // recompute: finishing the day you are looking at must not yank you to the
   // next one mid-interaction.
   const [selectedDay, setSelectedDay] = useState(() => initialDayNumber(plan, draft));
-
-  /** Which exercise the sheet is open on. Null means the sheet is closed. */
-  const [openExercise, setOpenExercise] = useState<number | null>(null);
+  const navigation = useNavigation();
 
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -136,11 +133,11 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
     if (!first) return;
     setExporting(false);
     setSelectedDay(first.dayNumber);
-    setOpenExercise(first.exerciseIndex);
+    navigation.navigate('Logging', { day: first.dayNumber, exerciseIndex: first.exerciseIndex });
   };
 
   const openAt = (index: number) => {
-    setOpenExercise(index);
+    navigation.navigate('Logging', { day: selectedDay, exerciseIndex: index });
   };
 
   /**
@@ -286,17 +283,6 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
           );
         })}
       </ScrollView>
-
-      {openExercise != null && day && day.exercises.length > 0 ? (
-        <ExerciseSheet
-          exercises={day.exercises}
-          draft={draft}
-          dayNumber={selectedDay}
-          index={Math.min(openExercise, day.exercises.length - 1)}
-          onIndexChange={setOpenExercise}
-          onDismiss={() => setOpenExercise(null)}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
