@@ -73,8 +73,10 @@ describe('text contrast', () => {
     ['ink', 'surface'],
     ['inkMuted', 'ground'],
     ['inkMuted', 'surface'],
+    ['inkMuted', 'surfaceStrong'],
     ['note', 'ground'],
     ['changed', 'ground'],
+    ['changed', 'surface'],
     ['actionInk', 'action'],
   ];
   it.each(ALL)('$name', ({ p }) => {
