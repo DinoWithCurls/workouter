@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "GymTracker",
+    "name": "workouter",
     "slug": "workouter",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
     "android": {
       "package": "com.adityarajsingh.gymtracker",
       "adaptiveIcon": {
-        "backgroundColor": "#2563EB",
+        "backgroundColor": "#F2CD3C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -27,7 +27,69 @@
       [
         "expo-font",
         {
-          "fonts": ["./node_modules/react-native-vector-icons/Fonts/MaterialIcons.ttf"]
+          "android": {
+            "fonts": [
+            {
+              "fontFamily": "Archivo",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/archivo_400.ttf", "weight": 400 },
+                { "path": "./assets/fonts/archivo_500.ttf", "weight": 500 },
+                { "path": "./assets/fonts/archivo_600.ttf", "weight": 600 },
+                { "path": "./assets/fonts/archivo_700.ttf", "weight": 700 },
+                { "path": "./assets/fonts/archivo_800.ttf", "weight": 800 }
+              ]
+            },
+            {
+              "fontFamily": "Archivo80",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/archivo80_600.ttf", "weight": 600 },
+                { "path": "./assets/fonts/archivo80_700.ttf", "weight": 700 },
+                { "path": "./assets/fonts/archivo80_800.ttf", "weight": 800 }
+              ]
+            },
+            {
+              "fontFamily": "Archivo65",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/archivo65_700.ttf", "weight": 700 },
+                { "path": "./assets/fonts/archivo65_800.ttf", "weight": 800 }
+              ]
+            },
+            {
+              "fontFamily": "Archivo62",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/archivo62_800.ttf", "weight": 800 }
+              ]
+            },
+            {
+              "fontFamily": "RethinkSans",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/rethinksans_400.ttf", "weight": 400 },
+                { "path": "./assets/fonts/rethinksans_500.ttf", "weight": 500 },
+                { "path": "./assets/fonts/rethinksans_600.ttf", "weight": 600 },
+                { "path": "./assets/fonts/rethinksans_700.ttf", "weight": 700 },
+                { "path": "./assets/fonts/rethinksans_800.ttf", "weight": 800 }
+              ]
+            },
+            {
+              "fontFamily": "IBMPlexSans",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/ibmplexsans_400.ttf", "weight": 400 },
+                { "path": "./assets/fonts/ibmplexsans_500.ttf", "weight": 500 },
+                { "path": "./assets/fonts/ibmplexsans_600.ttf", "weight": 600 },
+                { "path": "./assets/fonts/ibmplexsans_700.ttf", "weight": 700 }
+              ]
+            },
+            {
+              "fontFamily": "IBMPlexMono",
+              "fontDefinitions": [
+                { "path": "./assets/fonts/ibmplexmono_400.ttf", "weight": 400 },
+                { "path": "./assets/fonts/ibmplexmono_500.ttf", "weight": 500 },
+                { "path": "./assets/fonts/ibmplexmono_600.ttf", "weight": 600 },
+                { "path": "./assets/fonts/ibmplexmono_700.ttf", "weight": 700 }
+              ]
+            }
+            ]
+          }
         }
       ],
       [
@@ -39,11 +101,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2563EB",
+          "backgroundColor": "#F2CD3C",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96,
           "dark": {
-            "backgroundColor": "#0B3E96",
+            "backgroundColor": "#111315",
             "image": "./assets/images/splash-icon.png"
           }
         }

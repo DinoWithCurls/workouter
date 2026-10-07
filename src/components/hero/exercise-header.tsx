@@ -3,8 +3,7 @@ import { Text, View } from 'react-native';
 import { Diagram } from '@/components/diagrams';
 import type { MovementPattern } from '@/data';
 import type { PlanExercise } from '@/schema';
-import { useColourway } from '@/theme/colourway';
-import { paletteColor } from '@/theme/palettes';
+import { useLook } from '@/theme/look';
 
 /**
  * Name, muscle, the prescription, and the figure. The figure shows by default: it is
@@ -18,16 +17,16 @@ export function ExerciseHeader({
   exercise: PlanExercise;
   pattern: MovementPattern | undefined;
 }) {
-  const { colourway, scheme } = useColourway();
+  const { color } = useLook();
 
   return (
     <View className="flex-row items-start gap-3">
       {/* Recognition, not instruction, so it sits beside the name. */}
-      <View className="rounded-control border-[2.5px] border-ink bg-chip p-1">
+      <View className="rounded-control border-[2.5px] border-ink bg-surface-strong p-1">
         <Diagram
           patternId={exercise.patternId}
-          stroke={paletteColor(colourway, scheme, 'ink')}
-          accent={paletteColor(colourway, scheme, 'action')}
+          stroke={color('ink')}
+          accent={color('diagramGear')}
           size={64}
         />
       </View>

@@ -40,7 +40,7 @@ export function DaySelector({
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
             className={`min-w-[128px] gap-0.5 rounded-control border-[3px] border-ink px-3 py-2 ${
-              isSelected ? 'bg-state' : 'bg-surface'
+              isSelected ? 'bg-action' : 'bg-surface'
             }`}>
             <View className="flex-row justify-between gap-1.5">
               <Text className="text-[10px] font-bold tracking-wider text-ink/60">

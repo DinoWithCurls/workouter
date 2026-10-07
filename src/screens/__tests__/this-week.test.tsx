@@ -121,6 +121,6 @@ describe('ThisWeekScreen with nothing on the phone', () => {
     mockServer.status = 'empty';
     const { getByText } = await renderWithProviders(<ThisWeekScreen />);
     expect(getByText('No plan yet')).toBeTruthy();
-    expect(getByText('GO TO IMPORT')).toBeTruthy();
+    expect(getByText('PASTE A PLAN')).toBeTruthy();
   });
 });

@@ -4,7 +4,7 @@ import React from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 
-import { ColourwayProvider } from '@/theme/colourway';
+import { LookProvider } from '@/theme/look';
 
 /**
  * A phone's worth of insets. Without `initialMetrics` the provider waits for a native
@@ -21,7 +21,7 @@ const METRICS: Metrics = {
  * Render a component with the providers the app gives it, in the same order as
  * `App.tsx` (the order matters):
  *
- * - `ColourwayProvider` paints the palette variables, and `useColourway` throws
+ * - `LookProvider` paints the palette variables, and `useLook` throws
  *   outside it.
  * - `BottomSheetModalProvider` hosts sheet content through a portal that re-renders
  *   children at the host's position, so anything the sheet consumes must sit above
@@ -41,9 +41,9 @@ export function renderWithProviders(
     wrapper: ({ children }) => (
       <GestureHandlerRootView>
         <SafeAreaProvider initialMetrics={METRICS}>
-          <ColourwayProvider>
+          <LookProvider>
             <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
-          </ColourwayProvider>
+          </LookProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     ),

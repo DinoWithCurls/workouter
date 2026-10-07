@@ -1,14 +1,14 @@
-# GymTracker
+# workouter
 
 A React Native gym tracker. It shows a week's training plan, records what was
 actually lifted, and exports the log.
 
 The app only displays and records; it decides nothing. The plan comes from a
 separate Go API with a planning agent, and arrives as JSON that is pasted or picked
-on the Import tab. The exported log is handed back so the next plan can build on it.
+in Paste a plan (You › Settings). The exported log is handed back so the next plan can build on it.
 
 ```
-  planner (Go API + agent) ── Plan JSON ──►  GymTracker
+  planner (Go API + agent) ── Plan JSON ──►  workouter
                            ◄── Log JSON ───  (shows, records)
 ```
 
@@ -27,8 +27,8 @@ on the Import tab. The exported log is handed back so the next plan can build on
 
 - Expo 57, React Native 0.86, React 19 (React Compiler on), TypeScript (strict)
 - NativeWind 4 / Tailwind 3, with colour as semantic tokens resolved from
-  `src/theme/palettes.ts` (two colourways x light/dark)
-- React Navigation with native bottom tabs, `@gorhom/bottom-sheet`, Reanimated,
+  `src/theme/palettes.ts` (three looks x light/dark), chosen in Settings
+- React Navigation with native bottom tabs and native stacks, `@gorhom/bottom-sheet`, Reanimated,
   Gesture Handler, `react-native-svg` (line-art diagram per movement)
 - Zod for plan/log validation; AsyncStorage for persistence
 - Jest (`jest-expo`) and React Native Testing Library; ESLint (`eslint-config-expo`)
@@ -39,17 +39,19 @@ on the Import tab. The exported log is handed back so the next plan can build on
 App.tsx                 provider tree, splash gating
 src/
   components/           day selector, exercise sheet, hero card, error boundary,
-                        ui/ primitives (rack panel, rung ladder, pill, dialog),
+                        ui/ primitives (rack panel, rung ladder, pill, dialog,
+                        page header, segmented control),
                         diagrams/ (SVG per movement)
   data/                 bundled reference data: gym profile (implements and weight
                         ladders) and movement library; the only entry is data/index.ts
   lib/                  log export (clipboard, share sheet) and file reading
-  navigation/           bottom tabs and the JS slide transition
+  navigation/           root stack, bottom tabs and the JS slide transition
   schema/               Zod Plan and Log schemas, tolerant paste parsing
-  screens/              This Week, History, Import
+  screens/              Week, History, You, Settings, Paste a plan (import.tsx)
   store/                StoreProvider (persistence), log building and export,
                         set-editing rules as pure functions, draft remapping
-  theme/                palettes and colourway provider
+  theme/                palettes, look tokens (fonts, corners, sizes) and the look
+                        provider
 ```
 
 The state and action contexts are split so components that only dispatch do not

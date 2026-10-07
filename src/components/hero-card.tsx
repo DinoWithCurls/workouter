@@ -21,8 +21,7 @@ import {
   isLoaded,
   romVariantsFor,
 } from '@/data';
-import { useColourway } from '@/theme/colourway';
-import { paletteColor } from '@/theme/palettes';
+import { useLook } from '@/theme/look';
 import { DIFFICULTIES, type Difficulty, type PlanExercise } from '@/schema';
 import { setRowsFor, type ExerciseDraft } from '@/store/log';
 import {
@@ -157,7 +156,7 @@ export const HeroCard = memo(function HeroCard({
   const active = activeIndex != null ? valueAt(rows, pending, activeIndex) : null;
   const editingDone = activeIndex != null && rows[activeIndex].logged;
 
-  const { colourway, scheme } = useColourway();
+  const { color } = useLook();
   const activeRomCues = romVariant ? romOptions?.[romVariant]?.cues ?? [] : [];
 
   return (
@@ -294,7 +293,7 @@ export const HeroCard = memo(function HeroCard({
           onPress={() => setExtraRows((n) => n + 1)}
           accessibilityRole="button"
           accessibilityLabel="add another set"
-          className="min-h-12 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
+          className="min-h-12 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong py-2.5">
           <Text className="text-sm font-black text-ink">+ ANOTHER SET</Text>
         </Pressable>
       )}
@@ -322,7 +321,7 @@ export const HeroCard = memo(function HeroCard({
         accessibilityRole="switch"
         accessibilityState={{ checked: draft.completed }}
         className={`h-12 items-center justify-center rounded-control border-[3px] border-ink ${
-          draft.completed ? 'bg-state' : 'bg-chip'
+          draft.completed ? 'bg-action' : 'bg-surface-strong'
         }`}>
         <Text className="text-sm font-black tracking-wide text-ink">
           {draft.completed ? '✓ COMPLETED' : 'MARK COMPLETED'}
@@ -341,9 +340,9 @@ export const HeroCard = memo(function HeroCard({
         onBlur={commitNotes}
         placeholder="Notes"
         accessibilityLabel="notes for this exercise"
-        placeholderTextColor={paletteColor(colourway, scheme, 'mark')}
+        placeholderTextColor={color('inkMuted')}
         multiline
-        className="min-h-16 rounded-control border-[2.5px] border-ink bg-chip p-3 text-sm font-medium text-ink"
+        className="min-h-16 rounded-control border-[2.5px] border-ink bg-surface-strong p-3 text-sm font-medium text-ink"
         textAlignVertical="top"
       />
 

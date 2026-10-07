@@ -31,7 +31,7 @@ export function Pill({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       className={`rounded-full border-[2.5px] border-ink px-3 py-1.5 ${
-        selected ? 'bg-state' : 'bg-chip'
+        selected ? 'bg-action' : 'bg-surface-strong'
       }`}>
       <Text className="text-xs font-bold text-ink">{label}</Text>
     </Pressable>

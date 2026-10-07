@@ -2,7 +2,7 @@ import { vars } from 'nativewind';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useColourway } from '@/theme/colourway';
+import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
 
 export type DialogAction = {
@@ -18,7 +18,7 @@ export type DialogAction = {
  * like a different app.
  *
  * The palette is re-applied inside the `Modal` on purpose: a Modal is a separate
- * native root, so the CSS variables `ColourwayProvider` sets do not cross it and
+ * native root, so the CSS variables `LookProvider` sets do not cross it and
  * every semantic colour would be unresolved. Anything else rendered in a Modal needs
  * the same.
  */
@@ -37,7 +37,7 @@ export function Dialog({
   onDismiss: () => void;
   children?: React.ReactNode;
 }) {
-  const { colourway, scheme } = useColourway();
+  const { look, scheme, tint } = useLook();
 
   return (
     <Modal
@@ -46,7 +46,7 @@ export function Dialog({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onDismiss}>
-      <View style={vars(paletteVars(colourway, scheme))} className="flex-1">
+      <View style={vars(paletteVars(look, scheme, tint))} className="flex-1">
         <View className="flex-1 items-center justify-center p-6">
           {/* The scrim sits behind the dialog rather than wrapping it: a wrapping
               Pressable would swallow gestures before an inner ScrollView could claim
@@ -79,7 +79,7 @@ export function Dialog({
                   key={action.label}
                   onPress={action.onPress}
                   accessibilityRole="button"
-                  className="min-h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-4 py-2.5">
+                  className="min-h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong px-4 py-2.5">
                   <Text
                     className={`text-xs font-black tracking-wide ${
                       action.tone === 'destructive' ? 'text-action' : 'text-ink'
@@ -110,7 +110,7 @@ export function DialogOption({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className="gap-0.5 rounded-control border-[2.5px] border-ink bg-chip p-4 active:bg-state">
+      className="gap-0.5 rounded-control border-[2.5px] border-ink bg-surface-strong p-4 active:bg-action">
       <Text className="font-black text-ink">{label}</Text>
       {description ? (
         <Text className="text-xs font-medium text-ink/60">{description}</Text>
