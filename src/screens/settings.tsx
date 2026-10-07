@@ -1,9 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
+import { getPattern } from '@/data';
+import { copyLogToClipboard, shareLog } from '@/lib/export';
+import type { Plan } from '@/schema';
+import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log';
+import { useStore } from '@/store/store';
 import { font as lookFont, lookTokens, paint, sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import {
@@ -30,12 +37,13 @@ const MODES: { value: SchemePreference; label: string }[] = [
  * Settings, reached from You.
  *
  * TODO(redesign phase 6): rest timer, units, sync and first-time setup. For now it
- * holds the look, light/dark, and the way into Paste a plan.
+ * holds the look, light/dark, Paste a plan, and the week's log as a file.
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
   const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color, font } =
     useLook();
+  const { plan, draft } = useStore();
 
   const sectionLabel = (text: string, marginTop: number) => (
     <Text style={{ ...font('text', 700), fontSize: 14, marginTop, color: color('inkMuted') }}>
@@ -76,23 +84,141 @@ export default function SettingsScreen() {
         </View>
 
         {sectionLabel('Plans', 24)}
-        <Pressable
+        <LinkRow
+          title="Paste a plan"
+          sub="If the coach can't be reached"
           onPress={() => navigation.navigate('PasteAPlan')}
-          accessibilityRole="button"
-          style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }}
-          className="flex-row items-center justify-between">
-          <View style={{ gap: 2 }}>
-            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>
-              Paste a plan
-            </Text>
-            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>
-              {"If the coach can't be reached"}
-            </Text>
-          </View>
-          <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
-        </Pressable>
+        />
+        {plan && draft ? <ExportLog plan={plan} draft={draft} /> : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** A row that leads somewhere: a title, a line under it, and a chevron. */
+function LinkRow({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {
+  const { tokens, color, font } = useLook();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }}
+      className="flex-row items-center justify-between">
+      <View style={{ gap: 2 }}>
+        <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>{title}</Text>
+        <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{sub}</Text>
+      </View>
+      <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The week's log as JSON, by clipboard or share sheet: the way a log leaves the
+ * phone when the server can't take it. It asks for How it felt first, which the
+ * next plan is built from.
+ */
+function ExportLog({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
+  const navigation = useNavigation();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const log = buildLogJson(plan, draft);
+  const logged = log.days.reduce((n, d) => n + d.exercises.length, 0);
+  const missing = findMissingDifficulty(plan, draft);
+
+  // The dialog closes first in both, and the `catch` guarantees it: a throw would
+  // otherwise leave the dialog open with no feedback.
+  const onCopy = async () => {
+    setOpen(false);
+    try {
+      await copyLogToClipboard(log);
+      setCopied(true);
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const onShare = async () => {
+    setOpen(false);
+    try {
+      await shareLog(log);
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const goToMissing = () => {
+    const first = missing[0];
+    if (!first) return;
+    setOpen(false);
+    navigation.navigate('Logging', { day: first.dayNumber, exerciseIndex: first.exerciseIndex });
+  };
+
+  /** One object per state rather than parallel ternaries. */
+  const dialog =
+    logged === 0
+      ? {
+          title: 'Nothing logged yet',
+          supportingText: 'Log at least one set before exporting this week.',
+          action: { label: 'OK', onPress: () => setOpen(false) },
+          offerFormats: false,
+        }
+      : missing.length > 0
+        ? {
+            title: 'Rate how it felt first',
+            supportingText:
+              `${missing.length} exercise${missing.length === 1 ? '' : 's'} ` +
+              `${missing.length === 1 ? 'has' : 'have'} sets logged but no difficulty ` +
+              `rating: ${missing.map((m) => getPattern(m.patternId)?.name ?? m.patternId).join(', ')}. ` +
+              "That rating is what next week's plan is built on.",
+            action: { label: 'Take me there', onPress: goToMissing },
+            offerFormats: false,
+          }
+        : {
+            title: `Export week ${plan.week}`,
+            supportingText: `${logged} exercise${logged === 1 ? '' : 's'} across ${log.days.length} day${
+              log.days.length === 1 ? '' : 's'
+            }. Hand this back to Claude to get next week's plan.`,
+            action: { label: 'Cancel', onPress: () => setOpen(false) },
+            offerFormats: true,
+          };
+
+  return (
+    <>
+      <LinkRow title="Export this week's log" sub="As JSON, if the server can't take it" onPress={() => setOpen(true)} />
+
+      <Dialog
+        visible={open}
+        onDismiss={() => setOpen(false)}
+        title={dialog.title}
+        supportingText={dialog.supportingText}
+        actions={[dialog.action]}>
+        {dialog.offerFormats ? (
+          <>
+            <DialogOption label="Copy JSON" description="Straight to the clipboard, ready to paste into Claude" onPress={onCopy} />
+            <DialogOption label="Share file" description={`workout-log-week-${plan.week}.json`} onPress={onShare} />
+          </>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        visible={failed}
+        onDismiss={() => setFailed(false)}
+        title="Couldn't export"
+        supportingText="Something went wrong handing the log out. Nothing was lost — it's still on this device, so try again."
+        actions={[{ label: 'OK', onPress: () => setFailed(false) }]}
+      />
+
+      <Dialog
+        visible={copied}
+        onDismiss={() => setCopied(false)}
+        title="Copied"
+        supportingText="Week's log is on the clipboard. Paste it to Claude and ask for next week."
+        actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
+      />
+    </>
   );
 }
 
