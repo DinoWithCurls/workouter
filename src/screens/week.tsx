@@ -1,27 +1,29 @@
 import { useNavigation } from '@react-navigation/native';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { DaySelector } from '@/components/day-selector';
-import { RackPanel } from '@/components/ui/rack';
-import { Dialog, DialogOption } from '@/components/ui/dialog';
-import { getPattern } from '@/data';
-import { copyLogToClipboard, shareLog } from '@/lib/export';
+import { DayStrip } from '@/components/week/day-strip';
+import { ExerciseRow } from '@/components/week/exercise-row';
 import type { Plan } from '@/schema';
-import { initialDayNumber } from '@/store/days';
-import {
-  buildLogJson,
-  exerciseKey,
-  findMissingDifficulty,
-  isDayComplete,
-  isExerciseComplete,
-  type WeekDraft,
-} from '@/store/log';
+import type { WeekDraft } from '@/store/log';
+import { dayTint, dayTitle } from '@/store/logging';
 import { useStore } from '@/store/store';
-import { useServerStatus } from '@/sync/server-sync';
+import {
+  dayStats,
+  dayStatus,
+  exerciseRow,
+  initialDayNumber,
+  missingFeel,
+  resumeTarget,
+  strip,
+  unplannedDay,
+  type ServerDay,
+} from '@/store/week';
+import { retrySends, useSendFailure, useServerDays, useServerStatus } from '@/sync/server-sync';
+import { TintScope, useLook } from '@/theme/look';
 
-export default function ThisWeekScreen() {
+export default function WeekScreen() {
   const navigation = useNavigation();
   const { ready, plan, draft } = useStore();
   const server = useServerStatus();
@@ -49,10 +51,6 @@ export default function ThisWeekScreen() {
     );
   }
 
-  // Split so the day can be seeded by a lazy `useState` initializer, which needs
-  // `plan` and `draft` to exist (an effect would trip `react-hooks/set-state-in-effect`,
-  // which matters with `reactCompiler` on).
-  //
   // Keyed on the week so a different week is a different `Week`: the selected day is
   // seeded once and never recomputed, so without a key an imported next week would
   // show whichever day was last open. Re-importing the same week keeps its identity
@@ -60,6 +58,7 @@ export default function ThisWeekScreen() {
   return <Week key={plan.week} plan={plan} draft={draft} />;
 }
 
+// TODO(redesign phase 8): first run replaces these.
 function Empty({
   title,
   body,
@@ -85,204 +84,181 @@ function Empty({
 }
 
 function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
-  // Seeded once, from the first day not yet complete. Deliberately does not
-  // recompute: finishing the day you are looking at must not yank you to the
-  // next one mid-interaction.
-  const [selectedDay, setSelectedDay] = useState(() => initialDayNumber(plan, draft));
-  const navigation = useNavigation();
+  // Seeded once, from the first day not yet done. Deliberately does not recompute:
+  // finishing the day you are looking at must not yank you to the next one.
+  const [selected, setSelected] = useState(() => initialDayNumber(plan, draft));
+  const server = useServerDays(plan.week);
+  const day = plan.days.find((d) => d.dayNumber === selected);
 
-  const [exporting, setExporting] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const day = useMemo(
-    () => plan.days.find((d) => d.dayNumber === selectedDay) ?? null,
-    [plan, selectedDay],
+  return (
+    // Day colour draws the screen in the selected day's colours.
+    <TintScope tint={day ? dayTint(day) : unplannedDay(selected, server).tint}>
+      <WeekDay plan={plan} draft={draft} server={server} selected={selected} onSelect={setSelected} />
+    </TintScope>
   );
+}
 
-  const log = buildLogJson(plan, draft);
-  const loggedExercises = log.days.reduce((n, d) => n + d.exercises.length, 0);
-  const empty = loggedExercises === 0;
-  const missingDifficulty = findMissingDifficulty(plan, draft);
-  const blocked = !empty && missingDifficulty.length > 0;
-  const dayComplete = isDayComplete(plan, draft, selectedDay);
+/**
+ * The week's strip, then the selected day: its rows, what is missing, and Resume
+ * pinned below. The rules for what each part says live in `src/store/week.ts`.
+ */
+function WeekDay({
+  plan,
+  draft,
+  server,
+  selected,
+  onSelect,
+}: {
+  plan: Plan;
+  draft: WeekDraft;
+  server: ServerDay[] | undefined;
+  selected: number;
+  onSelect: (dayNumber: number) => void;
+}) {
+  const navigation = useNavigation();
+  const { tokens, color, font } = useLook();
+  const failure = useSendFailure(plan.week, selected);
 
-  // The dialog closes first in both, and the `catch` guarantees it: a throw would
-  // otherwise leave the dialog open with no feedback.
-  const onCopy = async () => {
-    setExporting(false);
-    try {
-      await copyLogToClipboard(log);
-      setCopied(true);
-    } catch {
-      setFailed(true);
-    }
-  };
-
-  const onShare = async () => {
-    setExporting(false);
-    try {
-      await shareLog(log);
-    } catch {
-      setFailed(true);
-    }
-  };
-
-  const jumpToMissing = () => {
-    const first = missingDifficulty[0];
-    if (!first) return;
-    setExporting(false);
-    setSelectedDay(first.dayNumber);
-    navigation.navigate('Logging', { day: first.dayNumber, exerciseIndex: first.exerciseIndex });
-  };
-
-  const openAt = (index: number) => {
-    navigation.navigate('Logging', { day: selectedDay, exerciseIndex: index });
-  };
-
-  /**
-   * The export dialog is three dialogs in one component, and this is the one place
-   * that decides which: one object per state rather than parallel ternaries.
-   */
-  const exportDialog = empty
-    ? {
-        title: 'Nothing logged yet',
-        supportingText: 'Log at least one set before exporting this week.',
-        action: { label: 'OK', onPress: () => setExporting(false) },
-        offerFormats: false,
-      }
-    : blocked
-      ? {
-          title: 'Rate how it felt first',
-          supportingText:
-            `${missingDifficulty.length} exercise${missingDifficulty.length === 1 ? '' : 's'} ` +
-            `${missingDifficulty.length === 1 ? 'has' : 'have'} sets logged but no difficulty ` +
-            `rating: ${missingDifficulty
-              .map((m) => getPattern(m.patternId)?.name ?? m.patternId)
-              .join(', ')}. That rating is what next week's plan is built on.`,
-          action: { label: 'Take me there', onPress: jumpToMissing },
-          offerFormats: false,
-        }
-      : {
-          title: `Export week ${plan.week}`,
-          supportingText: `${loggedExercises} exercise${
-            loggedExercises === 1 ? '' : 's'
-          } across ${log.days.length} day${
-            log.days.length === 1 ? '' : 's'
-          }. Hand this back to Claude to get next week's plan.`,
-          action: { label: 'Cancel', onPress: () => setExporting(false) },
-          offerFormats: true,
-        };
+  const day = plan.days.find((d) => d.dayNumber === selected);
+  const unplanned = day ? null : unplannedDay(selected, server);
+  const open = (exerciseIndex: number) => navigation.navigate('Logging', { day: selected, exerciseIndex });
+  const missing = day ? missingFeel(plan, draft, selected) : null;
+  const resume = day ? resumeTarget(day, draft) : null;
+  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
+  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
-      <View className="flex-row items-start gap-3 px-4 pb-3 pt-2">
-        <View className="flex-1 gap-1">
-          <Text className="text-[11px] font-bold tracking-wider text-ink/60">
-            WEEK {plan.week} · {plan.phase.toUpperCase()}
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
+        {/* TODO(redesign phase 4): the ⋯ menu on the right, and "+ Add off-plan" under the list. */}
+        <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center">
+          <View style={{ gap: 10 }} className="flex-row items-baseline">
+          <Text
+            accessibilityRole="header"
+            style={{
+              ...font('text', tokens.titleFw, tokens.titleW),
+              fontSize: tokens.titleFs,
+              lineHeight: tokens.titleFs * 1.1,
+              letterSpacing: -0.01 * tokens.titleFs,
+              color: color('ink'),
+            }}>
+            Week {plan.week}
           </Text>
-          <Text className="text-3xl font-black text-ink">{day?.label ?? `Day ${selectedDay}`}</Text>
+          <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{plan.phase}</Text>
+          </View>
         </View>
 
-        <Pressable
-          onPress={() => setExporting(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Export this week's log"
-          className="min-h-11 justify-center rounded-control border-[3px] border-ink bg-surface-strong px-4 py-2.5">
-          <Text className="text-xs font-black tracking-wide text-ink">EXPORT</Text>
-        </Pressable>
-      </View>
+        <DayStrip tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} />
 
-      <Dialog
-        visible={exporting}
-        onDismiss={() => setExporting(false)}
-        title={exportDialog.title}
-        supportingText={exportDialog.supportingText}
-        actions={[exportDialog.action]}>
-        {exportDialog.offerFormats ? (
-          <>
-            <DialogOption
-              label="Copy JSON"
-              description="Straight to the clipboard, ready to paste into Claude"
-              onPress={onCopy}
-            />
-            <DialogOption
-              label="Share file"
-              description={`workout-log-week-${plan.week}.json`}
-              onPress={onShare}
-            />
-          </>
-        ) : null}
-      </Dialog>
+        <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
+          <Text
+            accessibilityRole="header"
+            style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 24, color: color(tokens.dayCol) }}
+            className="flex-shrink">
+            {day ? dayTitle(day) : unplanned?.title}
+          </Text>
+          <Text numberOfLines={1} style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>
+            {day ? dayStatus(dayStats(day, draft)) : unplanned?.status}
+          </Text>
+        </View>
 
-      <Dialog
-        visible={failed}
-        onDismiss={() => setFailed(false)}
-        title="Couldn't export"
-        supportingText="Something went wrong handing the log out. Nothing was lost — it's still on this device, so try again."
-        actions={[{ label: 'OK', onPress: () => setFailed(false) }]}
-      />
-
-      <Dialog
-        visible={copied}
-        onDismiss={() => setCopied(false)}
-        title="Copied"
-        supportingText="Week's log is on the clipboard. Paste it to Claude and ask for next week."
-        actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
-      />
-
-      <DaySelector plan={plan} draft={draft} selected={selectedDay} onSelect={setSelectedDay} />
-
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 96 }}>
-        {dayComplete ? (
-          <RackPanel className="bg-action p-4" offset={3}>
-            <Text className="font-black text-ink">✓ Day {selectedDay} done — nice.</Text>
-          </RackPanel>
+        {missing ? (
+          <Pressable
+            onPress={() => open(missing.exerciseIndex)}
+            accessibilityRole="button"
+            style={{ ...card, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4, backgroundColor: color('surface') }}>
+            <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }}>{missing.text}</Text>
+            <Text style={{ ...font('text', 700), fontSize: 15, color: color(tokens.sigText) }}>{missing.cta} ›</Text>
+          </Pressable>
         ) : null}
 
-        {/* Plan-level notes (e.g. load-change rationale), shown on every day. */}
+        {day ? (
+          <View
+            style={{
+              marginTop: 10,
+              borderRadius: tokens.rL,
+              paddingVertical: tokens.listPad[0],
+              paddingHorizontal: tokens.listPad[1],
+              backgroundColor: color(tokens.listBg),
+              borderTopWidth: tokens.headRule,
+              borderColor: color('ink'),
+            }}>
+            {day.exercises.map((exercise, i) => (
+              <ExerciseRow
+                key={`${exercise.patternId}-${i}`}
+                patternId={exercise.patternId}
+                row={exerciseRow(selected, i, exercise, draft)}
+                onPress={() => open(i)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, backgroundColor: color(tokens.planBg) }}>
+            {/* TODO(redesign phase 7): "Plan this day", "See the steps" and "Try again". */}
+            <Text style={{ ...font('text', 400), fontSize: 16, lineHeight: 24, color: color('ink') }}>
+              {unplanned?.text}
+            </Text>
+          </View>
+        )}
+
+        {day && failure ? (
+          <View style={{ marginTop: 6, gap: 10 }} className="flex-row items-start">
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                marginTop: 6,
+                borderRadius: 4,
+                boxShadow: `inset 0 0 0 1.5px ${color(failure === 'failed' ? 'changed' : 'inkMuted')}`,
+              }}
+            />
+            <Text
+              style={{ ...font('text', 400), fontSize: 14, lineHeight: 20, color: color(failure === 'failed' ? 'changed' : 'inkMuted') }}
+              className="flex-1">
+              {failure === 'failed'
+                ? `Couldn't send Day ${selected}'s sets. Trying again on its own.`
+                : `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`}
+            </Text>
+            {failure === 'failed' ? (
+              <Pressable
+                onPress={retrySends}
+                accessibilityRole="button"
+                style={{ height: 32, marginTop: -6, paddingHorizontal: 4 }}
+                className="justify-center">
+                <Text style={{ ...font('text', 700), fontSize: 14, color: color('ink') }}>Retry</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
         {plan.coachNotes ? (
-          <RackPanel className="gap-1 p-4" offset={3}>
-            <Text className="text-[11px] font-bold tracking-wider text-ink/50">COACH NOTES</Text>
-            <Text className="text-sm font-medium text-ink">{plan.coachNotes}</Text>
-          </RackPanel>
+          <Text style={{ ...font('text', 400), marginTop: 14, fontSize: 15, lineHeight: 22, color: color('note') }}>
+            <Text style={font('text', 700)}>Coach: </Text>
+            {plan.coachNotes}
+          </Text>
         ) : null}
-
-        {/* The day as a list of rows; the card is the sheet. This is the peek behind
-            it: where you are, what is left. */}
-        {day?.exercises.map((exercise, i) => {
-          const d = draft.exercises[exerciseKey(selectedDay, i)];
-          const done = d ? isExerciseComplete(exercise, d) : false;
-          const setsDone = d?.sets.length ?? 0;
-
-          return (
-            <Pressable
-              key={`${exercise.patternId}-${i}`}
-              onPress={() => openAt(i)}
-              accessibilityRole="button"
-              accessibilityLabel={`${getPattern(exercise.patternId)?.name ?? exercise.patternId}, ${setsDone} of ${exercise.targetSets} sets${done ? ', done' : ''}`}>
-              <RackPanel className="flex-row items-center gap-3 p-3" offset={3}>
-                <View
-                  className={`h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-ink ${
-                    done ? 'bg-action' : 'bg-surface-strong'
-                  }`}>
-                  <Text className="text-xs font-black text-ink">{done ? '✓' : i + 1}</Text>
-                </View>
-
-                <View className="flex-1">
-                  <Text className="font-black text-ink" numberOfLines={1}>
-                    {getPattern(exercise.patternId)?.name ?? exercise.patternId}
-                  </Text>
-                  <Text className="text-[11px] font-bold text-ink/50">
-                    {setsDone} / {exercise.targetSets} sets · {exercise.targetReps} reps
-                    {exercise.targetWeightKg == null ? '' : ` · ${exercise.targetWeightKg} kg`}
-                  </Text>
-                </View>
-              </RackPanel>
-            </Pressable>
-          );
-        })}
       </ScrollView>
+
+      {resume ? (
+        <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+          <Pressable
+            onPress={() => open(resume.exerciseIndex)}
+            accessibilityRole="button"
+            accessibilityLabel={`Resume ${resume.name}, set ${resume.set}`}
+            style={{ height: 64, borderRadius: tokens.rBtn, paddingHorizontal: 20, gap: 12, backgroundColor: color('action') }}
+            className="flex-row items-center justify-between">
+            <Text
+              numberOfLines={1}
+              style={{ ...font('text', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}
+              className="flex-shrink">
+              {resume.name}
+            </Text>
+            <Text style={{ ...font('num', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}>
+              set {resume.set} ›
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

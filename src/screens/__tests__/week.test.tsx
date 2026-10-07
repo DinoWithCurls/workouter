@@ -2,7 +2,7 @@ import React from 'react';
 
 import type { Plan } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
-import ThisWeekScreen from '@/screens/this-week';
+import WeekScreen from '@/screens/week';
 import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';
 import { fireEvent, renderWithProviders } from '@/test-utils';
 
@@ -15,18 +15,15 @@ let mockStoreState: { ready: boolean; plan: Plan | null; draft: WeekDraft | null
 
 jest.mock('@/store/store', () => ({
   useStore: () => mockStoreState,
-  useStoreActions: () => ({
-    logSet: jest.fn(),
-    updateSet: jest.fn(),
-    removeSet: jest.fn(),
-    updateExercise: jest.fn(),
-  }),
 }));
 
 let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.Mock };
 
 jest.mock('@/sync/server-sync', () => ({
   useServerStatus: () => mockServer,
+  useSendFailure: () => null,
+  useServerDays: () => undefined,
+  retrySends: jest.fn(),
 }));
 
 beforeEach(() => {
@@ -55,15 +52,12 @@ function partlyTrained(): WeekDraft {
 /** A fresh plan for the following week — nothing logged against it yet. */
 const nextWeek: Plan = { ...validPlan, week: validPlan.week + 1 };
 
-describe('ThisWeekScreen day selection', () => {
-  // The day on screen is identified by the exercise rows it renders, not by its
-  // label — the label also appears on its chip in the day selector, so it is on
-  // screen whether or not that day is the one selected.
+describe('WeekScreen day selection', () => {
   it('opens on the first day that is not finished', async () => {
     mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained(), weeks: [validPlan.week] };
-    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    const { getByRole } = await renderWithProviders(<WeekScreen />);
 
-    expect(getByText('Leg Press')).toBeTruthy(); // day 3, the first unfinished
+    expect(getByRole('header', { name: 'Day 3 · Legs & Core' })).toBeTruthy(); // the first unfinished
   });
 
   /**
@@ -73,9 +67,9 @@ describe('ThisWeekScreen day selection', () => {
    */
   it('lands on day 1 of a freshly imported week', async () => {
     mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained(), weeks: [validPlan.week] };
-    const { rerender, getByText, queryByText } = await renderWithProviders(<ThisWeekScreen />);
+    const { rerender, getByRole } = await renderWithProviders(<WeekScreen />);
 
-    expect(getByText('Leg Press')).toBeTruthy();
+    expect(getByRole('header', { name: 'Day 3 · Legs & Core' })).toBeTruthy();
 
     // What `importPlan` does: swap the plan and hand back an empty draft.
     mockStoreState = {
@@ -84,13 +78,12 @@ describe('ThisWeekScreen day selection', () => {
       draft: emptyWeekDraft(nextWeek.week),
       weeks: [validPlan.week, nextWeek.week],
     };
-    await rerender(<ThisWeekScreen />);
+    await rerender(<WeekScreen />);
 
-    expect(getByText(`WEEK ${nextWeek.week} · ${nextWeek.phase.toUpperCase()}`)).toBeTruthy();
+    expect(getByRole('header', { name: `Week ${nextWeek.week}` })).toBeTruthy();
 
     // Nothing is logged against the new week, so day 1 is the first unfinished one.
-    expect(getByText('Lateral Raise')).toBeTruthy();
-    expect(queryByText('Leg Press')).toBeNull();
+    expect(getByRole('header', { name: 'Day 1 · Shoulders & Traps' })).toBeTruthy();
   });
 });
 
@@ -98,20 +91,20 @@ describe('ThisWeekScreen day selection', () => {
  * A phone with no plan saved: a fresh install, before it has heard from the server.
  * What it shows is whatever the server says.
  */
-describe('ThisWeekScreen with nothing on the phone', () => {
+describe('WeekScreen with nothing on the phone', () => {
   beforeEach(() => {
     mockStoreState = { ready: true, plan: null, draft: null, weeks: [] };
   });
 
   it('waits for the server while it is being read', async () => {
     mockServer.status = 'loading';
-    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    const { getByText } = await renderWithProviders(<WeekScreen />);
     expect(getByText('Getting your week')).toBeTruthy();
   });
 
   it('says when the server cannot be reached, and tries again on a tap', async () => {
     mockServer.status = 'error';
-    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    const { getByText } = await renderWithProviders(<WeekScreen />);
     expect(getByText("Can't reach the server")).toBeTruthy();
     await fireEvent.press(getByText('TRY AGAIN'));
     expect(mockServer.retry).toHaveBeenCalled();
@@ -119,7 +112,7 @@ describe('ThisWeekScreen with nothing on the phone', () => {
 
   it('offers the import when the server has nothing planned', async () => {
     mockServer.status = 'empty';
-    const { getByText } = await renderWithProviders(<ThisWeekScreen />);
+    const { getByText } = await renderWithProviders(<WeekScreen />);
     expect(getByText('No plan yet')).toBeTruthy();
     expect(getByText('PASTE A PLAN')).toBeTruthy();
   });

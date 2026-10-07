@@ -6,7 +6,7 @@ import HistoryScreen from '@/screens/history';
 import ImportScreen from '@/screens/import';
 import LoggingScreen, { type LoggingParams } from '@/screens/logging';
 import SettingsScreen from '@/screens/settings';
-import ThisWeekScreen from '@/screens/this-week';
+import WeekScreen from '@/screens/week';
 import YouScreen from '@/screens/you';
 import { useLook } from '@/theme/look';
 import { SlideScene } from './slide-scene';
@@ -91,7 +91,7 @@ function YouTab() {
 const Scenes = {
   Week: () => (
     <SlideScene index={0}>
-      <ThisWeekScreen />
+      <WeekScreen />
     </SlideScene>
   ),
   History: () => (
