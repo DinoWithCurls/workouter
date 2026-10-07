@@ -20,6 +20,7 @@ export {
   nextRung,
   prevRung,
   rungWindow,
+  snapToRung,
   type ImplementId,
 } from './gym-profile';
 

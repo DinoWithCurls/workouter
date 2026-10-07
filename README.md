@@ -28,8 +28,8 @@ in Paste a plan (You › Settings). The exported log is handed back so the next 
 - Expo 57, React Native 0.86, React 19 (React Compiler on), TypeScript (strict)
 - NativeWind 4 / Tailwind 3, with colour as semantic tokens resolved from
   `src/theme/palettes.ts` (three looks x light/dark), chosen in Settings
-- React Navigation with native bottom tabs and native stacks, `@gorhom/bottom-sheet`, Reanimated,
-  Gesture Handler, `react-native-svg` (line-art diagram per movement)
+- React Navigation with native bottom tabs and native stacks, Reanimated,
+  `react-native-svg` (line-art diagram per movement)
 - Zod for plan/log validation; AsyncStorage for persistence
 - Jest (`jest-expo`) and React Native Testing Library; ESLint (`eslint-config-expo`)
 
@@ -38,18 +38,18 @@ in Paste a plan (You › Settings). The exported log is handed back so the next 
 ```
 App.tsx                 provider tree, splash gating
 src/
-  components/           day selector, exercise sheet, hero card, error boundary,
-                        ui/ primitives (rack panel, rung ladder, pill, dialog,
-                        page header, segmented control),
+  components/           day selector, error boundary, logging/ (beads, How to and
+                        Equipment sheets), ui/ primitives (rack panel, dialog, sheet,
+                        wheel, page header, segmented control),
                         diagrams/ (SVG per movement)
   data/                 bundled reference data: gym profile (implements and weight
                         ladders) and movement library; the only entry is data/index.ts
   lib/                  log export (clipboard, share sheet) and file reading
   navigation/           root stack, bottom tabs and the JS slide transition
   schema/               Zod Plan and Log schemas, tolerant paste parsing
-  screens/              Week, History, You, Settings, Paste a plan (import.tsx)
+  screens/              Week, Logging, History, You, Settings, Paste a plan (import.tsx)
   store/                StoreProvider (persistence), log building and export,
-                        set-editing rules as pure functions, draft remapping
+                        Logging's rules as pure functions (logging.ts), draft remapping
   theme/                palettes, look tokens (fonts, corners, sizes) and the look
                         provider
 ```

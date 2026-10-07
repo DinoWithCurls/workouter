@@ -363,3 +363,7 @@ export function sepLineStyle(t: LookTokens, rule: string) {
   if (!t.sepLine) return {};
   return { borderBottomWidth: t.sepLine.width, borderBottomColor: rule, borderStyle: t.sepLine.style };
 }
+
+/** An edge token as a `boxShadow`. `color` resolves its paint in the current look. */
+export const edgeShadow = (e: Edge, color: (p: Paint) => string) =>
+  `0 ${e.y}px ${e.blur}px ${color(e.paint)}`;

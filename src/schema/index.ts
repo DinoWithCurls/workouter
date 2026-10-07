@@ -2,8 +2,21 @@ import { z } from 'zod';
 
 import { IMPLEMENT_IDS, PATTERN_IDS } from '@/data';
 
+/**
+ * How a set of sets felt, as the exported log spells it. "couldn't complete" is an
+ * outcome, not a feeling; it is here because the exported log has always carried it
+ * as a difficulty, and the planner reads that format.
+ */
 export const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** How it felt, as the app asks it. */
+export const FEELINGS = ['easy', 'moderate', 'hard'] as const;
+export type Feeling = (typeof FEELINGS)[number];
+
+/** How an exercise ended, as the server stores it. */
+export const OUTCOMES = ['completed', 'incomplete', 'skipped'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
 
 const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
   message: `unknown patternId — must be one of the ${PATTERN_IDS.length} ids in the bundled movement library`,
@@ -45,6 +58,11 @@ const PlanExerciseSchema = z.object({
 const PlanDaySchema = z.object({
   dayNumber: z.number().int().positive(),
   label: z.string(),
+  /**
+   * The day's type ("push", "pull", "legs"), when the plan came from the server,
+   * which knows it from the split. A pasted plan has only the label.
+   */
+  type: z.string().optional(),
   exercises: z.array(PlanExerciseSchema).min(1),
 });
 
@@ -68,6 +86,7 @@ const PlanSchema = z.object({
 });
 
 export type Plan = z.infer<typeof PlanSchema>;
+export type PlanDay = z.infer<typeof PlanDaySchema>;
 export type PlanExercise = z.infer<typeof PlanExerciseSchema>;
 
 /* ----------------------------------------------------------------- Log JSON */

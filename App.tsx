@@ -1,9 +1,7 @@
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './global.css';
@@ -21,42 +19,25 @@ SplashScreen.preventAutoHideAsync();
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 /**
- * The app root. Provider order is load-bearing; see the comment on
- * `BottomSheetModalProvider` below and `src/test-utils.tsx`, which mirrors this file.
+ * The app root. Provider order is load-bearing: the store and the look read the
+ * API's cache, and every screen reads all three. `src/test-app.tsx` mirrors it.
  *
  * `SafeAreaProvider` is explicit because React Navigation does not mount one, and
  * every `useSafeAreaInsets` in the app reads through it.
  */
 export default function App() {
   return (
-    // Required by react-native-gesture-handler, and required outermost: the exercise
-    // sheet's drag-to-dismiss and swipe-between-lifts are gestures that silently
-    // never fire without this root.
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ErrorBoundary>
-          <ApiProvider baseUrl={API_URL}>
-            <LookProvider>
-              <StoreProvider>
-                {/* Hosts the exercise sheet's portal; its position here matters two ways.
-
-                    Above the navigator: the sheet's container is then the full window,
-                    so there is no container-to-window offset to measure wrong.
-
-                    Below `StoreProvider` and `LookProvider`: `@gorhom/portal`
-                    re-renders children at this position in the tree (it is not a React
-                    `createPortal`), so the sheet's contents see the context available
-                    here, not where `<ExerciseSheet>` is written. Any provider the sheet
-                    needs must be above this line. */}
-                <BottomSheetModalProvider>
-                  <Shell />
-                </BottomSheetModalProvider>
-              </StoreProvider>
-            </LookProvider>
-          </ApiProvider>
-        </ErrorBoundary>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <ApiProvider baseUrl={API_URL}>
+          <LookProvider>
+            <StoreProvider>
+              <Shell />
+            </StoreProvider>
+          </LookProvider>
+        </ApiProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
   );
 }
 

@@ -23,7 +23,6 @@ function draftAt(index: number, reps: number): WeekDraft {
   const draft = emptyWeekDraft(5);
   draft.exercises[exerciseKey(1, index)] = {
     sets: [{ weightKg: 60, reps }],
-    completed: false,
     notes: '',
   };
   return draft;
@@ -81,8 +80,8 @@ describe('remapDraftToPlan', () => {
     const next = planOf('plank', 'leg_press', 'leg_press');
 
     const draft = emptyWeekDraft(5);
-    draft.exercises[exerciseKey(1, 0)] = { sets: [{ weightKg: 60, reps: 5 }], completed: false, notes: '' };
-    draft.exercises[exerciseKey(1, 2)] = { sets: [{ weightKg: 40, reps: 15 }], completed: false, notes: '' };
+    draft.exercises[exerciseKey(1, 0)] = { sets: [{ weightKg: 60, reps: 5 }], notes: '' };
+    draft.exercises[exerciseKey(1, 2)] = { sets: [{ weightKg: 40, reps: 15 }], notes: '' };
 
     const remapped = remapDraftToPlan(previous, next, draft).draft;
 
