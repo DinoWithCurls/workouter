@@ -40,13 +40,6 @@ export const maxFontScaleIn = (
 };
 
 /**
- * A ± key: painted at 48dp with a 3px border, holding a `text-2xl` glyph with
- * `leading-none`. Shared by the ladder and the reps stepper, which are the same
- * control twice. Derives to 1.75.
- */
-export const KEY_GLYPH_SCALE = maxFontScaleIn(48 - 3 * 2, 24, 1);
-
-/**
  * The circular `i` on the import screen: 40dp, 3px border, default `text-base`.
  * Derives to 1.7.
  */
