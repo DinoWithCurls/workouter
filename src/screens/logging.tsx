@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation, type StaticScreenProps } from '@react-na
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Diagram } from '@/components/diagrams';
 import { Beads } from '@/components/logging/beads';
@@ -126,7 +126,7 @@ function ExerciseLog({
   const { tokens, size, color, font } = useLook();
   const { logSet, updateSet, removeSet, updateExercise } = useStoreActions();
   const reduceMotion = useReducedMotion();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
 
   const dayNumber = day.dayNumber;
   const pattern = getPattern(exercise.patternId);
@@ -251,7 +251,10 @@ function ExerciseLog({
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
+    // The top inset comes from context, not a native SafeAreaView: paging remounts
+    // this view, and a SafeAreaView draws its first frame without the inset, so the
+    // whole page jumped up under the status bar and back.
+    <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <View style={{ height: 56, paddingHorizontal: 4 }} className="flex-row items-center justify-between">
         <Pressable
           onPress={onBack}
@@ -578,7 +581,7 @@ function ExerciseLog({
           patch({ romVariant: id === plannedRom ? undefined : id });
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
