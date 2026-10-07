@@ -312,7 +312,9 @@ function ExerciseLog({
                 {pattern?.name ?? exercise.patternId}
               </Text>
               {pattern?.muscle ? (
-                <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{pattern.muscle}</Text>
+                <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>
+                  {pattern.muscle[0].toUpperCase() + pattern.muscle.slice(1)}
+                </Text>
               ) : null}
             </View>
           </View>
