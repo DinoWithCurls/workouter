@@ -189,7 +189,7 @@ export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft)
 /**
  * A day is done when every exercise in it is done, by the same definition the rest
  * of the app uses (`isExerciseComplete`: an outcome or every planned set logged), so
- * the ticks on the exercise rows, the day chip and `initialDayNumber` agree.
+ * the exercise rows, the day tiles and `initialDayNumber` agree.
  */
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
@@ -211,7 +211,7 @@ export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patt
 /**
  * Any exercise with at least one logged set but no "how did it feel" rating.
  * `difficulty` drives progression more than the raw numbers do, so a set logged
- * without it cannot be acted on; the export gate checks this.
+ * without it cannot be acted on; Week and Export both ask for it.
  */
 export function findMissingDifficulty(plan: Plan, draft: WeekDraft): MissingDifficulty[] {
   const missing: MissingDifficulty[] = [];

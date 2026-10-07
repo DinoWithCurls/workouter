@@ -63,7 +63,7 @@ it('picks a look and pastes a plan from You › Settings, and the plan opens on 
   // Back on Week, showing the first day of the pasted plan rather than the empty state.
   await waitFor(() => expect(screen.queryByText('No plan yet')).not.toBeOnTheScreen());
   expect(navigation.getCurrentRoute()?.name).toBe('Week');
-  expect(screen.getByText('Lateral Raise')).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Day 1 · Shoulders & Traps' })).toBeOnTheScreen();
 });
 
 it('keeps the chosen look across a restart', async () => {
