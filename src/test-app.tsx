@@ -18,9 +18,11 @@ import { LookProvider } from '@/theme/look';
  * whatever it put in AsyncStorage first.
  */
 
-/** A server that answers but has nothing planned. */
+/** A server that answers but has nothing planned, and a profile with nothing in it. */
 export const emptyServer = {
   weeks: async () => ({ weeks: [] }),
+  profile: async () => ({}),
+  bodyweight: async () => ({ readings: [] }),
 } as unknown as Client;
 
 export const appNavigation = createNavigationContainerRef();
