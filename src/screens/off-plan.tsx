@@ -1,5 +1,6 @@
 import { StackActions, useNavigation, type StaticScreenProps } from '@react-navigation/native';
-import { memo, useState } from 'react';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { memo, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +9,7 @@ import { Diagram } from '@/components/diagrams';
 import { hitSlopTo } from '@/components/ui/hit-slop';
 import { PageHeader } from '@/components/ui/page-header';
 import { getPattern } from '@/data';
+import type { RootStackParamList } from '@/navigation/tabs';
 import type { Plan, PlanDay } from '@/schema';
 import { offPlanOf, type WeekDraft } from '@/store/log';
 import { dayTint } from '@/store/logging';
@@ -60,12 +62,17 @@ function useSource(plan: Plan, dayNumber: number): OffPlanSource | null {
 }
 
 function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft; day: PlanDay; insteadOf?: number }) {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { tokens, color, font } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const { addOffPlan } = useStoreActions();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState('All');
+
+  // The diagrams wait for the page to finish sliding in: drawing them during the slide
+  // dropped frames. The rows, and everything on them that can be tapped, don't wait.
+  const [slid, setSlid] = useState(false);
+  useEffect(() => navigation.addListener('transitionEnd', () => setSlid(true)), [navigation]);
 
   const tint = dayTint(day);
   const source = useSource(plan, day.dayNumber);
@@ -142,16 +149,20 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
         </ScrollView>
       </View>
 
-      {/* Virtualised: a day offers 30-odd movements, each with a diagram, and drawing them
-          all before the page could slide in took about half a second. */}
+      {/* Virtualised, and drawing only what is on screen: a day offers 30-odd movements,
+          and drawing them all held the page back for over a third of a second before it
+          could slide in. */}
       <FlatList
         className="flex-1"
         data={source ? shown : []}
         keyExtractor={(o) => o.patternId}
         renderItem={({ item, index }) => (
-          <OptionRow option={item} first={index === 0} last={index === shown.length - 1} onPick={pick} />
+          <OptionRow option={item} first={index === 0} last={index === shown.length - 1} drawn={slid} onPick={pick} />
         )}
-        initialNumToRender={8}
+        initialNumToRender={7}
+        maxToRenderPerBatch={2}
+        updateCellsBatchingPeriod={100}
+        windowSize={2}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 + bottom }}
         ListEmptyComponent={
@@ -193,11 +204,13 @@ const OptionRow = memo(function OptionRow({
   option: o,
   first,
   last,
+  drawn,
   onPick,
 }: {
   option: OffPlanOption;
   first: boolean;
   last: boolean;
+  drawn: boolean;
   onPick: (option: OffPlanOption) => void;
 }) {
   const { tokens, color, font } = useLook();
@@ -223,7 +236,7 @@ const OptionRow = memo(function OptionRow({
         <View
           style={{ width: 52, height: 52, borderRadius: tokens.r, backgroundColor: color(tokens.diagBg) }}
           className="items-center justify-center">
-          <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} />
+          {drawn ? <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} /> : null}
         </View>
         <View style={{ gap: 2 }} className="min-w-0 flex-1">
           <Text style={{ ...font('text', 600, tokens.headW), fontSize: 17, color: color('ink') }}>{o.name}</Text>

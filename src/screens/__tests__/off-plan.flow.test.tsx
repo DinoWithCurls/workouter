@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Client } from '@/api/client';
 import type { DayLog, DayPlan } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, finishTransition, renderApp, teardownApp } from '@/test-app';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
@@ -29,6 +29,9 @@ const wheel = (label: 'Weight' | 'Reps') => screen.getByRole('adjustable', { nam
 const turn = (label: 'Weight' | 'Reps', actionName: 'increment' | 'decrement') =>
   fireEvent(wheel(label), 'accessibilityAction', { nativeEvent: { actionName } });
 const search = (text: string) => fireEvent.changeText(screen.getByLabelText('Search movements'), text);
+/** How many movement diagrams an element holds: each is one SVG canvas. */
+const diagramsIn = (el: ReturnType<typeof screen.getByRole>) =>
+  el.queryAll((n) => typeof n.type === 'string' && n.type.startsWith('RNSVGSvgView')).length;
 const stored = async () => JSON.parse((await AsyncStorage.getItem('workouter:draft:3')) ?? '{}');
 
 it('adds an exercise from Week, logs it, and Week shows it as off-plan', async () => {
@@ -36,8 +39,13 @@ it('adds an exercise from Week, logs it, and Week shows it as off-plan', async (
   await renderApp();
   await fireEvent.press(await screen.findByRole('tab', { name: /^Day 2,/ }));
   await fireEvent.press(button('+ Add off-plan'));
-
+  // The rows are there, and can be picked, while the page slides in; their diagrams
+  // are drawn once it has.
   expect(header('Add off-plan · Day 2')).toBeOnTheScreen();
+  expect(diagramsIn(button(/^Bicep Curl, Arms/))).toBe(0);
+  await finishTransition();
+  expect(diagramsIn(button(/^Bicep Curl, Arms/))).toBe(1);
+
   expect(
     screen.getByText('Something extra, or a machine was busy. It’s marked off-plan everywhere, so it’s never mistaken for the coach’s plan.'),
   ).toBeOnTheScreen();
@@ -95,6 +103,7 @@ it('adds an exercise from Week, logs it, and Week shows it as off-plan', async (
 
   // A second one goes after the first, and opens on itself.
   await fireEvent.press(button('+ Add off-plan'));
+  await finishTransition();
   await search('bicep');
   await fireEvent.press(button(/^Bicep Curl,/));
   expect(header('Bicep Curl')).toBeOnTheScreen();
@@ -107,6 +116,7 @@ it('swaps a planned exercise from Logging; Week strikes it and the pager steps o
   await renderApp();
   await fireEvent.press(await screen.findByRole('button', { name: 'Shrug, 0 of 3 sets' }));
   await fireEvent.press(button('Machine busy? Swap'));
+  await finishTransition();
 
   expect(header('Swap Shrug')).toBeOnTheScreen();
   expect(screen.getByText('Recorded as “did this instead of Shrug”. It’s marked off-plan everywhere.')).toBeOnTheScreen();
@@ -202,6 +212,7 @@ describe('with the server', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Seated Cable Row, 0 of 3 sets' }));
     await fireEvent.press(button('Machine busy? Swap'));
+  await finishTransition();
     expect(await screen.findByRole('button', { name: 'Face Pull, Shoulders, 15 kg, last, week 5' })).toBeOnTheScreen();
     expect(button('Rear Delt Fly, Shoulders, never done, starts blank')).toBeOnTheScreen();
     expect(screen.getByText('Showing what the coach allows on a pull day. Bent-Over Row is never planned.')).toBeOnTheScreen();

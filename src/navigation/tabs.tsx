@@ -33,7 +33,7 @@ type TabParamList = {
   You: NavigatorScreenParams<YouStackParamList>;
 };
 
-type RootStackParamList = {
+export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PasteAPlan: undefined;
   Logging: LoggingParams;
