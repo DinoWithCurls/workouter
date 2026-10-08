@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Client } from '@/api/client';
 import { ClientProvider, makeQueryClient } from '@/api/query';
 import { Navigation } from '@/navigation/tabs';
+import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider } from '@/store/store';
 import { ServerSync } from '@/sync/server-sync';
 import { LookProvider } from '@/theme/look';
@@ -38,12 +39,14 @@ export async function renderApp(server: Client = emptyServer) {
       <QueryClientProvider client={qc}>
         <ClientProvider value={server}>
           <LookProvider>
-            <StoreProvider>
-              <ServerSync />
-              <NavigationContainer ref={appNavigation}>
-                <Navigation />
-              </NavigationContainer>
-            </StoreProvider>
+            <PrefsProvider>
+              <StoreProvider>
+                <ServerSync />
+                <NavigationContainer ref={appNavigation}>
+                  <Navigation />
+                </NavigationContainer>
+              </StoreProvider>
+            </PrefsProvider>
           </LookProvider>
         </ClientProvider>
       </QueryClientProvider>

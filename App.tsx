@@ -9,6 +9,7 @@ import './global.css';
 import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Navigation } from '@/navigation/tabs';
+import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider, useStore } from '@/store/store';
 import { ServerSync } from '@/sync/server-sync';
 import { LookProvider, useLook } from '@/theme/look';
@@ -31,9 +32,11 @@ export default function App() {
       <ErrorBoundary>
         <ApiProvider baseUrl={API_URL}>
           <LookProvider>
-            <StoreProvider>
-              <Shell />
-            </StoreProvider>
+            <PrefsProvider>
+              <StoreProvider>
+                <Shell />
+              </StoreProvider>
+            </PrefsProvider>
           </LookProvider>
         </ApiProvider>
       </ErrorBoundary>
