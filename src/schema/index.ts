@@ -117,6 +117,11 @@ const LogExerciseSchema = z.object({
   performedOrder: z.number().int().positive().optional(),
   completed: z.boolean().optional(),
   /**
+   * Done in the gym without the plan asking for it: something extra, or in place of a
+   * planned exercise whose machine was busy. It has no target.
+   */
+  unplanned: z.boolean().optional(),
+  /**
    * Set when an exercise is marked done with no sets recorded against it.
    * `completed` and `setsLogged` are independent, and progression reads
    * `setsLogged`, so without this flag such an exercise would look like finished

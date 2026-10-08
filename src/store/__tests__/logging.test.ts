@@ -11,6 +11,7 @@ import {
   logButton,
   logValue,
   measureOf,
+  offPlanLabel,
   onNewEquipment,
   repsDown,
   repsUp,
@@ -229,6 +230,18 @@ describe('the changed line', () => {
     const e = exercise({ patternId: 'lateral_raise', targetWeightKg: 5 });
     const m = measureOf(e, 'pin_stack');
     expect(changedLine(e, { weightKg: 5, reps: 12 }, 'pin_stack', 'dumbbell', m)).toBe('On weight stack now · kg');
+  });
+
+  it('has nothing to say about off-plan work, which had no plan to differ from', () => {
+    const off = exercise({ targetSets: 0, targetWeightKg: 40 });
+    expect(changedLine(off, { weightKg: 45, reps: 12 }, 'pin_stack', undefined, lifted)).toBeNull();
+    expect(changedLine(off, { weightKg: 45, reps: 12 }, 'pin_stack', 'dumbbell', lifted)).toBeNull();
+    expect(weightChanged(off, { weightKg: 45, reps: 12 }, lifted)).toBe(false);
+  });
+
+  it('labels off-plan work, and what it replaced', () => {
+    expect(offPlanLabel()).toBe('Off-plan');
+    expect(offPlanLabel('Plank')).toBe('Off-plan · instead of Plank');
   });
 
   it('has nothing to say about a timed hold', () => {

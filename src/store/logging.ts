@@ -251,7 +251,8 @@ export function changedLine(
   planned: ImplementId | undefined,
   measure: Measure,
 ): string | null {
-  if (!measure.weighted) return null;
+  // Off-plan work had no plan to differ from.
+  if (!measure.weighted || exercise.targetSets === 0) return null;
   const e = equipmentCopy(implement, measure);
   if (implement != null && planned != null && implement !== planned) {
     return `On ${e.label.toLowerCase()} now · ${e.unit}`;
@@ -262,7 +263,10 @@ export function changedLine(
 
 /** The weight on the wheel differs from the plan's, so it draws in the changed colour. */
 export const weightChanged = (exercise: PlanExercise, working: Working, measure: Measure) =>
-  measure.weighted && exercise.targetWeightKg != null && working.weightKg !== exercise.targetWeightKg;
+  measure.weighted && exercise.targetSets > 0 && exercise.targetWeightKg != null && working.weightKg !== exercise.targetWeightKg;
+
+/** Above an off-plan exercise's name: "Off-plan · instead of Plank", or "Off-plan". */
+export const offPlanLabel = (insteadOf?: string) => (insteadOf ? `Off-plan · instead of ${insteadOf}` : 'Off-plan');
 
 /* ---------------------------------------------------------------- the target */
 

@@ -114,7 +114,7 @@ export function ServerSync() {
     if (!synced || week == null) return;
     dayPlans.forEach((p, i) => {
       const log = logs[i]?.log;
-      if (log) fillDraft(week, draftFromLog(p, log));
+      if (log) fillDraft(week, p.day, draftFromLog(p, log));
     });
     // `dayPlans` and `logs` are rebuilt every render; `next` and the logs' tags say when they changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps

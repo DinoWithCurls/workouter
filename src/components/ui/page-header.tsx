@@ -11,10 +11,13 @@ export function PageHeader({
   back,
   onBack,
   backPaint = 'ink',
+  label,
   right,
 }: {
   /** Where back goes, as the lifter knows it: "You", "Day 2 · Pull". */
   back: string;
+  /** What a screen reader says, when "Back to {back}" doesn't fit: a page whose link is just "Back". */
+  label?: string;
   onBack: () => void;
   backPaint?: Paint;
   right?: React.ReactNode;
@@ -27,7 +30,7 @@ export function PageHeader({
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel={`Back to ${back}`}
+        accessibilityLabel={label ?? `Back to ${back}`}
         style={{ height: 48, paddingHorizontal: 12 }}
         className="justify-center">
         <Text

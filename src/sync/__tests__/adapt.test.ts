@@ -83,7 +83,7 @@ describe('toDayLog', () => {
       null,
     );
     expect(log.entries[0]).toMatchObject({ outcome: 'incomplete', difficulty: 'hard' });
-    expect(draftFromLog(plan, log)[exerciseKey(2, 0)]).toMatchObject({ outcome: 'incomplete', difficulty: 'hard' });
+    expect(draftFromLog(plan, log).exercises[exerciseKey(2, 0)]).toMatchObject({ outcome: 'incomplete', difficulty: 'hard' });
   });
 
   it('sends a skipped exercise as skipped', () => {
@@ -91,7 +91,7 @@ describe('toDayLog', () => {
     expect(log.entries[0]).toMatchObject({ outcome: 'skipped', sets: [] });
   });
 
-  it("keeps what the server has that this phone can't show", () => {
+  it("keeps the server's entries for slots no longer planned; off-plan work is the phone's", () => {
     const server: DayLog = {
       day: 2,
       loggedAt: '2026-10-01',
@@ -105,7 +105,60 @@ describe('toDayLog', () => {
     const log = toDayLog(plan, draftWith({}), server);
     expect(log.loggedAt).toBe('2026-10-01');
     expect(log.notes).toBe('gym was packed');
-    expect(log.entries.map((e) => e.patternId)).toEqual(['cable_crunch', 'face_pull']);
+    // The phone read the server's off-plan work in when it got the day, so what it
+    // sends is what it has now: one taken off the day stays off.
+    expect(log.entries.map((e) => e.patternId)).toEqual(['face_pull']);
+  });
+
+  it('sends off-plan work without a slot, and a swap with the slot it replaced', () => {
+    const d: WeekDraft = {
+      ...draftWith({
+        [exerciseKey(2, 0)]: { sets: [{ weightKg: 30, reps: 12 }], notes: '', firstLoggedAt: 1 },
+        [exerciseKey(2, 'x1')]: { sets: [{ weightKg: 15, reps: 15 }, { weightKg: 15, reps: 14 }], notes: '', firstLoggedAt: 2 },
+        [exerciseKey(2, 'x2')]: { sets: [{ weightKg: 0, reps: 10 }], notes: '', difficulty: 'easy', firstLoggedAt: 3 },
+      }),
+      offPlan: {
+        '2': [
+          { id: 'x1', patternId: 'face_pull', implement: 'pin_stack' },
+          { id: 'x2', patternId: 'pull_up', implement: 'bodyweight', insteadOf: 1 },
+          // Added and never logged: nothing to send.
+          { id: 'x3', patternId: 'shrug' },
+        ],
+      },
+    };
+    const log = toDayLog(plan, d, null);
+    expect(log.entries).toEqual([
+      expect.objectContaining({ slotId: 's1', patternId: 'lat_pulldown', performedOrder: 1 }),
+      {
+        slotId: null,
+        patternId: 'face_pull',
+        implement: 'pin_stack',
+        sets: [{ weightKg: 15, reps: 15 }, { weightKg: 15, reps: 14 }],
+        outcome: 'completed',
+        performedOrder: 2,
+      },
+      {
+        slotId: null,
+        insteadOf: 's2',
+        patternId: 'pull_up',
+        implement: 'bodyweight',
+        // Bodyweight off-plan too: no weight, not 0 kg.
+        sets: [{ weightKg: null, reps: 10 }],
+        outcome: 'completed',
+        difficulty: 'easy',
+        performedOrder: 3,
+      },
+    ]);
+  });
+
+  it('an off-plan exercise with only a note is sent as skipped, which takes no sets', () => {
+    const d: WeekDraft = {
+      ...draftWith({ [exerciseKey(2, 'x1')]: { sets: [], notes: 'machine broken' } }),
+      offPlan: { '2': [{ id: 'x1', patternId: 'face_pull' }] },
+    };
+    expect(toDayLog(plan, d, null).entries).toEqual([
+      { slotId: null, patternId: 'face_pull', sets: [], outcome: 'skipped', notes: 'machine broken' },
+    ]);
   });
 });
 
@@ -119,7 +172,8 @@ describe('draftFromLog', () => {
         { slotId: 's1', patternId: 'lat_pulldown', implement: 'pin_stack', sets: [{ weightKg: 30, reps: 12 }], outcome: 'incomplete', notes: 'elbow', performedOrder: 2 },
       ],
     };
-    const exercises = draftFromLog(plan, stored);
+    const { exercises, offPlan } = draftFromLog(plan, stored);
+    expect(offPlan).toEqual([]);
     expect(Object.keys(exercises).sort()).toEqual([exerciseKey(2, 0), exerciseKey(2, 1)]);
     expect(exercises[exerciseKey(2, 1)].sets).toEqual([{ weightKg: 0, reps: 30 }, { weightKg: 0, reps: 25 }]);
 
@@ -127,5 +181,34 @@ describe('draftFromLog', () => {
     expect([...again.entries].sort((a, b) => a.patternId.localeCompare(b.patternId))).toEqual(
       [...stored.entries].sort((a, b) => a.patternId.localeCompare(b.patternId)),
     );
+  });
+
+  it('reads off-plan work and swaps back, and sends them again unchanged', () => {
+    const stored: DayLog = {
+      day: 2,
+      loggedAt: '2026-10-01',
+      entries: [
+        { slotId: 's1', patternId: 'lat_pulldown', sets: [{ weightKg: 30, reps: 12 }], outcome: 'incomplete', performedOrder: 1 },
+        { slotId: null, insteadOf: 's2', patternId: 'pull_up', implement: 'bodyweight', sets: [{ weightKg: null, reps: 8 }], outcome: 'completed', performedOrder: 2 },
+        { slotId: null, patternId: 'face_pull', sets: [{ weightKg: 15, reps: 15 }], outcome: 'completed', difficulty: 'easy', performedOrder: 3 },
+      ],
+    };
+    const { exercises, offPlan } = draftFromLog(plan, stored);
+    expect(offPlan).toEqual([
+      { id: 'x1', patternId: 'pull_up', implement: 'bodyweight', insteadOf: 1 },
+      { id: 'x2', patternId: 'face_pull' },
+    ]);
+    expect(exercises[exerciseKey(2, 'x2')]).toMatchObject({ sets: [{ weightKg: 15, reps: 15 }], difficulty: 'easy' });
+
+    const again = toDayLog(plan, { ...draftWith(exercises), offPlan: { '2': offPlan } }, stored);
+    expect(again.entries).toEqual(stored.entries);
+  });
+
+  it('a swap of a slot no longer planned reads back as plain off-plan work', () => {
+    const stored: DayLog = {
+      day: 2,
+      entries: [{ slotId: null, insteadOf: 'gone', patternId: 'face_pull', sets: [{ weightKg: 15, reps: 15 }], outcome: 'completed' }],
+    };
+    expect(draftFromLog(plan, stored).offPlan).toEqual([{ id: 'x1', patternId: 'face_pull' }]);
   });
 });

@@ -1,10 +1,12 @@
 import { DayLog, DayPlan, LogEntry, Week } from '@/api/schema';
-import { IMPLEMENT_IDS, ImplementId } from '@/data';
+import { defaultImplementFor, IMPLEMENT_IDS, ImplementId } from '@/data';
 import type { Plan } from '@/schema';
 import {
   ExerciseDraft,
   exerciseKey,
   hasAnyData,
+  offPlanOf,
+  type OffPlanEntry,
   performedRanks,
   todayISO,
   type WeekDraft,
@@ -51,31 +53,51 @@ export function toPlan(week: Week, days: DayPlan[]): Plan {
   };
 }
 
+/** One exercise this phone logged, planned (with its slot) or off-plan (without). */
+type Done = {
+  slot: DayPlan['exercises'][number] | null;
+  entry: OffPlanEntry | null;
+  d: ExerciseDraft;
+};
+
 /**
  * One day of the draft, as the server takes it. A PUT replaces the whole day,
- * so entries this phone cannot show (off-plan, or for a slot no longer in the
- * plan) are carried over from the server's copy rather than erased.
+ * so entries for a slot no longer in the plan are carried over from the server's
+ * copy rather than erased. Off-plan work is this phone's: it read the server's in
+ * when it got the day (`draftFromLog`), and sends what it has now.
  *
- * An exercise the lifter gave no outcome is completed once every planned set is
- * in, and incomplete before that.
+ * A planned exercise the lifter gave no outcome is completed once every planned set
+ * is in, and incomplete before that. An off-plan one is completed once a set is in.
+ * One done instead of a planned exercise names that slot in `insteadOf`.
  */
 export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null): DayLog {
-  const kept = plan.exercises
-    .map((slot, i) => ({ slot, d: draft.exercises[exerciseKey(plan.day, i)] }))
-    .filter((e): e is { slot: DayPlan['exercises'][number]; d: ExerciseDraft } => e.d != null && hasAnyData(e.d));
+  const planned: Done[] = plan.exercises.map((slot, i) => ({
+    slot,
+    entry: null,
+    d: draft.exercises[exerciseKey(plan.day, i)],
+  }));
+  const extra: Done[] = offPlanOf(draft, plan.day).map((entry) => ({
+    slot: null,
+    entry,
+    d: draft.exercises[exerciseKey(plan.day, entry.id)],
+  }));
+  const kept = [...planned, ...extra].filter((e) => e.d != null && hasAnyData(e.d));
   const rank = performedRanks(kept.map((e) => e.d));
 
-  const entries: LogEntry[] = kept.map(({ slot, d }, i) => {
-    const outcome = d.outcome ?? (d.sets.length >= slot.targetSets ? 'completed' : 'incomplete');
+  const entries: LogEntry[] = kept.map(({ slot, entry, d }, i) => {
+    const outcome =
+      d.outcome ??
+      (slot ? (d.sets.length >= slot.targetSets ? 'completed' : 'incomplete') : d.sets.length > 0 ? 'completed' : 'skipped');
+    const instead = entry?.insteadOf != null ? plan.exercises[entry.insteadOf]?.slotId : undefined;
+    const patternId = slot ? slot.patternId : entry!.patternId;
+    // A bodyweight movement is logged at 0 here and stored as no weight.
+    const weightless = slot ? slot.targetWeightKg == null : (entry!.implement ?? defaultImplementFor(patternId)) === 'bodyweight';
     return {
-      slotId: slot.slotId,
-      patternId: slot.patternId,
-      ...(d.implement ? { implement: d.implement } : {}),
-      // A bodyweight movement is logged at 0 here and stored as no weight.
-      sets: d.sets.map((s) => ({
-        weightKg: slot.targetWeightKg == null && s.weightKg === 0 ? null : s.weightKg,
-        reps: s.reps,
-      })),
+      slotId: slot ? slot.slotId : null,
+      ...(instead ? { insteadOf: instead } : {}),
+      patternId,
+      ...(d.implement ? { implement: d.implement } : entry?.implement ? { implement: entry.implement } : {}),
+      sets: d.sets.map((s) => ({ weightKg: weightless && s.weightKg === 0 ? null : s.weightKg, reps: s.reps })),
       outcome,
       ...(d.difficulty ? { difficulty: d.difficulty } : {}),
       ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
@@ -84,7 +106,7 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
   });
 
   const slots = new Set(plan.exercises.map((s) => s.slotId));
-  const unseen = server?.entries.filter((e) => !e.slotId || !slots.has(e.slotId)) ?? [];
+  const unseen = server?.entries.filter((e) => e.slotId && !slots.has(e.slotId)) ?? [];
 
   return {
     day: plan.day,
@@ -109,12 +131,14 @@ export function toDayLog(plan: DayPlan, draft: WeekDraft, server: DayLog | null)
  * `firstLoggedAt` is set to the stored order, so the order survives the day
  * being sent again; real timestamps are far larger and sort after it.
  */
-export function draftFromLog(plan: DayPlan, log: DayLog): Record<string, ExerciseDraft> {
-  const out: Record<string, ExerciseDraft> = {};
+export function draftFromLog(
+  plan: DayPlan,
+  log: DayLog,
+): { exercises: Record<string, ExerciseDraft>; offPlan: OffPlanEntry[] } {
+  const exercises: Record<string, ExerciseDraft> = {};
+  const offPlan: OffPlanEntry[] = [];
   for (const e of log.entries) {
-    const i = e.slotId ? plan.exercises.findIndex((s) => s.slotId === e.slotId) : -1;
-    if (i < 0) continue;
-    out[exerciseKey(plan.day, i)] = {
+    const d: ExerciseDraft = {
       sets: e.sets.map((s) => ({ weightKg: s.weightKg ?? 0, reps: s.reps })),
       outcome: e.outcome,
       notes: e.notes ?? '',
@@ -122,6 +146,21 @@ export function draftFromLog(plan: DayPlan, log: DayLog): Record<string, Exercis
       ...(e.performedOrder != null ? { firstLoggedAt: e.performedOrder } : {}),
       ...implement(e.implement),
     };
+    if (e.slotId == null) {
+      // Off-plan work, numbered in the order the server keeps it.
+      const id = `x${offPlan.length + 1}`;
+      const instead = e.insteadOf ? plan.exercises.findIndex((s) => s.slotId === e.insteadOf) : -1;
+      offPlan.push({
+        id,
+        patternId: e.patternId,
+        ...implement(e.implement),
+        ...(instead >= 0 ? { insteadOf: instead } : {}),
+      });
+      exercises[exerciseKey(plan.day, id)] = d;
+      continue;
+    }
+    const i = plan.exercises.findIndex((s) => s.slotId === e.slotId);
+    if (i >= 0) exercises[exerciseKey(plan.day, i)] = d;
   }
-  return out;
+  return { exercises, offPlan };
 }

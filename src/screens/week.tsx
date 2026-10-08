@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import type { Plan } from '@/schema';
-import type { WeekDraft } from '@/store/log';
+import { dayItems, type WeekDraft } from '@/store/log';
 import { dayTint, dayTitle } from '@/store/logging';
 import { useStore } from '@/store/store';
 import {
@@ -120,6 +120,7 @@ function WeekDay({
   const failure = useSendFailure(plan.week, selected);
 
   const day = plan.days.find((d) => d.dayNumber === selected);
+  const items = day ? dayItems(day, draft) : [];
   const unplanned = day ? null : unplannedDay(selected, server);
   const open = (exerciseIndex: number) => navigation.navigate('Logging', { day: selected, exerciseIndex });
   const missing = day ? missingFeel(plan, draft, selected) : null;
@@ -130,7 +131,7 @@ function WeekDay({
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
-        {/* TODO(redesign phase 4): the ⋯ menu on the right, and "+ Add off-plan" under the list. */}
+        {/* TODO(redesign phase 7): the ⋯ menu (its other item, Re-plan, comes with planning). */}
         <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center">
           <View style={{ gap: 10 }} className="flex-row items-baseline">
           <Text
@@ -183,14 +184,17 @@ function WeekDay({
               borderTopWidth: tokens.headRule,
               borderColor: color('ink'),
             }}>
-            {day.exercises.map((exercise, i) => (
-              <ExerciseRow
-                key={`${exercise.patternId}-${i}`}
-                patternId={exercise.patternId}
-                row={exerciseRow(selected, i, exercise, draft)}
-                onPress={() => open(i)}
-              />
-            ))}
+            {items.map((item) => {
+              const row = exerciseRow(selected, item, items, draft);
+              return (
+                <ExerciseRow
+                  key={`${item.exercise.patternId}-${item.ref}`}
+                  patternId={item.exercise.patternId}
+                  row={row}
+                  onPress={() => open(row.opens)}
+                />
+              );
+            })}
           </View>
         ) : (
           <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, backgroundColor: color(tokens.planBg) }}>
@@ -200,6 +204,16 @@ function WeekDay({
             </Text>
           </View>
         )}
+
+        {day ? (
+          <Pressable
+            onPress={() => navigation.navigate('OffPlan', { day: selected })}
+            accessibilityRole="button"
+            style={{ height: 48, marginTop: 8, paddingHorizontal: 4 }}
+            className="self-start justify-center">
+            <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>+ Add off-plan</Text>
+          </Pressable>
+        ) : null}
 
         {day && failure ? (
           <View style={{ marginTop: 6, gap: 10 }} className="flex-row items-start">

@@ -3,12 +3,15 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 
 import { LoggedSet, Plan } from '@/schema';
 import {
+  addOffPlan,
   emptyExerciseDraft,
   emptyWeekDraft,
   ExerciseDraft,
   exerciseKey,
   normalizeWeekDraft,
+  type OffPlanEntry,
   remapDraftToPlan,
+  removeOffPlan,
   WeekDraft,
 } from './log';
 
@@ -75,13 +78,21 @@ export type StoreActions = {
   switchToWeek: (week: number) => Promise<void>;
   deleteWeek: (week: number) => Promise<void>;
 
-  updateExercise: (dayNumber: number, exerciseIndex: number, patch: Partial<ExerciseDraft>) => void;
-  logSet: (dayNumber: number, exerciseIndex: number, set: LoggedSet) => void;
-  updateSet: (dayNumber: number, exerciseIndex: number, setIndex: number, set: LoggedSet) => void;
-  removeSet: (dayNumber: number, exerciseIndex: number, setIndex: number) => void;
+  // `ref` is where the exercise's draft is filed: its index in the plan, or its off-plan id.
+  updateExercise: (dayNumber: number, ref: number | string, patch: Partial<ExerciseDraft>) => void;
+  logSet: (dayNumber: number, ref: number | string, set: LoggedSet) => void;
+  updateSet: (dayNumber: number, ref: number | string, setIndex: number, set: LoggedSet) => void;
+  removeSet: (dayNumber: number, ref: number | string, setIndex: number) => void;
+  /** Adds an exercise the plan didn't ask for to the end of a day. */
+  addOffPlan: (dayNumber: number, entry: Omit<OffPlanEntry, 'id'>) => void;
+  /** Takes an off-plan exercise with no sets off the day. */
+  removeOffPlan: (dayNumber: number, id: string) => void;
   setWeekMeta: (patch: Partial<Pick<WeekDraft, 'bodyweightKg' | 'generalNotes'>>) => void;
-  /** Adds the server's log for exercises this phone has no entry for. Local entries win. */
-  fillDraft: (week: number, exercises: WeekDraft['exercises']) => void;
+  /**
+   * Adds the server's log for exercises this phone has no entry for, and its off-plan
+   * exercises for a day this phone added none to. Local entries win.
+   */
+  fillDraft: (week: number, day: number, fill: { exercises: WeekDraft['exercises']; offPlan: OffPlanEntry[] }) => void;
   /** The server has a day as it was at `count` edits; a later edit keeps it unsent. */
   markSent: (key: string, count: number) => void;
 };
@@ -156,18 +167,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [draft]);
 
   const actions = useMemo<StoreActions>(() => {
-    const mutateExercise = (
-      dayNumber: number,
-      exerciseIndex: number,
-      fn: (d: ExerciseDraft) => ExerciseDraft,
-    ) => {
+    const touch = (dayNumber: number) => {
       if (week.current != null) {
         const k = `${week.current}:${dayNumber}`;
         setUnsent((u) => ({ ...u, [k]: (u[k] ?? 0) + 1 }));
       }
+    };
+
+    const mutateExercise = (
+      dayNumber: number,
+      ref: number | string,
+      fn: (d: ExerciseDraft) => ExerciseDraft,
+    ) => {
+      touch(dayNumber);
       setDraft((prev) => {
         if (!prev) return prev;
-        const key = exerciseKey(dayNumber, exerciseIndex);
+        const key = exerciseKey(dayNumber, ref);
         const current = prev.exercises[key] ?? emptyExerciseDraft();
         return { ...prev, exercises: { ...prev.exercises, [key]: fn(current) } };
       });
@@ -282,6 +297,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           sets: d.sets.filter((_, n) => n !== setIndex),
         })),
 
+      addOffPlan: (day, entry) => {
+        touch(day);
+        setDraft((prev) => (prev ? addOffPlan(prev, day, entry) : prev));
+      },
+
+      removeOffPlan: (day, id) => {
+        touch(day);
+        setDraft((prev) => (prev ? removeOffPlan(prev, day, id) : prev));
+      },
+
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
 
       markSent: (key, count) =>
@@ -291,12 +316,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return rest;
         }),
 
-      fillDraft: (w, exercises) =>
+      fillDraft: (w, day, fill) =>
         setDraft((prev) => {
           if (!prev || prev.week !== w) return prev;
-          const missing = Object.entries(exercises).filter(([k]) => !(k in prev.exercises));
-          if (missing.length === 0) return prev;
-          return { ...prev, exercises: { ...prev.exercises, ...Object.fromEntries(missing) } };
+          // A day this phone added off-plan work to keeps its own; the server's ids
+          // would otherwise sit beside the phone's for the same exercises.
+          const ownOffPlan = (prev.offPlan?.[String(day)] ?? []).length > 0;
+          const offPlan = ownOffPlan || fill.offPlan.length === 0 ? [] : fill.offPlan;
+          const skip = new Set(offPlan.length === 0 ? fill.offPlan.map((e) => exerciseKey(day, e.id)) : []);
+          const missing = Object.entries(fill.exercises).filter(([k]) => !(k in prev.exercises) && !skip.has(k));
+          if (missing.length === 0 && offPlan.length === 0) return prev;
+          return {
+            ...prev,
+            exercises: { ...prev.exercises, ...Object.fromEntries(missing) },
+            ...(offPlan.length > 0 ? { offPlan: { ...prev.offPlan, [String(day)]: offPlan } } : {}),
+          };
         }),
     };
   }, []);

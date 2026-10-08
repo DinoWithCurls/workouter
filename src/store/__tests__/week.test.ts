@@ -1,5 +1,5 @@
 import { sixDayPlan, validPlan } from '@/schema/__fixtures__/plan';
-import { emptyWeekDraft, exerciseKey, type ExerciseDraft, type WeekDraft } from '@/store/log';
+import { addOffPlan, dayItems, emptyWeekDraft, exerciseKey, type ExerciseDraft, type WeekDraft } from '@/store/log';
 
 import {
   dayStats,
@@ -182,11 +182,16 @@ describe('a day with no plan on this phone', () => {
   });
 });
 
+/** The row for item `i` of a day, as Week draws it. */
+const rowOf = (n: number, i: number, d: WeekDraft) => {
+  const items = dayItems(day(n), d);
+  return exerciseRow(n, items[i], items, d);
+};
+
 describe('exerciseRow', () => {
-  const lateral = day(1).exercises[0];
 
   it('before any set: the target, the load in its unit, a bead per planned set', () => {
-    expect(exerciseRow(1, 0, lateral, emptyWeekDraft(3))).toEqual({
+    expect(rowOf(1, 0, emptyWeekDraft(3))).toEqual({
       name: 'Lateral Raise',
       sub: '3 × 12–15',
       load: { value: '5', unit: 'kg each' },
@@ -195,43 +200,44 @@ describe('exerciseRow', () => {
       live: false,
       setsDone: 0,
       planned: 3,
+      kind: 'planned',
+      opens: 0,
     });
   });
 
   it('with sets in: writes them out, fills their beads, and is the live row', () => {
-    const row = exerciseRow(1, 0, lateral, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15), set(7.5, 12)] }) }));
+    const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15), set(7.5, 12)] }) }));
     expect(row.sub).toBe('5×15  7.5×12');
     expect(row.beads).toEqual([true, true, false]);
     expect(row).toMatchObject({ live: true, done: false, setsDone: 2 });
   });
 
   it('writes three sets out in full', () => {
-    const row = exerciseRow(1, 0, lateral, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15), set(5, 14), set(5, 13)] }) }));
+    const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15), set(5, 14), set(5, 13)] }) }));
     expect(row.sub).toBe('5×15  5×14  5×13');
   });
 
   it('past three sets, writes three and counts the rest; a bead per set up to six', () => {
     const sets = [set(5, 15), set(5, 15), set(5, 14), set(5, 13), set(5, 12), set(5, 12), set(5, 10)];
-    const row = exerciseRow(1, 0, lateral, draft({ [exerciseKey(1, 0)]: ex({ sets }) }));
+    const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets }) }));
     expect(row.sub).toBe('5×15  5×15  5×14  +4');
     expect(row.beads).toEqual([true, true, true, true, true, true]);
     expect(row).toMatchObject({ done: true, live: false });
   });
 
   it('an outcome makes it done and not live, sets or not', () => {
-    const row = exerciseRow(1, 0, lateral, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], outcome: 'incomplete' }) }));
+    const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], outcome: 'incomplete' }) }));
     expect(row).toMatchObject({ done: true, live: false });
   });
 
   it('a timed hold has no load', () => {
-    const plank = day(3).exercises[1];
-    const row = exerciseRow(3, 1, plank, draft({ [exerciseKey(3, 1)]: ex({ sets: [{ weightKg: 0, reps: 45 }] }) }));
+    const row = rowOf(3, 1, draft({ [exerciseKey(3, 1)]: ex({ sets: [{ weightKg: 0, reps: 45 }] }) }));
     expect(row.load).toBeNull();
     expect(row.sub).toBe('45s');
   });
 
   it('follows equipment changed on Logging', () => {
-    const row = exerciseRow(1, 0, lateral, draft({ [exerciseKey(1, 0)]: ex({ implement: 'pin_stack' }) }));
+    const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ implement: 'pin_stack' }) }));
     expect(row.load).toEqual({ value: '5', unit: 'kg' });
   });
 });
@@ -282,3 +288,67 @@ describe('missingFeel', () => {
     expect(missingFeel(validPlan, d, 2)?.cta).toBe('Go to Lat Pulldown');
   });
 });
+
+describe('a day with off-plan work', () => {
+  // Day 1: Lateral Raise (3 sets), Shrug (3 sets); Face Pull added, Cable Crunch in place of Shrug.
+  const base = addOffPlan(addOffPlan(emptyWeekDraft(3), 1, { patternId: 'face_pull', startWeightKg: 15 }), 1, {
+    patternId: 'cable_crunch',
+    implement: 'pin_stack',
+    insteadOf: 1,
+  });
+  const withSets = (exercises: WeekDraft['exercises']): WeekDraft => ({ ...base, exercises });
+
+  it('counts what replaced a swapped exercise, not the exercise', () => {
+    const d = withSets({ [exerciseKey(1, 'x2')]: ex({ sets: [set(20, 15)] }) });
+    expect(dayStats(day(1), d)).toEqual({ done: 1, total: 3, started: true, progress: 1 / 5 });
+    expect(dayStatus(dayStats(day(1), d))).toBe('1 of 3 done');
+  });
+
+  it('a swapped row is struck: no load, no beads, and it opens what replaced it', () => {
+    expect(rowOf(1, 1, base)).toEqual({
+      name: 'Shrug',
+      kind: 'swapped',
+      sub: 'swapped for Cable Crunch',
+      load: null,
+      beads: [],
+      done: true,
+      live: false,
+      setsDone: 0,
+      planned: 3,
+      opens: 3,
+    });
+  });
+
+  it('an off-plan row says so, what it replaced, and its sets; one bead before any', () => {
+    expect(rowOf(1, 2, base)).toMatchObject({ kind: 'offPlan', sub: 'off-plan', load: { value: '15', unit: 'kg' }, beads: [false] });
+    expect(rowOf(1, 3, base)).toMatchObject({ kind: 'offPlan', sub: 'off-plan · instead of Shrug', load: { value: '—', unit: 'kg' } });
+    const d = withSets({ [exerciseKey(1, 'x2')]: ex({ sets: [set(20, 15), set(25, 12)] }) });
+    expect(rowOf(1, 3, d)).toMatchObject({
+      sub: 'off-plan · instead of Shrug · 20×15  25×12',
+      // The load it is being done at: the last set's.
+      load: { value: '25', unit: 'kg' },
+      beads: [true, true],
+      done: true,
+      opens: 3,
+    });
+  });
+
+  it('Resume goes past a swapped exercise to the off-plan work', () => {
+    const d = withSets({ [exerciseKey(1, 0)]: ex({ outcome: 'completed' }) });
+    expect(resumeTarget(day(1), d)).toEqual({ exerciseIndex: 2, name: 'Face Pull', set: 1 });
+  });
+
+  it('asks How it felt of off-plan work once the day is done', () => {
+    const d = withSets({
+      [exerciseKey(1, 0)]: ex({ outcome: 'completed' }),
+      [exerciseKey(1, 'x1')]: ex({ sets: [set(15, 15)], difficulty: 'easy' }),
+      [exerciseKey(1, 'x2')]: ex({ sets: [set(20, 15)] }),
+    });
+    expect(missingFeel(validPlan, d, 1)).toEqual({
+      text: 'How it felt is missing on Cable Crunch. The next plan is built from it.',
+      cta: 'Go to Cable Crunch',
+      exerciseIndex: 3,
+    });
+  });
+});
+
