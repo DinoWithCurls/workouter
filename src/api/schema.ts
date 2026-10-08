@@ -12,7 +12,11 @@ import { z } from 'zod';
 export const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
 export const LogStateSchema = z.enum(['none', 'partial', 'done']);
 
-/** Every week the server holds. `plan` and `log` are where each came from, absent when there is none. */
+/**
+ * Every week the server holds. `plan` and `log` are where each came from, absent when
+ * there is none. `trainedDays` counts days with sets (or cardio done); `sets` includes
+ * off-plan ones.
+ */
 export const WeeksSchema = z.object({
   weeks: z.array(
     z.object({
@@ -20,6 +24,9 @@ export const WeeksSchema = z.object({
       plan: z.string().optional(),
       log: z.string().optional(),
       planDays: z.number().int().nonnegative(),
+      phase: z.string(),
+      trainedDays: z.number().int().nonnegative(),
+      sets: z.number().int().nonnegative(),
     }),
   ),
 });

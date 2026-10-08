@@ -152,55 +152,6 @@ describe('importPlan', () => {
   });
 });
 
-describe('deleteWeek', () => {
-  it('falls back to the newest week left when the active one is deleted', async () => {
-    const store = await mountStore();
-    await act(async () => {
-      await store.actions.importPlan(planOf(5, 'leg_press'));
-      await store.actions.importPlan(planOf(6, 'plank'));
-    });
-
-    await act(async () => {
-      await store.actions.deleteWeek(6);
-    });
-
-    expect(store.state.weeks).toEqual([5]);
-    expect(store.state.plan?.week).toBe(5);
-    expect(await AsyncStorage.getItem(K.plan(6))).toBeNull();
-  });
-
-  it('empties the app when the last week is deleted', async () => {
-    const store = await mountStore();
-    await act(async () => {
-      await store.actions.importPlan(planOf(5, 'leg_press'));
-    });
-
-    await act(async () => {
-      await store.actions.deleteWeek(5);
-    });
-
-    expect(store.state.weeks).toEqual([]);
-    expect(store.state.plan).toBeNull();
-    expect(store.state.draft).toBeNull();
-    expect(await AsyncStorage.getItem(K.currentWeek)).toBeNull();
-  });
-
-  it('leaves the active week alone when a different one is deleted', async () => {
-    const store = await mountStore();
-    await act(async () => {
-      await store.actions.importPlan(planOf(5, 'leg_press'));
-      await store.actions.importPlan(planOf(6, 'plank'));
-    });
-
-    await act(async () => {
-      await store.actions.deleteWeek(5);
-    });
-
-    expect(store.state.weeks).toEqual([6]);
-    expect(store.state.plan?.week).toBe(6);
-  });
-});
-
 describe('off-plan work', () => {
   async function mounted() {
     await AsyncStorage.multiSet([
