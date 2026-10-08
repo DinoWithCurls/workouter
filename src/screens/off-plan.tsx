@@ -1,6 +1,6 @@
 import { StackActions, useNavigation, type StaticScreenProps } from '@react-navigation/native';
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { memo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMovements, useWeeks } from '@/api/query';
@@ -142,16 +142,24 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
         </ScrollView>
       </View>
 
-      <ScrollView
+      {/* Virtualised: a day offers 30-odd movements, each with a diagram, and drawing them
+          all before the page could slide in took about half a second. */}
+      <FlatList
         className="flex-1"
+        data={source ? shown : []}
+        keyExtractor={(o) => o.patternId}
+        renderItem={({ item, index }) => (
+          <OptionRow option={item} first={index === 0} last={index === shown.length - 1} onPick={pick} />
+        )}
+        initialNumToRender={8}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 + bottom }}>
-        {source == null ? (
-          <Text style={{ ...font('text', 400), margin: 4, marginTop: 14, fontSize: 14, color: color('inkMuted') }}>
-            Getting what the coach allows on this day…
-          </Text>
-        ) : (
-          <>
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 + bottom }}
+        ListEmptyComponent={
+          source == null ? (
+            <Text style={{ ...font('text', 400), margin: 4, marginTop: 14, fontSize: 14, color: color('inkMuted') }}>
+              Getting what the coach allows on this day…
+            </Text>
+          ) : (
             <View
               style={{
                 borderRadius: tokens.rL,
@@ -159,49 +167,80 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
                 paddingHorizontal: tokens.listPad[1],
                 backgroundColor: color(tokens.listBg),
               }}>
-              {shown.map((o) => (
-                <Pressable
-                  key={o.patternId}
-                  onPress={() => pick(o)}
-                  accessibilityRole="button"
-                  accessibilityLabel={[o.name, o.muscle, o.last, o.when].filter(Boolean).join(', ')}
-                  style={{ gap: 12, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}
-                  className="flex-row items-center">
-                  <View
-                    style={{ width: 52, height: 52, borderRadius: tokens.r, backgroundColor: color(tokens.diagBg) }}
-                    className="items-center justify-center">
-                    <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} />
-                  </View>
-                  <View style={{ gap: 2 }} className="min-w-0 flex-1">
-                    <Text style={{ ...font('text', 600, tokens.headW), fontSize: 17, color: color('ink') }}>{o.name}</Text>
-                    <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{o.muscle}</Text>
-                  </View>
-                  {o.last || o.when ? (
-                    <View style={{ gap: 2 }} className="items-end">
-                      {o.last ? (
-                        <Text numberOfLines={1} style={{ ...font('num', 700), fontSize: 18, color: color('ink') }}>
-                          {o.last}
-                        </Text>
-                      ) : null}
-                      {o.when ? (
-                        <Text style={{ ...font('text', 400), fontSize: 12, color: color('inkMuted') }}>{o.when}</Text>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </Pressable>
-              ))}
-              {shown.length === 0 ? (
-                <Text style={{ ...font('text', 400), paddingVertical: 14, fontSize: 15, color: color('inkMuted') }}>
-                  {query.trim() ? `Nothing here matches “${query.trim()}”.` : 'Nothing to add on this day.'}
-                </Text>
-              ) : null}
+              <Text style={{ ...font('text', 400), paddingVertical: 14, fontSize: 15, color: color('inkMuted') }}>
+                {query.trim() ? `Nothing here matches “${query.trim()}”.` : 'Nothing to add on this day.'}
+              </Text>
             </View>
+          )
+        }
+        ListFooterComponent={
+          source ? (
             <Text style={{ ...font('text', 400), marginTop: 14, marginHorizontal: 4, fontSize: 14, lineHeight: 20, color: color('inkMuted') }}>
               {footnote(source, tint)}
             </Text>
-          </>
-        )}
-      </ScrollView>
+          ) : null
+        }
+      />
     </View>
   );
 }
+
+/**
+ * One movement in the list. The list draws them on one surface: the first row
+ * carries its top corners and padding, the last its bottom ones.
+ */
+const OptionRow = memo(function OptionRow({
+  option: o,
+  first,
+  last,
+  onPick,
+}: {
+  option: OffPlanOption;
+  first: boolean;
+  last: boolean;
+  onPick: (option: OffPlanOption) => void;
+}) {
+  const { tokens, color, font } = useLook();
+  const [padV, padH] = tokens.listPad;
+  return (
+    <View
+      style={{
+        backgroundColor: color(tokens.listBg),
+        paddingHorizontal: padH,
+        paddingTop: first ? padV : 0,
+        paddingBottom: last ? padV : 0,
+        borderTopLeftRadius: first ? tokens.rL : 0,
+        borderTopRightRadius: first ? tokens.rL : 0,
+        borderBottomLeftRadius: last ? tokens.rL : 0,
+        borderBottomRightRadius: last ? tokens.rL : 0,
+      }}>
+      <Pressable
+        onPress={() => onPick(o)}
+        accessibilityRole="button"
+        accessibilityLabel={[o.name, o.muscle, o.last, o.when].filter(Boolean).join(', ')}
+        style={{ gap: 12, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}
+        className="flex-row items-center">
+        <View
+          style={{ width: 52, height: 52, borderRadius: tokens.r, backgroundColor: color(tokens.diagBg) }}
+          className="items-center justify-center">
+          <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} />
+        </View>
+        <View style={{ gap: 2 }} className="min-w-0 flex-1">
+          <Text style={{ ...font('text', 600, tokens.headW), fontSize: 17, color: color('ink') }}>{o.name}</Text>
+          <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{o.muscle}</Text>
+        </View>
+        {o.last || o.when ? (
+          <View style={{ gap: 2 }} className="items-end">
+            {o.last ? (
+              <Text numberOfLines={1} style={{ ...font('num', 700), fontSize: 18, color: color('ink') }}>
+                {o.last}
+              </Text>
+            ) : null}
+            {o.when ? <Text style={{ ...font('text', 400), fontSize: 12, color: color('inkMuted') }}>{o.when}</Text> : null}
+          </View>
+        ) : null}
+      </Pressable>
+    </View>
+  );
+});
+
