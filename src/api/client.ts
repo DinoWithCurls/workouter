@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
 import {
-  Bodyweight,
-  BodyweightSchema,
   DayLog,
   DayLogSchema,
   DayLogStored,
@@ -66,7 +64,6 @@ export type Client = {
   job(id: string): Promise<JobStatus>;
   movements(week: number, day: number): Promise<Movements>;
   profile(): Promise<Profile>;
-  bodyweight(): Promise<Bodyweight>;
 };
 
 export function createClient(config: ClientConfig): Client {
@@ -150,7 +147,5 @@ export function createClient(config: ClientConfig): Client {
     movements: (week, day) => value(call('GET', `/weeks/${week}/days/${day}/movements`, MovementsSchema)),
 
     profile: () => value(call('GET', '/profile', ProfileSchema)),
-
-    bodyweight: () => value(call('GET', '/bodyweight', BodyweightSchema)),
   };
 }

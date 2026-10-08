@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useBodyweight, useProfile } from '@/api/query';
+import { useProfile } from '@/api/query';
 import {
   awayText,
-  bodyweightRow,
   clearedCards,
   constraintCards,
   profileRows,
@@ -30,13 +29,11 @@ export default function YouScreen() {
   const navigation = useNavigation();
   const { tokens, color, font } = useLook();
   const profile = useProfile();
-  const readings = useBodyweight();
   const [showCleared, setShowCleared] = useState(false);
 
   const p = profile.data;
   const cards = constraintCards(p);
   const cleared = clearedCards(p);
-  const bw = bodyweightRow(readings.data, p);
   const rows = profileRows(p);
   const muted = { ...font('text', 400), fontSize: 14, lineHeight: 20, color: color('inkMuted') };
   const section = { ...font('text', tokens.titleFw, tokens.headW), fontSize: 20, color: color('ink') };
@@ -120,30 +117,13 @@ export default function YouScreen() {
             </Text>
             <Text style={{ ...muted, marginTop: 4 }}>Every change is kept, so the coach knows what was true in any week.</Text>
 
-            {bw ? (
-              <View style={{ ...row, paddingVertical: 10 }} className="mt-2 flex-row items-center justify-between">
-                <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>Bodyweight</Text>
-                <View className="items-end" style={{ gap: 2 }}>
-                  <Text accessibilityLabel={`Bodyweight ${bw.kg}, ${bw.when}`} style={{ ...font('num', 800), fontSize: 26, color: color('ink') }}>
-                    {bw.kg}
-                  </Text>
-                  <Text style={{ ...font('text', 400), fontSize: 13, color: color('inkMuted') }}>{bw.when}</Text>
-                  {bw.before.map((b) => (
-                    <Text key={b} style={{ ...font('num', 400), fontSize: 13, color: color('inkMuted') }}>
-                      {b}
-                    </Text>
-                  ))}
-                </View>
-              </View>
-            ) : null}
-
-            {rows.map((r) => {
+            {rows.map((r, i) => {
               // A short value sits on the label's line; a long one under it, left-aligned.
               const stacked = r.value.length > SHORT_VALUE || r.value.includes('\n');
               return (
                 <View
                   key={r.label}
-                  style={{ ...row, paddingVertical: 12, gap: stacked ? 4 : 12 }}
+                  style={{ ...row, marginTop: i === 0 ? 8 : 0, paddingVertical: 12, gap: stacked ? 4 : 12 }}
                   className={stacked ? 'justify-center' : 'flex-row items-center justify-between'}>
                   <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{r.label}</Text>
                   <Text style={{ ...font('text', 600), fontSize: 16, lineHeight: 22, color: color('ink') }}>{r.value}</Text>

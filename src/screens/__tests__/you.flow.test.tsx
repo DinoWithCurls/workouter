@@ -33,12 +33,6 @@ const server = (overrides: Partial<Client> = {}) =>
   ({
     ...emptyServer,
     profile: async () => profile,
-    bodyweight: async () => ({
-      readings: [
-        { kg: 79.5, measuredAt: '2026-10-08T07:00:00Z' },
-        { kg: 80, measuredAt: '2026-10-01T07:00:00Z' },
-      ],
-    }),
     ...overrides,
   }) as Client;
 
@@ -75,8 +69,7 @@ it('shows what shapes his training, what the coach does with each, what cleared,
   expect(screen.queryByRole('header', { name: 'Old wrist' })).toBeNull();
 
   expect(screen.getByText('Away · not set')).toBeOnTheScreen();
-  expect(await screen.findByLabelText('Bodyweight 79.5 kg, 8 Oct')).toBeOnTheScreen();
-  expect(screen.getByText('80 kg · 1 Oct')).toBeOnTheScreen();
+  expect(screen.getByText('80 kg')).toBeOnTheScreen();
   expect(screen.getByText('180 cm')).toBeOnTheScreen();
   expect(screen.getByText('3 days · Push, Pull, Legs, Rest')).toBeOnTheScreen();
 });
