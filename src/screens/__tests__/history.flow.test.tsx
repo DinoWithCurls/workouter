@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Client } from '@/api/client';
+import { ApiError, type Client } from '@/api/client';
 import type { DayLog, DayPlan } from '@/api/schema';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -109,3 +109,46 @@ it('says so when the server has no weeks', async () => {
   await openHistory();
   expect(await screen.findByText('No weeks yet. A week shows up here once it’s planned.')).toBeOnTheScreen();
 });
+
+/* ------------------------------------------------------------- offline */
+
+// An unreachable server is retried three times (about 7 s) before a screen says so.
+const offline = () => Promise.reject(new ApiError(0, 'offline', 'Network request failed'));
+const afterRetries = { timeout: 15_000 };
+
+it('says when the server can’t be reached, and Try again reads the weeks once it can', async () => {
+  await AsyncStorage.clear();
+  let reachable = false;
+  await renderApp({ ...server, weeks: () => (reachable ? server.weeks() : offline()) } as Client);
+  await openHistory();
+
+  expect(await screen.findByText('Can’t reach the server, and this phone hasn’t read your weeks yet.', {}, afterRetries)).toBeOnTheScreen();
+  reachable = true;
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('button', { name: /^Week 5, ease\./ })).toBeOnTheScreen();
+  expect(screen.queryByText(/Can’t reach/)).toBeNull();
+}, 30_000);
+
+it('says which part of a past week couldn’t be read', async () => {
+  await AsyncStorage.clear();
+  const dayPlan = (w: number, d: number) => (w === 5 && d === 2 ? offline() : server.dayPlan(w, d));
+  await renderApp({ ...server, dayPlan } as Client);
+  await openHistory();
+  await fireEvent.press((await screen.findAllByRole('button', { name: /^Week 5, / }))[0]);
+
+  // Day 1 reads; day 2's plan doesn't.
+  expect(await screen.findByLabelText('Seated Chest Press: 40×12  40×11  40×10. 3 × 8–12 @ 40')).toBeOnTheScreen();
+  expect(await screen.findByText('Can’t reach the server for this day.', {}, afterRetries)).toBeOnTheScreen();
+  expect(screen.queryByText('Not logged')).toBeNull();
+}, 30_000);
+
+it('says when a past week itself can’t be read', async () => {
+  await AsyncStorage.clear();
+  const week = (w: number) => (w === 5 ? offline() : server.week(w));
+  await renderApp({ ...server, week } as Client);
+  await openHistory();
+  await fireEvent.press((await screen.findAllByRole('button', { name: /^Week 5, / }))[0]);
+
+  expect(await screen.findByRole('header', { name: 'Week 5 · ease' })).toBeOnTheScreen();
+  expect(await screen.findByText('Can’t reach the server, and this phone hasn’t read Week 5 yet.', {}, afterRetries)).toBeOnTheScreen();
+}, 30_000);

@@ -33,7 +33,8 @@ export function historyWeeks(weeks: Weeks | undefined, current: number | undefin
 
 /** `changed` is off-plan, `faint` is nothing there yet, `muted` a planned one not done. */
 export type Tone = 'ink' | 'changed' | 'muted' | 'faint';
-export type HistoryRow = { name: string; plan: string; done: string; tone: Tone };
+/** `note` is his note on an entry with no sets: then it is the only record of what happened. */
+export type HistoryRow = { name: string; plan: string; done: string; tone: Tone; note?: string };
 export type HistoryDay = { kind: 'rows'; rows: HistoryRow[] } | { kind: 'empty'; text: string };
 
 /** The library's name, or an id it doesn't know (week 1 has some) in plain words. */
@@ -67,11 +68,21 @@ function planText(slot: Slot): string {
   return `${targetText(slot as PlanExercise)}${at}`;
 }
 
-/** What was done: every set, or "done" for a cardio block logged without sets. */
-function doneText(entry: LogEntry, slot: Slot | undefined): string {
-  if (entry.sets.length === 0) return entry.outcome === 'skipped' ? 'skipped' : 'done';
-  const cardio = (entry.implement ?? defaultImplementFor(entry.patternId)) === 'cardio';
-  return setsText(entry.sets, repUnitOf(slot?.targetReps ?? (cardio ? '20 min' : '10')));
+const isCardio = (e: LogEntry) => (e.implement ?? defaultImplementFor(e.patternId)) === 'cardio';
+
+/** Every set, measured as the slot asked, or as reps (minutes for cardio) off-plan. */
+const setsDone = (entry: LogEntry, slot: Slot | undefined) =>
+  setsText(entry.sets, repUnitOf(slot?.targetReps ?? (isCardio(entry) ? '20 min' : '10')));
+
+/**
+ * An entry with no sets: a cardio block done is "done"; anything else says what
+ * became of it, with his note, which is then the only record (the old app let an
+ * exercise be ticked done with the sets written in the note).
+ */
+function withoutSets(entry: LogEntry): Pick<HistoryRow, 'done' | 'tone' | 'note'> {
+  if (entry.outcome === 'completed' && isCardio(entry)) return { done: 'done', tone: 'ink' };
+  const done = entry.outcome === 'skipped' ? 'skipped' : entry.outcome === 'incomplete' ? 'couldn’t finish' : 'no sets logged';
+  return { done, tone: 'muted', ...(entry.notes ? { note: entry.notes } : {}) };
 }
 
 /**
@@ -90,12 +101,12 @@ export function historyDay(plan: DayPlan | null, log: DayLog | null): HistoryDay
     const base = { name: nameOf(slot.patternId), plan: planText(slot) };
     const entry = entries.find((e) => e.slotId === slot.slotId);
     const swap = entries.find((e) => e.slotId == null && e.insteadOf === slot.slotId);
-    if (entry && (entry.sets.length > 0 || entry.outcome === 'completed')) {
-      const short = entry.outcome === 'incomplete' ? ' · couldn’t complete' : '';
-      return { ...base, plan: base.plan + short, done: doneText(entry, slot), tone: 'ink' };
+    if (entry && entry.sets.length > 0) {
+      const short = entry.outcome === 'incomplete' ? ' · couldn’t finish' : '';
+      return { ...base, plan: base.plan + short, done: setsDone(entry, slot), tone: 'ink' };
     }
     if (swap) return { ...base, done: `swapped for ${nameOf(swap.patternId)}`, tone: 'muted' };
-    if (entry) return { ...base, done: entry.outcome === 'skipped' ? 'skipped' : 'couldn’t complete', tone: 'muted' };
+    if (entry) return { ...base, ...withoutSets(entry) };
     return { ...base, done: 'not logged', tone: 'faint' };
   });
 
@@ -105,8 +116,7 @@ export function historyDay(plan: DayPlan | null, log: DayLog | null): HistoryDay
     rows.push({
       name: nameOf(e.patternId),
       plan: instead ? `off-plan · instead of ${nameOf(instead.patternId)}` : 'off-plan',
-      done: doneText(e, undefined),
-      tone: 'changed',
+      ...(e.sets.length > 0 ? { done: setsDone(e, undefined), tone: 'changed' as const } : withoutSets(e)),
     });
   }
   return { kind: 'rows', rows };

@@ -79,14 +79,14 @@ describe('historyDay', () => {
       kind: 'rows',
       rows: [
         { name: 'Lat Pulldown', plan: '3 × 8–12 @ 45', done: '45×11  45×10  45×9', tone: 'ink' },
-        { name: 'Seated Cable Row', plan: '3 × 8–12 @ 40 · couldn’t complete', done: '40×8', tone: 'ink' },
+        { name: 'Seated Cable Row', plan: '3 × 8–12 @ 40 · couldn’t finish', done: '40×8', tone: 'ink' },
         { name: 'Face Pull', plan: '3 × 12–15 @ 20', done: 'not logged', tone: 'faint' },
         { name: 'Plank', plan: '3 × 45s', done: '45s  40s', tone: 'ink' },
       ],
     });
   });
 
-  it('says skipped, couldn’t complete, and swapped, and lists off-plan work after the plan', () => {
+  it('says skipped, couldn’t finish, and swapped, and lists off-plan work after the plan', () => {
     const day = historyDay(
       plan,
       log([
@@ -98,7 +98,7 @@ describe('historyDay', () => {
     );
     expect(day.kind === 'rows' && day.rows).toEqual([
       { name: 'Lat Pulldown', plan: '3 × 8–12 @ 45', done: 'skipped', tone: 'muted' },
-      { name: 'Seated Cable Row', plan: '3 × 8–12 @ 40', done: 'couldn’t complete', tone: 'muted' },
+      { name: 'Seated Cable Row', plan: '3 × 8–12 @ 40', done: 'couldn’t finish', tone: 'muted' },
       { name: 'Face Pull', plan: '3 × 12–15 @ 20', done: 'swapped for Single-Arm Row', tone: 'muted' },
       { name: 'Plank', plan: '3 × 45s', done: 'not logged', tone: 'faint' },
       { name: 'Single-Arm Row', plan: 'off-plan · instead of Face Pull', done: '20×12', tone: 'changed' },
@@ -138,6 +138,24 @@ describe('historyDay', () => {
     expect(day.kind === 'rows' && day.rows).toEqual([
       { name: 'Leg curl', plan: '3 × 12–15', done: '20×20  30×20', tone: 'ink' },
       { name: 'Hanging Knee Raise', plan: '3 × 12–15', done: '12  5×10', tone: 'ink' },
+    ]);
+  });
+
+  it('says no sets were logged on an exercise ticked done without them, and shows his note', () => {
+    const day = historyDay(
+      plan,
+      log([
+        entry({ slotId: 'a', patternId: 'lat_pulldown', notes: 'machine taken, did something else' }),
+        entry({ slotId: 'b', patternId: 'seated_cable_row', outcome: 'skipped', notes: 'out of time' }),
+        entry({ patternId: 'face_pull' }),
+      ]),
+    );
+    expect(day.kind === 'rows' && day.rows).toEqual([
+      { name: 'Lat Pulldown', plan: '3 × 8–12 @ 45', done: 'no sets logged', tone: 'muted', note: 'machine taken, did something else' },
+      { name: 'Seated Cable Row', plan: '3 × 8–12 @ 40', done: 'skipped', tone: 'muted', note: 'out of time' },
+      { name: 'Face Pull', plan: '3 × 12–15 @ 20', done: 'not logged', tone: 'faint' },
+      { name: 'Plank', plan: '3 × 45s', done: 'not logged', tone: 'faint' },
+      { name: 'Face Pull', plan: 'off-plan', done: 'no sets logged', tone: 'muted' },
     ]);
   });
 });

@@ -75,6 +75,11 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
         }}>
         {title}
       </Text>
+      {!shown && (plan.isError || log.isError) ? (
+        <View style={{ minHeight: 48 }} className="justify-center">
+          <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>Can’t reach the server for this day.</Text>
+        </View>
+      ) : null}
       {shown?.kind === 'empty' ? (
         <View style={{ minHeight: 48 }} className="justify-center">
           <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{shown.text}</Text>
@@ -85,7 +90,7 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
             <View
               key={i}
               accessible
-              accessibilityLabel={`${r.name}: ${r.done}. ${r.plan}`}
+              accessibilityLabel={`${r.name}: ${r.done}. ${r.plan}${r.note ? `. Note: ${r.note}` : ''}`}
               style={{ paddingVertical: 8, gap: 2, ...sepLineStyle(tokens, color('rule')) }}>
               <View style={{ gap: 12 }} className="flex-row items-baseline justify-between">
                 <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }} className="flex-shrink">
@@ -97,6 +102,9 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
                 </Text>
               </View>
               <Text style={{ ...font('num', 400), fontSize: 13, color: color(TONE[r.tone]) }}>{r.plan}</Text>
+              {r.note ? (
+                <Text style={{ ...font('text', 400), fontSize: 14, lineHeight: 20, color: color('inkMuted') }}>“{r.note}”</Text>
+              ) : null}
             </View>
           ))
         : null}
