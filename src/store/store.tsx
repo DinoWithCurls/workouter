@@ -74,9 +74,6 @@ export type StoreState = {
 
 export type StoreActions = {
   importPlan: (plan: Plan) => Promise<void>;
-  loadWeek: (week: number) => Promise<{ plan: Plan | null; draft: WeekDraft | null }>;
-  switchToWeek: (week: number) => Promise<void>;
-  deleteWeek: (week: number) => Promise<void>;
 
   // `ref` is where the exercise's draft is filed: its index in the plan, or its off-plan id.
   updateExercise: (dayNumber: number, ref: number | string, patch: Partial<ExerciseDraft>) => void;
@@ -197,8 +194,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     return {
-      loadWeek,
-
       importPlan: async (next: Plan) => {
         const { plan: previous, draft: existing } = await loadWeek(next.week);
 
@@ -232,42 +227,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setPlan(next);
         // Re-importing a logged week keeps the log.
         setDraft(draft);
-      },
-
-      switchToWeek: async (week: number) => {
-        const loaded = await loadWeek(week);
-        if (!loaded.plan) return;
-        await AsyncStorage.setItem(K.currentWeek, String(week));
-        setPlan(loaded.plan);
-        setDraft(loaded.draft ?? emptyWeekDraft(week));
-      },
-
-      /**
-       * Drops a week's plan and everything logged against it. If it was the active
-       * week, fall back to the newest week left, or to the empty state.
-       */
-      deleteWeek: async (week: number) => {
-        await AsyncStorage.multiRemove([K.plan(week), K.draft(week)]);
-
-        const remaining = (await readWeeks(K.weeks)).filter((w) => w !== week);
-        await AsyncStorage.setItem(K.weeks, JSON.stringify(remaining));
-        setWeeks(remaining);
-
-        // Whether this was the active week is read from disk.
-        if ((await AsyncStorage.getItem(K.currentWeek)) !== String(week)) return;
-
-        const fallback = remaining[remaining.length - 1];
-        if (fallback == null) {
-          await AsyncStorage.removeItem(K.currentWeek);
-          setPlan(null);
-          setDraft(null);
-          return;
-        }
-
-        const loaded = await loadWeek(fallback);
-        await AsyncStorage.setItem(K.currentWeek, String(fallback));
-        setPlan(loaded.plan);
-        setDraft(loaded.draft ?? emptyWeekDraft(fallback));
       },
 
       updateExercise: (day, i, patch) => mutateExercise(day, i, (d) => ({ ...d, ...patch })),
