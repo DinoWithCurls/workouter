@@ -26,7 +26,6 @@ export const keys = {
   movements: (week: number, day: number) => ['movements', week, day] as const,
   job: (id: string) => ['job', id] as const,
   profile: ['profile'] as const,
-  bodyweight: ['bodyweight'] as const,
 };
 
 export type DayLogData = { log: DayLog; etag: string } | null;
@@ -132,11 +131,6 @@ export function useMovements(week: number, day: number, enabled = true) {
 export function useProfile() {
   const client = useClient();
   return useQuery({ queryKey: keys.profile, queryFn: () => client.profile() });
-}
-
-export function useBodyweight() {
-  const client = useClient();
-  return useQuery({ queryKey: keys.bodyweight, queryFn: () => client.bodyweight() });
 }
 
 /** Polls a planning job while it runs; `since` is when it was started. */

@@ -204,14 +204,6 @@ export const ProfileSchema = z.looseObject({
   deferredInPractice: z.looseObject({ patternIds: z.array(z.string()), handling: z.string().optional() }).optional(),
 });
 
-/** One bodyweight reading; `measuredAt` is set when it is entered, so a resend is the same reading. */
-export const BodyweightReadingSchema = z.object({ kg: z.number().positive(), measuredAt: z.string() });
-
-/** Bodyweight readings, newest first. */
-export const BodyweightSchema = z.object({ readings: z.array(BodyweightReadingSchema) });
-
-export const BodyweightStoredSchema = z.object({ stored: z.boolean(), changed: z.boolean(), latest: z.boolean() });
-
 export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
 
 export type Weeks = z.infer<typeof WeeksSchema>;
@@ -227,6 +219,3 @@ export type Job = z.infer<typeof JobSchema>;
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 export type Movements = z.infer<typeof MovementsSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
-export type Bodyweight = z.infer<typeof BodyweightSchema>;
-export type BodyweightReading = z.infer<typeof BodyweightReadingSchema>;
-export type BodyweightStored = z.infer<typeof BodyweightStoredSchema>;

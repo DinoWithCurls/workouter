@@ -22,7 +22,6 @@ import { LookProvider } from '@/theme/look';
 export const emptyServer = {
   weeks: async () => ({ weeks: [] }),
   profile: async () => ({}),
-  bodyweight: async () => ({ readings: [] }),
 } as unknown as Client;
 
 export const appNavigation = createNavigationContainerRef();

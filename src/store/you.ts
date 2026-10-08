@@ -1,4 +1,4 @@
-import type { Bodyweight, Profile } from '@/api/schema';
+import type { Profile } from '@/api/schema';
 import { getPattern } from '@/data';
 
 /**
@@ -121,28 +121,13 @@ export function awayText(p: Profile | undefined, today: string): string {
 
 /* ----------------------------------------------------------------- profile */
 
-export type BodyweightRow = { kg: string; when: string; before: string[] } | null;
-
-const kg = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} kg`;
-
-/**
- * The latest reading large, the two before it small. With no readings yet, the
- * profile's own weight, said to be that.
- */
-export function bodyweightRow(readings: Bodyweight | undefined, p: Profile | undefined): BodyweightRow {
-  const [latest, ...rest] = readings?.readings ?? [];
-  if (latest) {
-    return { kg: kg(latest.kg), when: dayMonth(latest.measuredAt), before: rest.slice(0, 2).map((r) => `${kg(r.kg)} · ${dayMonth(r.measuredAt)}`) };
-  }
-  const w = p?.body?.weightKg;
-  return w ? { kg: kg(w), when: 'in your profile', before: [] } : null;
-}
-
 export type ProfileRow = { label: string; value: string };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Height, training age, goals, schedule and time per day, as the coach reads them. */
+const kg = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} kg`;
+
+/** Bodyweight, height, training age, goals, schedule and time per day, as the coach reads them. */
 export function profileRows(p: Profile | undefined): ProfileRow[] {
   if (!p) return [];
   const s = p.schedule;
@@ -151,6 +136,7 @@ export function profileRows(p: Profile | undefined): ProfileRow[] {
     .map(([day, b]) => `${cap(day)} ${b.minutes} min`)
     .join(' · ');
   return [
+    { label: 'Bodyweight', value: p.body?.weightKg ? kg(p.body.weightKg) : '' },
     { label: 'Height', value: p.body?.heightCm ? `${p.body.heightCm} cm` : '' },
     { label: 'Training age', value: p.body?.trainingAge ? cap(p.body.trainingAge) : '' },
     { label: 'Goals', value: (p.goals ?? []).map(cap).join('\n') },

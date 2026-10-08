@@ -1,8 +1,5 @@
 import { API_EXAMPLES_DIR, EXAMPLES_DIR, example, exists, listExamples, readText } from '../__fixtures__/examples';
 import {
-  BodyweightReadingSchema,
-  BodyweightSchema,
-  BodyweightStoredSchema,
   DayLogSchema,
   DayLogStoredSchema,
   DayPlanSchema,
@@ -30,9 +27,6 @@ const cases = {
   'job-status.json': JobStatusSchema,
   'movements.json': MovementsSchema,
   'error.json': ErrorSchema,
-  'bodyweight.json': BodyweightSchema,
-  'bodyweight-reading.json': BodyweightReadingSchema,
-  'bodyweight-stored.json': BodyweightStoredSchema,
 } as const;
 
 describe('the API examples', () => {

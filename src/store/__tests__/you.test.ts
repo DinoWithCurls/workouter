@@ -1,6 +1,6 @@
 import type { Profile } from '@/api/schema';
 
-import { awayText, bodyweightRow, clearedCards, constraintCards, dayMonth, profileRows, titleFromId } from '../you';
+import { awayText, clearedCards, constraintCards, dayMonth, profileRows, titleFromId } from '../you';
 
 /** A made-up profile in the shape the server keeps. */
 const profile: Profile = {
@@ -134,35 +134,20 @@ describe('awayText', () => {
   });
 });
 
-describe('bodyweightRow', () => {
-  const readings = {
-    readings: [
-      { kg: 79.5, measuredAt: '2026-10-08T07:00:00Z' },
-      { kg: 80, measuredAt: '2026-10-01T07:00:00Z' },
-      { kg: 80.4, measuredAt: '2026-09-24T07:00:00Z' },
-      { kg: 81, measuredAt: '2026-09-17T07:00:00Z' },
-    ],
-  };
-
-  it('shows the latest reading and the two before it', () => {
-    expect(bodyweightRow(readings, profile)).toEqual({ kg: '79.5 kg', when: '8 Oct', before: ['80 kg · 1 Oct', '80.4 kg · 24 Sep'] });
-  });
-
-  it('falls back to the profile’s weight before any reading, and to nothing without one', () => {
-    expect(bodyweightRow({ readings: [] }, profile)).toEqual({ kg: '80 kg', when: 'in your profile', before: [] });
-    expect(bodyweightRow(undefined, {})).toBeNull();
-  });
-});
-
 describe('profileRows', () => {
-  it('shows height, training age, goals, schedule and time per day', () => {
+  it('shows bodyweight, height, training age, goals, schedule and time per day', () => {
     expect(profileRows(profile)).toEqual([
+      { label: 'Bodyweight', value: '80 kg' },
       { label: 'Height', value: '180 cm' },
       { label: 'Training age', value: 'Two years' },
       { label: 'Goals', value: 'Build strength\nRun a 10k' },
       { label: 'Schedule', value: '3 days · Push, Pull, Legs, Rest' },
       { label: 'Time per day', value: 'Weekday 60 min · Saturday 90 min' },
     ]);
+  });
+
+  it('writes a weight with a decimal as it is', () => {
+    expect(profileRows({ body: { weightKg: 90.5 } })).toEqual([{ label: 'Bodyweight', value: '90.5 kg' }]);
   });
 
   it('leaves out what the profile doesn’t say', () => {
