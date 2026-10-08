@@ -24,6 +24,7 @@ export {
 } from './gym-profile';
 
 export {
+  MOVEMENT_LIBRARY,
   PATTERN_IDS,
   defaultRomVariantFor,
   getPattern,

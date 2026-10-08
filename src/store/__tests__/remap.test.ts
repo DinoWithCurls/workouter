@@ -111,4 +111,33 @@ describe('remapDraftToPlan', () => {
     expect(remapped.generalNotes).toBe('felt strong');
     expect(remapped.week).toBe(5);
   });
+
+  it('carries off-plan work across as it is, and re-points a swap by movement', () => {
+    const previous = planOf('leg_press', 'plank', 'calf_raise');
+    const next = planOf('plank', 'leg_press');
+    const draft: WeekDraft = {
+      ...emptyWeekDraft(5),
+      exercises: {
+        [exerciseKey(1, 'x1')]: { sets: [{ weightKg: 30, reps: 12 }], notes: '' },
+        [exerciseKey(1, 'x2')]: { sets: [{ weightKg: 20, reps: 15 }], notes: '' },
+      },
+      offPlan: {
+        '1': [
+          { id: 'x1', patternId: 'hack_squat', insteadOf: 0 },
+          // Done instead of calf raise, which the new day no longer has.
+          { id: 'x2', patternId: 'seated_calf_raise', insteadOf: 2 },
+        ],
+      },
+    };
+    const { draft: remapped, dropped } = remapDraftToPlan(previous, next, draft);
+    expect(remapped.offPlan).toEqual({
+      '1': [
+        { id: 'x1', patternId: 'hack_squat', insteadOf: 1 },
+        { id: 'x2', patternId: 'seated_calf_raise' },
+      ],
+    });
+    expect(remapped.exercises[exerciseKey(1, 'x1')].sets).toEqual([{ weightKg: 30, reps: 12 }]);
+    expect(remapped.exercises[exerciseKey(1, 'x2')].sets).toEqual([{ weightKg: 20, reps: 15 }]);
+    expect(dropped).toBe(0);
+  });
 });

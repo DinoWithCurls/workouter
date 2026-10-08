@@ -1,4 +1,4 @@
-import { ImplementId } from '@/data';
+import { defaultImplementFor, ImplementId } from '@/data';
 import {
   FEELINGS,
   type Feeling,
@@ -6,6 +6,7 @@ import {
   OUTCOMES,
   type Outcome,
   Plan,
+  PlanDay,
   PlanExercise,
   WorkoutLog,
 } from '@/schema';
@@ -35,16 +36,36 @@ export type ExerciseDraft = {
   romVariant?: string;
 };
 
+/**
+ * An exercise done that the plan didn't ask for: something extra, or done instead of
+ * a planned one whose machine was busy.
+ */
+export type OffPlanEntry = {
+  /** Unique in the week. Its draft is filed under `${dayNumber}:${id}`. */
+  id: string;
+  patternId: string;
+  implement?: ImplementId;
+  /** The planned exercise this was done instead of, by its index in the day's plan. */
+  insteadOf?: number;
+  /** Where the weight wheel starts: the last load it was done at, when there was one. */
+  startWeightKg?: number;
+};
+
 export type WeekDraft = {
   week: number;
   bodyweightKg?: number;
   generalNotes: string;
-  /** `${dayNumber}:${exerciseIndex}` -> draft */
+  /**
+   * `${dayNumber}:${exerciseIndex}` for the plan's exercises, `${dayNumber}:${id}`
+   * for off-plan ones -> draft
+   */
   exercises: Record<string, ExerciseDraft>;
+  /** Off-plan exercises by day number, in the order they were added. */
+  offPlan?: Record<string, OffPlanEntry[]>;
 };
 
-export const exerciseKey = (dayNumber: number, exerciseIndex: number) =>
-  `${dayNumber}:${exerciseIndex}`;
+/** Where an exercise's draft is filed: its index in the day's plan, or its off-plan id. */
+export const exerciseKey = (dayNumber: number, ref: number | string) => `${dayNumber}:${ref}`;
 
 export const emptyExerciseDraft = (): ExerciseDraft => ({
   sets: [],
@@ -77,7 +98,20 @@ export function normalizeWeekDraft(raw: WeekDraft): WeekDraft {
   for (const [key, value] of Object.entries(raw.exercises ?? {})) {
     exercises[key] = normalizeExerciseDraft(value as LegacyExerciseDraft);
   }
-  return { ...raw, generalNotes: raw.generalNotes ?? '', exercises };
+  const offPlan: NonNullable<WeekDraft['offPlan']> = {};
+  for (const [day, entries] of Object.entries(raw.offPlan ?? {})) {
+    const kept = Array.isArray(entries)
+      ? entries.filter((e) => typeof e?.id === 'string' && typeof e?.patternId === 'string')
+      : [];
+    if (kept.length > 0) offPlan[day] = kept;
+  }
+  const { offPlan: _, ...rest } = raw;
+  return {
+    ...rest,
+    generalNotes: raw.generalNotes ?? '',
+    exercises,
+    ...(Object.keys(offPlan).length > 0 ? { offPlan } : {}),
+  };
 }
 
 type LegacyExerciseDraft = Omit<ExerciseDraft, 'difficulty' | 'outcome'> & {
@@ -144,7 +178,13 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
   };
 
   const destination = positions(next);
-  const exercises: WeekDraft['exercises'] = {};
+  // Off-plan drafts are filed by id, not position, so they carry across as they are.
+  const offPlanKeys = new Set(
+    Object.entries(draft.offPlan ?? {}).flatMap(([day, entries]) => entries.map((e) => exerciseKey(Number(day), e.id))),
+  );
+  const exercises: WeekDraft['exercises'] = Object.fromEntries(
+    Object.entries(draft.exercises).filter(([k]) => offPlanKeys.has(k)),
+  );
   let dropped = 0;
 
   for (const day of previous.days) {
@@ -165,7 +205,134 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
     });
   }
 
-  return { draft: { ...draft, exercises }, dropped };
+  // What a swap was instead of follows its movement too; gone from the day, it is
+  // plain off-plan work.
+  const where = (plan: Plan, dayNumber: number, index: number) => {
+    const day = plan.days.find((d) => d.dayNumber === dayNumber);
+    const exercise = day?.exercises[index];
+    if (!day || !exercise) return null;
+    const n = day.exercises.slice(0, index).filter((e) => e.patternId === exercise.patternId).length;
+    return `${dayNumber}:${exercise.patternId}:${n}`;
+  };
+  const offPlan = draft.offPlan
+    ? Object.fromEntries(
+        Object.entries(draft.offPlan).map(([day, entries]) => [
+          day,
+          entries.map((e) => {
+            if (e.insteadOf == null) return e;
+            const from = where(previous, Number(day), e.insteadOf);
+            const to = from == null ? undefined : destination.get(from);
+            const { insteadOf: _, ...rest } = e;
+            return to == null ? rest : { ...rest, insteadOf: to };
+          }),
+        ]),
+      )
+    : undefined;
+
+  return { draft: { ...draft, exercises, ...(offPlan ? { offPlan } : {}) }, dropped };
+}
+
+/* ----------------------------------------------------------- a day's items */
+
+/**
+ * One exercise on a day as the screens show it: the plan's exercises first, then the
+ * ones added off-plan, in the order they were added.
+ */
+export type DayItem = {
+  /** Its place on the day, which Logging and the rows go by. */
+  index: number;
+  /** What its draft is filed under: `exerciseKey(dayNumber, ref)`. */
+  ref: number | string;
+  /** For an off-plan exercise, one made up from the entry: no target, no planned sets. */
+  exercise: PlanExercise;
+  offPlan?: OffPlanEntry;
+  /** A planned exercise swapped out: the index of the item done instead. */
+  swappedTo?: number;
+};
+
+/** How many reps (or minutes, for cardio) an off-plan exercise's wheel starts at. */
+const OFF_PLAN_REPS = '10';
+const OFF_PLAN_MINUTES = '20 min';
+
+/**
+ * An off-plan entry as an exercise the rules can read. `targetSets` 0 is what makes
+ * it off-plan to them: no target, no extra sets, nothing to differ from.
+ */
+export function offPlanExercise(entry: OffPlanEntry): PlanExercise {
+  const implement = entry.implement ?? defaultImplementFor(entry.patternId);
+  return {
+    patternId: entry.patternId,
+    targetSets: 0,
+    targetReps: implement === 'cardio' ? OFF_PLAN_MINUTES : OFF_PLAN_REPS,
+    targetWeightKg: entry.startWeightKg ?? null,
+    restSeconds: 0,
+    notes: '',
+    ...(entry.implement ? { implement: entry.implement } : {}),
+  };
+}
+
+export const offPlanOf = (draft: WeekDraft, dayNumber: number): OffPlanEntry[] =>
+  draft.offPlan?.[String(dayNumber)] ?? [];
+
+export function dayItems(day: PlanDay, draft: WeekDraft): DayItem[] {
+  const planned = day.exercises.length;
+  const extra = offPlanOf(draft, day.dayNumber).map(
+    (entry, j): DayItem => ({ index: planned + j, ref: entry.id, exercise: offPlanExercise(entry), offPlan: entry }),
+  );
+  const swaps = new Map<number, number>();
+  for (const item of extra) {
+    const i = item.offPlan?.insteadOf;
+    if (i != null && i < planned && !swaps.has(i)) swaps.set(i, item.index);
+  }
+  const own = day.exercises.map(
+    (exercise, i): DayItem => ({ index: i, ref: i, exercise, ...(swaps.has(i) ? { swappedTo: swaps.get(i) } : {}) }),
+  );
+  return [...own, ...extra];
+}
+
+/** The items that count: everything but a planned exercise swapped out. */
+export const realItems = (items: DayItem[]) => items.filter((it) => it.swappedTo == null);
+
+export const itemDraft = (dayNumber: number, item: DayItem, draft: WeekDraft) =>
+  draft.exercises[exerciseKey(dayNumber, item.ref)] ?? NO_DRAFT;
+
+/** Done, as everything else counts it. A swapped-out exercise is done: something replaced it. */
+export const isItemDone = (dayNumber: number, item: DayItem, draft: WeekDraft) =>
+  item.swappedTo != null || isExerciseComplete(item.exercise, itemDraft(dayNumber, item, draft));
+
+/** A planned exercise can be swapped out until a set of it is in. */
+export const canSwap = (item: DayItem, d: ExerciseDraft) =>
+  item.offPlan == null && item.swappedTo == null && d.sets.length === 0;
+
+/** An off-plan exercise can be taken off the day until a set of it is in. */
+export const canRemove = (item: DayItem, d: ExerciseDraft) => item.offPlan != null && d.sets.length === 0;
+
+/**
+ * Adds an off-plan exercise to the end of a day. Its id is new in the week, so its
+ * draft never collides with another's.
+ */
+export function addOffPlan(draft: WeekDraft, dayNumber: number, entry: Omit<OffPlanEntry, 'id'>): WeekDraft {
+  const used = Object.values(draft.offPlan ?? {})
+    .flat()
+    .map((e) => Number(e.id.replace(/^x/, '')))
+    .filter((n) => Number.isFinite(n));
+  const id = `x${Math.max(0, ...used) + 1}`;
+  const day = String(dayNumber);
+  return { ...draft, offPlan: { ...draft.offPlan, [day]: [...offPlanOf(draft, dayNumber), { ...entry, id }] } };
+}
+
+/**
+ * Takes an off-plan exercise off the day, and with it any swap it stood for. Refused
+ * once a set of it is in: nothing logged is removed this way.
+ */
+export function removeOffPlan(draft: WeekDraft, dayNumber: number, id: string): WeekDraft {
+  const key = exerciseKey(dayNumber, id);
+  if ((draft.exercises[key]?.sets.length ?? 0) > 0) return draft;
+  const left = offPlanOf(draft, dayNumber).filter((e) => e.id !== id);
+  const { [String(dayNumber)]: _, ...otherDays } = draft.offPlan ?? {};
+  const { [key]: __, ...exercises } = draft.exercises;
+  const offPlan = left.length > 0 ? { ...otherDays, [String(dayNumber)]: left } : otherDays;
+  return { ...draft, exercises, offPlan };
 }
 
 /* ------------------------------------------------------------- targets */
@@ -181,9 +348,13 @@ export function parseTargetReps(targetReps: string): number | null {
   return Number(numbers[numbers.length - 1]);
 }
 
-/** Done: every planned set is in, or the lifter said how it ended. */
+/**
+ * Done: every planned set is in, or the lifter said how it ended. An off-plan
+ * exercise has no planned sets, so it is done once one set is in.
+ */
 export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft): boolean {
-  return draft.outcome != null || draft.sets.length >= exercise.targetSets;
+  if (draft.outcome != null) return true;
+  return exercise.targetSets > 0 ? draft.sets.length >= exercise.targetSets : draft.sets.length > 0;
 }
 
 /**
@@ -194,11 +365,7 @@ export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft)
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
   if (!day || day.exercises.length === 0) return false;
-
-  return day.exercises.every((exercise, i) => {
-    const d = draft.exercises[exerciseKey(dayNumber, i)];
-    return d ? isExerciseComplete(exercise, d) : false;
-  });
+  return dayItems(day, draft).every((item) => isItemDone(dayNumber, item, draft));
 }
 
 /* -------------------------------------------------------------- log export */
@@ -216,12 +383,12 @@ export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patt
 export function findMissingDifficulty(plan: Plan, draft: WeekDraft): MissingDifficulty[] {
   const missing: MissingDifficulty[] = [];
   for (const day of plan.days) {
-    day.exercises.forEach((exercise, i) => {
-      const d = draft.exercises[exerciseKey(day.dayNumber, i)];
-      if (d && d.sets.length > 0 && !d.difficulty) {
-        missing.push({ dayNumber: day.dayNumber, exerciseIndex: i, patternId: exercise.patternId });
+    for (const item of dayItems(day, draft)) {
+      const d = itemDraft(day.dayNumber, item, draft);
+      if (d.sets.length > 0 && !d.difficulty) {
+        missing.push({ dayNumber: day.dayNumber, exerciseIndex: item.index, patternId: item.exercise.patternId });
       }
-    });
+    }
   }
   return missing;
 }
@@ -267,22 +434,25 @@ export function buildLogJson(
 ): WorkoutLog {
   const days = plan.days
     .map((day) => {
-      const kept = day.exercises
-        .map((exercise, i) => ({ exercise, draft: draft.exercises[exerciseKey(day.dayNumber, i)] }))
-        .filter((e): e is { exercise: PlanExercise; draft: ExerciseDraft } =>
-          e.draft != null && hasAnyData(e.draft),
-        );
+      const kept = dayItems(day, draft)
+        .map((item) => ({ item, draft: draft.exercises[exerciseKey(day.dayNumber, item.ref)] }))
+        .filter((e): e is { item: DayItem; draft: ExerciseDraft } => e.draft != null && hasAnyData(e.draft));
 
       const rank = performedRanks(kept.map((e) => e.draft));
 
-      const exercises = kept.map(({ exercise, draft: d }, index) => ({
-          patternId: exercise.patternId,
+      const exercises = kept.map(({ item, draft: d }, index) => ({
+          patternId: item.exercise.patternId,
           setsLogged: d.sets,
           // What was asked for, alongside what happened, so the planner can compare.
-          targetSets: exercise.targetSets,
-          targetReps: exercise.targetReps,
-          targetWeightKg: exercise.targetWeightKg,
-          completed: d.outcome === 'completed',
+          // Off-plan work had no target, and says so instead.
+          ...(item.offPlan
+            ? { unplanned: true }
+            : {
+                targetSets: item.exercise.targetSets,
+                targetReps: item.exercise.targetReps,
+                targetWeightKg: item.exercise.targetWeightKg,
+              }),
+          completed: item.offPlan ? d.outcome === 'completed' || (d.outcome == null && d.sets.length > 0) : d.outcome === 'completed',
           // Makes `completed: true` with no sets explicit, so it is not read as a
           // finished lift that produced no numbers.
           ...(d.outcome === 'completed' && d.sets.length === 0 ? { completedWithoutSets: true } : {}),
@@ -294,7 +464,8 @@ export function buildLogJson(
               ? { difficulty: "couldn't complete" as const }
               : {}),
           ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
-          ...(d.implement ? { implement: d.implement } : {}),
+          // An off-plan exercise keeps what it was picked on in its entry; a change on Logging is in the draft.
+          ...((d.implement ?? item.offPlan?.implement) ? { implement: d.implement ?? item.offPlan?.implement } : {}),
           ...(d.romVariant ? { romVariant: d.romVariant } : {}),
         }));
 

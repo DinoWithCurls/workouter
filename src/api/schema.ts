@@ -63,6 +63,8 @@ export const OutcomeSchema = z.enum(['completed', 'incomplete', 'skipped']);
 export const LogEntrySchema = z.object({
   /** null is off-plan: done without a plan slot asking for it. */
   slotId: z.string().nullable(),
+  /** On an off-plan entry: the slot it was done instead of (a machine was busy). */
+  insteadOf: z.string().optional(),
   patternId: z.string(),
   implement: z.string().optional(),
   sets: z.array(z.object({ weightKg: z.number().nonnegative().nullable(), reps: z.number().int().nonnegative() })),
@@ -137,6 +139,10 @@ export const MovementsSchema = z.object({
         .optional(),
       limitedBy: z.array(z.object({ id: z.string(), level: z.string() })).optional(),
     }),
+  ),
+  /** The day type's movements not offered, and why: never planned, or blocked by open issues. */
+  leftOut: z.array(
+    z.object({ patternId: z.string(), excluded: z.boolean().optional(), blockedBy: z.array(z.string()).optional() }),
   ),
 });
 

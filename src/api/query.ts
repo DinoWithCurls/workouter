@@ -122,9 +122,9 @@ export function useDayLog(week: number, day: number) {
   return useQuery<DayLogData>({ queryKey: keys.dayLog(week, day), queryFn: () => client.dayLog(week, day) });
 }
 
-export function useMovements(week: number, day: number) {
+export function useMovements(week: number, day: number, enabled = true) {
   const client = useClient();
-  return useQuery({ queryKey: keys.movements(week, day), queryFn: () => client.movements(week, day) });
+  return useQuery({ queryKey: keys.movements(week, day), queryFn: () => client.movements(week, day), enabled });
 }
 
 /** Polls a planning job while it runs; `since` is when it was started. */

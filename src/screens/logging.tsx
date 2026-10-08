@@ -17,8 +17,16 @@ import {
   romVariantsFor,
   type ImplementId,
 } from '@/data';
-import { FEELINGS, type Feeling, OUTCOMES, type Outcome, type PlanDay, type PlanExercise } from '@/schema';
-import { exerciseKey, NO_DRAFT, type ExerciseDraft } from '@/store/log';
+import { FEELINGS, type Feeling, OUTCOMES, type Outcome, type PlanDay } from '@/schema';
+import {
+  canRemove,
+  canSwap,
+  dayItems,
+  itemDraft,
+  realItems,
+  type DayItem,
+  type ExerciseDraft,
+} from '@/store/log';
 import {
   askFeel,
   beads,
@@ -33,6 +41,7 @@ import {
   logButton,
   logValue,
   measureOf,
+  offPlanLabel,
   onNewEquipment,
   repsDown,
   repsUp,
@@ -79,23 +88,24 @@ export default function LoggingScreen({ route }: StaticScreenProps<LoggingParams
   const { plan, draft } = useStore();
 
   const day = plan?.days.find((d) => d.dayNumber === dayNumber) ?? null;
-  const exercise = day?.exercises[exerciseIndex] ?? null;
+  const items = day && draft ? dayItems(day, draft) : [];
+  const item = items[exerciseIndex];
 
-  if (!day || !exercise || !draft) return null;
+  if (!day || !item || !draft) return null;
 
-  const d = draft.exercises[exerciseKey(dayNumber, exerciseIndex)] ?? NO_DRAFT;
   return (
     // Day colour draws this page in the day's colours.
     <TintScope tint={dayTint(day)}>
       <ExerciseLog
         // Each exercise starts with its own wheels: paging resets them.
-        key={`${dayNumber}:${exerciseIndex}`}
+        key={`${dayNumber}:${item.ref}`}
         day={day}
-        exercise={exercise}
-        exerciseIndex={exerciseIndex}
-        draft={d}
+        item={item}
+        items={items}
+        draft={itemDraft(dayNumber, item, draft)}
         onBack={() => navigation.goBack()}
         onPage={(next) => navigation.setParams({ exerciseIndex: next })}
+        onSwap={() => navigation.navigate('OffPlan', { day: dayNumber, insteadOf: item.index })}
       />
     </TintScope>
   );
@@ -103,27 +113,34 @@ export default function LoggingScreen({ route }: StaticScreenProps<LoggingParams
 
 function ExerciseLog({
   day,
-  exercise,
-  exerciseIndex,
+  item,
+  items,
   draft,
   onBack,
   onPage,
+  onSwap,
 }: {
   day: PlanDay;
-  exercise: PlanExercise;
-  exerciseIndex: number;
+  item: DayItem;
+  items: DayItem[];
   draft: ExerciseDraft;
   onBack: () => void;
   onPage: (exerciseIndex: number) => void;
+  onSwap: () => void;
 }) {
   const { tokens, size, color, font } = useLook();
-  const { logSet, updateSet, removeSet, updateExercise } = useStoreActions();
+  const { logSet, updateSet, removeSet, updateExercise, removeOffPlan } = useStoreActions();
+  const { exercise, ref } = item;
+  const offPlan = item.offPlan != null;
+  const insteadOf = item.offPlan?.insteadOf != null ? items[item.offPlan.insteadOf] : undefined;
   const reduceMotion = useReducedMotion();
   const { top, bottom } = useSafeAreaInsets();
 
   const dayNumber = day.dayNumber;
   const pattern = getPattern(exercise.patternId);
   const plannedImplement = exercise.implement ?? defaultImplementFor(exercise.patternId);
+  // Off-plan work had no plan, so a different equipment isn't a change from it.
+  const asPlanned = offPlan ? undefined : plannedImplement;
   const implement: ImplementId | undefined = draft.implement ?? plannedImplement;
   const implementOptions = implementsFor(exercise.patternId);
   const romOptions = romVariantsFor(exercise.patternId) ?? {};
@@ -134,7 +151,7 @@ function ExerciseLog({
   const sets = draft.sets;
   const planned = exercise.targetSets;
 
-  const patch = (p: Partial<ExerciseDraft>) => updateExercise(dayNumber, exerciseIndex, p);
+  const patch = (p: Partial<ExerciseDraft>) => updateExercise(dayNumber, ref, p);
 
   const [working, setWorking] = useState<Working>(() => startingValues(exercise, sets, implement, measure));
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -152,10 +169,10 @@ function ExerciseLog({
     if (!canLog(working, measure)) return;
     const set = toSet(working);
     if (editIndex != null) {
-      updateSet(dayNumber, exerciseIndex, editIndex, set);
+      updateSet(dayNumber, ref, editIndex, set);
       backToNext(sets.map((s, i) => (i === editIndex ? set : s)));
     } else {
-      logSet(dayNumber, exerciseIndex, set);
+      logSet(dayNumber, ref, set);
     }
   };
 
@@ -168,7 +185,7 @@ function ExerciseLog({
 
   const onRemove = () => {
     if (editIndex == null) return;
-    removeSet(dayNumber, exerciseIndex, editIndex);
+    removeSet(dayNumber, ref, editIndex);
     backToNext(sets.filter((_, i) => i !== editIndex));
   };
 
@@ -183,7 +200,7 @@ function ExerciseLog({
 
   const [note, setNote] = useState(draft.notes);
   const saveNote = useEffectEvent((text: string) => {
-    if (text !== draft.notes) updateExercise(dayNumber, exerciseIndex, { notes: text });
+    if (text !== draft.notes) updateExercise(dayNumber, ref, { notes: text });
   });
   useEffect(() => {
     const t = setTimeout(() => saveNote(note), NOTE_SAVE_MS);
@@ -232,10 +249,20 @@ function ExerciseLog({
   /* -------------------------------------------------------------- drawing */
 
   const button = logButton(planned, sets.length, editIndex);
-  const changed = changedLine(exercise, working, implement, plannedImplement, measure);
-  const eq = equipmentLine(implement, plannedImplement, measure);
+  const changed = changedLine(exercise, working, implement, asPlanned, measure);
+  const eq = equipmentLine(implement, asPlanned, measure);
   const canChange = implementOptions.length > 1 || Object.keys(romOptions).length > 1;
-  const count = day.exercises.length;
+  // The pager steps over exercises swapped out: what replaced them is in the list.
+  const real = realItems(items);
+  const pos = real.findIndex((it) => it.index === item.index);
+  const count = real.length;
+  const swap = canSwap(item, draft);
+  const removable = canRemove(item, draft);
+  const onTakeOff = () => {
+    if (!item.offPlan) return;
+    removeOffPlan(dayNumber, item.offPlan.id);
+    onBack();
+  };
   const below = measure.weighted && implement ? weightDown(implement, working.weightKg) : null;
   const repsBelow = repsDown(working.reps, measure.repStep);
   const sep = tokens.sepLine
@@ -268,23 +295,23 @@ function ExerciseLog({
         </Pressable>
         <View className="flex-row items-center">
           <Pressable
-            onPress={() => onPage(exerciseIndex - 1)}
-            disabled={exerciseIndex === 0}
+            onPress={() => onPage(real[pos - 1].index)}
+            disabled={pos <= 0}
             accessibilityRole="button"
             accessibilityLabel="Previous exercise"
-            style={{ width: 48, height: 48, opacity: exerciseIndex === 0 ? 0.3 : 1 }}
+            style={{ width: 48, height: 48, opacity: pos <= 0 ? 0.3 : 1 }}
             className="items-center justify-center">
             <Text style={{ fontSize: 22, color: color('ink') }}>‹</Text>
           </Pressable>
           <Text style={{ ...font('num', 400), fontSize: 15, color: color('inkMuted') }}>
-            {exerciseIndex + 1} / {count}
+            {pos + 1} / {count}
           </Text>
           <Pressable
-            onPress={() => onPage(exerciseIndex + 1)}
-            disabled={exerciseIndex === count - 1}
+            onPress={() => onPage(real[pos + 1].index)}
+            disabled={pos >= count - 1}
             accessibilityRole="button"
             accessibilityLabel="Next exercise"
-            style={{ width: 48, height: 48, opacity: exerciseIndex === count - 1 ? 0.3 : 1 }}
+            style={{ width: 48, height: 48, opacity: pos >= count - 1 ? 0.3 : 1 }}
             className="items-center justify-center">
             <Text style={{ fontSize: 22, color: color('ink') }}>›</Text>
           </Pressable>
@@ -303,6 +330,11 @@ function ExerciseLog({
               <Diagram patternId={exercise.patternId} stroke={color('ink')} accent={color('diagramGear')} size={72} />
             </View>
             <View style={{ gap: 4 }} className="flex-1">
+              {offPlan ? (
+                <Text style={{ ...font('text', 700), fontSize: 13, color: color('changed') }}>
+                  {offPlanLabel(insteadOf ? (getPattern(insteadOf.exercise.patternId)?.name ?? insteadOf.exercise.patternId) : undefined)}
+                </Text>
+              ) : null}
               <Text
                 accessibilityRole="header"
                 style={{
@@ -346,10 +378,10 @@ function ExerciseLog({
           <View style={{ marginTop: 4, paddingVertical: 10, gap: 12, ...sep }} className="flex-row items-baseline justify-between">
             <Text numberOfLines={1} style={{ ...font('text', 400), fontSize: 17, color: color('inkMuted') }} className="flex-shrink">
               Target{' '}
-              <Text style={{ ...font('num', 600), color: color('ink') }}>{targetText(exercise)}</Text>
-              {` · rest ${restSecondsOf(exercise)} s`}
+              <Text style={{ ...font('num', 600), color: color('ink') }}>{offPlan ? 'none' : targetText(exercise)}</Text>
+              {offPlan ? '' : ` · rest ${restSecondsOf(exercise)} s`}
             </Text>
-            {measure.weighted ? (
+            {measure.weighted && !offPlan ? (
               <Text numberOfLines={1} style={{ ...font('num', 800, tokens.loadW), fontSize: 30, color: color('ink') }}>
                 {fw(exercise.targetWeightKg)}
                 <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {copy.unit}</Text>
@@ -416,7 +448,23 @@ function ExerciseLog({
                   className="flex-1 items-center justify-center">
                   <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Spot it · cues · video</Text>
                 </Pressable>
-                {/* TODO(redesign phase 4): "Machine busy? Swap" opens Off-plan in swap mode. */}
+                {swap ? (
+                  <Pressable
+                    onPress={onSwap}
+                    accessibilityRole="button"
+                    style={{ ...field, height: 52 }}
+                    className="flex-1 items-center justify-center">
+                    <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Machine busy? Swap</Text>
+                  </Pressable>
+                ) : removable ? (
+                  <Pressable
+                    onPress={onTakeOff}
+                    accessibilityRole="button"
+                    style={{ ...field, height: 52 }}
+                    className="flex-1 items-center justify-center">
+                    <Text style={{ ...font('text', 600), fontSize: 15, color: color('changed') }}>Remove from today</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -578,7 +626,7 @@ function ExerciseLog({
         onClose={() => setSheet(null)}
         implements={implementOptions}
         implement={implement}
-        planned={plannedImplement}
+        planned={asPlanned}
         measure={measure}
         onPickImplement={onPickImplement}
         romVariants={Object.entries(romOptions).map(([id, v]) => ({ id, label: v.label }))}

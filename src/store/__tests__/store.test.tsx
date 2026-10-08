@@ -200,3 +200,55 @@ describe('deleteWeek', () => {
     expect(store.state.plan?.week).toBe(6);
   });
 });
+
+describe('off-plan work', () => {
+  async function mounted() {
+    await AsyncStorage.multiSet([
+      [K.weeks, '[5]'],
+      [K.currentWeek, '5'],
+      [K.plan(5), JSON.stringify(planOf(5, 'leg_press', 'plank'))],
+    ]);
+    return mountStore();
+  }
+
+  it('adding and removing mark the day unsent, and log by the off-plan id', async () => {
+    const store = await mounted();
+    await act(async () => store.actions.addOffPlan(1, { patternId: 'hack_squat', insteadOf: 0 }));
+    expect(store.state.draft?.offPlan).toEqual({ '1': [{ id: 'x1', patternId: 'hack_squat', insteadOf: 0 }] });
+    expect(store.state.unsent['5:1']).toBe(1);
+
+    await act(async () => store.actions.logSet(1, 'x1', { weightKg: 40, reps: 10 }));
+    expect(store.state.draft?.exercises[exerciseKey(1, 'x1')]?.sets).toEqual([{ weightKg: 40, reps: 10 }]);
+
+    // With a set in it stays; the edit still counts.
+    await act(async () => store.actions.removeOffPlan(1, 'x1'));
+    expect(store.state.draft?.offPlan?.['1']).toHaveLength(1);
+    expect(store.state.unsent['5:1']).toBe(3);
+
+    await act(async () => store.actions.removeSet(1, 'x1', 0));
+    await act(async () => store.actions.removeOffPlan(1, 'x1'));
+    expect(store.state.draft?.offPlan).toEqual({});
+    expect(store.state.draft?.exercises).not.toHaveProperty(exerciseKey(1, 'x1'));
+  });
+
+  it("fills the server's off-plan work into a day this phone added none to, and only then", async () => {
+    const store = await mounted();
+    const server = {
+      exercises: { [exerciseKey(1, 'x1')]: { sets: [{ weightKg: 40, reps: 10 }], notes: '' } },
+      offPlan: [{ id: 'x1', patternId: 'hack_squat' }],
+    };
+    await act(async () => store.actions.fillDraft(5, 1, server));
+    expect(store.state.draft?.offPlan).toEqual({ '1': server.offPlan });
+    expect(store.state.draft?.exercises[exerciseKey(1, 'x1')]?.sets).toEqual([{ weightKg: 40, reps: 10 }]);
+
+    // A day with its own off-plan work keeps it, and the server's isn't mixed in.
+    await act(async () => store.actions.addOffPlan(2, { patternId: 'face_pull' }));
+    const other = {
+      exercises: { [exerciseKey(2, 'x1')]: { sets: [{ weightKg: 9, reps: 9 }], notes: '' } },
+      offPlan: [{ id: 'x1', patternId: 'shrug' }],
+    };
+    await act(async () => store.actions.fillDraft(5, 2, other));
+    expect(store.state.draft?.offPlan?.['2']).toEqual([{ id: 'x2', patternId: 'face_pull' }]);
+    expect(store.state.draft?.exercises).not.toHaveProperty(exerciseKey(2, 'x1'));
+  });
+});

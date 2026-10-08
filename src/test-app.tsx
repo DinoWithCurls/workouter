@@ -1,6 +1,6 @@
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -60,3 +60,15 @@ export function teardownApp() {
   qc?.clear();
   qc = null;
 }
+
+/**
+ * Ends the slide of the screen just pushed, as the phone does: the native screen
+ * reports it has appeared, which is what `transitionEnd` listens for. Jest has no
+ * native side to send it.
+ */
+export async function finishTransition() {
+  const screens = screen.container.queryAll((n) => typeof n.props.onAppear === 'function');
+  const top = screens.at(-1);
+  if (top) await act(async () => top.props.onAppear({ nativeEvent: {} }));
+}
+

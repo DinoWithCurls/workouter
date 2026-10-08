@@ -1,8 +1,17 @@
 import { defaultImplementFor, getPattern } from '@/data';
-import type { Plan, PlanDay, PlanExercise } from '@/schema';
+import type { Plan, PlanDay } from '@/schema';
 import type { DayTint } from '@/theme/palettes';
 
-import { exerciseKey, findMissingDifficulty, isDayComplete, isExerciseComplete, NO_DRAFT, type WeekDraft } from './log';
+import {
+  dayItems,
+  findMissingDifficulty,
+  isDayComplete,
+  isItemDone,
+  itemDraft,
+  realItems,
+  type DayItem,
+  type WeekDraft,
+} from './log';
 import { dayTint, equipmentCopy, fw, measureOf, setText, targetText } from './logging';
 
 /**
@@ -41,15 +50,19 @@ export type DayStats = {
 };
 
 export function dayStats(day: PlanDay, draft: WeekDraft): DayStats {
-  const drafts = day.exercises.map((_, i) => draft.exercises[exerciseKey(day.dayNumber, i)] ?? NO_DRAFT);
-  const planned = day.exercises.reduce((n, e) => n + e.targetSets, 0);
-  const setsIn = day.exercises.reduce(
-    (n, e, i) => n + (drafts[i].outcome != null ? e.targetSets : Math.min(drafts[i].sets.length, e.targetSets)),
+  // A swapped-out exercise doesn't count; what replaced it does. An off-plan exercise
+  // counts as one set's worth: it is done once a set is in.
+  const items = realItems(dayItems(day, draft));
+  const drafts = items.map((it) => itemDraft(day.dayNumber, it, draft));
+  const worth = (it: DayItem) => Math.max(1, it.exercise.targetSets);
+  const planned = items.reduce((n, it) => n + worth(it), 0);
+  const setsIn = items.reduce(
+    (n, it, i) => n + (drafts[i].outcome != null ? worth(it) : Math.min(drafts[i].sets.length, worth(it))),
     0,
   );
   return {
-    done: day.exercises.filter((e, i) => isExerciseComplete(e, drafts[i])).length,
-    total: day.exercises.length,
+    done: items.filter((it) => isItemDone(day.dayNumber, it, draft)).length,
+    total: items.length,
     started: drafts.some((d) => d.sets.length > 0 || d.outcome != null),
     progress: setsIn / planned,
   };
@@ -161,7 +174,11 @@ export function unplannedDay(dayNumber: number, server?: ServerDay[]): Unplanned
 
 export type Row = {
   name: string;
-  /** The sets logged ("40×12  40×11  +1"), or the target ("3 × 8–12") before any. */
+  kind: 'planned' | 'offPlan' | 'swapped';
+  /**
+   * The sets logged ("40×12  40×11  +1"), or the target ("3 × 8–12") before any.
+   * Off-plan: "off-plan · instead of Face Pull · 20×15". Swapped: "swapped for Cable Crunch".
+   */
   sub: string;
   /** The planned load and its unit; null when the exercise has no weight wheel. */
   load: { value: string; unit: string } | null;
@@ -172,31 +189,67 @@ export type Row = {
   live: boolean;
   setsDone: number;
   planned: number;
+  /** The item tapping the row opens: a swapped-out exercise opens what replaced it. */
+  opens: number;
 };
 
 /** How many logged sets the row writes out before "+n". */
 const SETS_SHOWN = 3;
 const MAX_BEADS = 6;
 
-export function exerciseRow(dayNumber: number, index: number, exercise: PlanExercise, draft: WeekDraft): Row {
-  const d = draft.exercises[exerciseKey(dayNumber, index)] ?? NO_DRAFT;
+const nameOf = (patternId: string) => getPattern(patternId)?.name ?? patternId;
+
+export function exerciseRow(dayNumber: number, item: DayItem, items: DayItem[], draft: WeekDraft): Row {
+  const { exercise } = item;
+  const d = itemDraft(dayNumber, item, draft);
   const implement = d.implement ?? exercise.implement ?? defaultImplementFor(exercise.patternId);
   const measure = measureOf(exercise, implement);
   const n = d.sets.length;
-  const done = isExerciseComplete(exercise, d);
+  const done = isItemDone(dayNumber, item, draft);
+  const base = { name: nameOf(exercise.patternId), setsDone: n, planned: exercise.targetSets, opens: item.index };
+
+  if (item.swappedTo != null) {
+    const by = items[item.swappedTo];
+    return {
+      ...base,
+      kind: 'swapped',
+      sub: `swapped for ${by ? nameOf(by.exercise.patternId) : 'another exercise'}`,
+      load: null,
+      beads: [],
+      done: true,
+      live: false,
+      opens: item.swappedTo,
+    };
+  }
 
   const shown = d.sets.slice(0, SETS_SHOWN).map((s) => setText(s, measure)).join('  ');
+  const logged = n > SETS_SHOWN ? `${shown}  +${n - SETS_SHOWN}` : shown;
+  const unit = equipmentCopy(implement, measure).unit;
+
+  if (item.offPlan) {
+    const instead = item.offPlan.insteadOf != null ? items[item.offPlan.insteadOf] : undefined;
+    const label = instead ? `off-plan · instead of ${nameOf(instead.exercise.patternId)}` : 'off-plan';
+    // The load it is being done at: the last set's, else where the wheel starts.
+    const at = d.sets.at(-1)?.weightKg ?? exercise.targetWeightKg;
+    return {
+      ...base,
+      kind: 'offPlan',
+      sub: n > 0 ? `${label} · ${logged}` : label,
+      load: measure.weighted ? { value: fw(at), unit } : null,
+      beads: Array.from({ length: Math.min(MAX_BEADS, Math.max(1, n)) }, (_, i) => i < n),
+      done,
+      live: !done && n > 0,
+    };
+  }
+
   return {
-    name: getPattern(exercise.patternId)?.name ?? exercise.patternId,
-    sub: n === 0 ? targetText(exercise) : n > SETS_SHOWN ? `${shown}  +${n - SETS_SHOWN}` : shown,
-    load: measure.weighted
-      ? { value: fw(exercise.targetWeightKg), unit: equipmentCopy(implement, measure).unit }
-      : null,
+    ...base,
+    kind: 'planned',
+    sub: n === 0 ? targetText(exercise) : logged,
+    load: measure.weighted ? { value: fw(exercise.targetWeightKg), unit } : null,
     beads: Array.from({ length: Math.min(MAX_BEADS, Math.max(exercise.targetSets, n)) }, (_, i) => i < n),
     done,
     live: !done && n > 0,
-    setsDone: n,
-    planned: exercise.targetSets,
   };
 }
 
@@ -206,15 +259,12 @@ export type Resume = { exerciseIndex: number; name: string; set: number };
 
 /** The first exercise not yet done, and the set it is on. Null once the day is done. */
 export function resumeTarget(day: PlanDay, draft: WeekDraft): Resume | null {
-  const i = day.exercises.findIndex(
-    (e, j) => !isExerciseComplete(e, draft.exercises[exerciseKey(day.dayNumber, j)] ?? NO_DRAFT),
-  );
-  if (i < 0) return null;
-  const exercise = day.exercises[i];
+  const item = dayItems(day, draft).find((it) => !isItemDone(day.dayNumber, it, draft));
+  if (!item) return null;
   return {
-    exerciseIndex: i,
-    name: getPattern(exercise.patternId)?.name ?? exercise.patternId,
-    set: (draft.exercises[exerciseKey(day.dayNumber, i)]?.sets.length ?? 0) + 1,
+    exerciseIndex: item.index,
+    name: nameOf(item.exercise.patternId),
+    set: itemDraft(day.dayNumber, item, draft).sets.length + 1,
   };
 }
 
@@ -229,7 +279,7 @@ export function missingFeel(plan: Plan, draft: WeekDraft, dayNumber: number): Mi
   if (!isDayComplete(plan, draft, dayNumber)) return null;
   const missing = findMissingDifficulty(plan, draft).filter((m) => m.dayNumber === dayNumber);
   if (missing.length === 0) return null;
-  const names = missing.map((m) => getPattern(m.patternId)?.name ?? m.patternId);
+  const names = missing.map((m) => nameOf(m.patternId));
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return {
     text: `How it felt is missing on ${list}. The next plan is built from it.`,
