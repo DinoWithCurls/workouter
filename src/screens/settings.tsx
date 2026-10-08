@@ -3,14 +3,18 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useWeeks } from '@/api/query';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
+import { Switch } from '@/components/ui/switch';
 import { getPattern } from '@/data';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import type { Plan } from '@/schema';
 import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log';
+import { usePrefs } from '@/store/prefs';
 import { useStore } from '@/store/store';
+import { newestPlanned, retrySends } from '@/sync/server-sync';
 import { font as lookFont, lookTokens, paint, sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import {
@@ -34,16 +38,18 @@ const MODES: { value: SchemePreference; label: string }[] = [
 ];
 
 /**
- * Settings, reached from You.
+ * Settings, reached from You: the look, light/dark, the rest timer, units, what is
+ * waiting to send, Paste a plan, and the week's log as a file.
  *
- * TODO(redesign phase 6): rest timer, units, sync and first-time setup. For now it
- * holds the look, light/dark, Paste a plan, and the week's log as a file.
+ * TODO(redesign phase 8): "Run first-time setup", once first run exists.
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
   const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color, font } =
     useLook();
-  const { plan, draft } = useStore();
+  const { plan, draft, unsent } = useStore();
+  const { restTimer, setRestTimer } = usePrefs();
+  const sentWeek = newestPlanned(useWeeks().data);
 
   const sectionLabel = (text: string, marginTop: number) => (
     <Text style={{ ...font('text', 700), fontSize: 14, marginTop, color: color('inkMuted') }}>
@@ -83,6 +89,38 @@ export default function SettingsScreen() {
           />
         </View>
 
+        {sectionLabel('Training', 24)}
+        <Pressable
+          onPress={() => setRestTimer(!restTimer)}
+          accessibilityRole="none"
+          style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
+          className="flex-row items-center justify-between">
+          <View style={{ gap: 2 }} className="flex-shrink">
+            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Rest timer</Text>
+            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>Counts the rest after each set</Text>
+          </View>
+          <Switch value={restTimer} onChange={setRestTimer} accessibilityLabel="Rest timer" />
+        </Pressable>
+        <View style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
+          <View style={{ gap: 2 }}>
+            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Units</Text>
+            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>lb comes later</Text>
+          </View>
+          <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>kg</Text>
+        </View>
+
+        {sectionLabel('Sync', 24)}
+        <View style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
+          <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }} className="flex-shrink">
+            {syncLine(unsent, sentWeek, plan?.week)}
+          </Text>
+          {plan?.week === sentWeek && waiting(unsent, sentWeek).length > 0 ? (
+            <Pressable onPress={retrySends} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
+              <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Send now</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
         {sectionLabel('Plans', 24)}
         <LinkRow
           title="Paste a plan"
@@ -94,6 +132,26 @@ export default function SettingsScreen() {
     </SafeAreaView>
   );
 }
+
+/**
+ * What is still to reach the server. Only the server's own week is ever sent; a
+ * pasted week stays on the phone and leaves by Export.
+ */
+export function syncLine(unsent: Record<string, number>, sentWeek: number | undefined, planWeek: number | undefined): string {
+  if (planWeek != null && planWeek !== sentWeek) return `Week ${planWeek} was pasted, so its log stays on this phone. Export it below.`;
+  const days = waiting(unsent, sentWeek);
+  if (days.length === 0) return 'Everything is sent.';
+  if (days.length === 1) return `Week ${sentWeek}, day ${days[0]} is waiting to send.`;
+  return `${days.length} days are waiting to send.`;
+}
+
+/** The days of the sent week edited here and not yet confirmed. */
+const waiting = (unsent: Record<string, number>, sentWeek: number | undefined) =>
+  Object.keys(unsent)
+    .map((k) => k.split(':').map(Number))
+    .filter(([w]) => w === sentWeek)
+    .map(([, d]) => d)
+    .sort((a, b) => a - b);
 
 /** A row that leads somewhere: a title, a line under it, and a chevron. */
 function LinkRow({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {

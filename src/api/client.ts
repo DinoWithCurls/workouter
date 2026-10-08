@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  Bodyweight,
+  BodyweightSchema,
   DayLog,
   DayLogSchema,
   DayLogStored,
@@ -14,6 +16,8 @@ import {
   JobStatusSchema,
   Movements,
   MovementsSchema,
+  Profile,
+  ProfileSchema,
   Week,
   Weeks,
   WeekSchema,
@@ -61,6 +65,8 @@ export type Client = {
   planDays(week: number, days: number[], idempotencyKey: string): Promise<Job>;
   job(id: string): Promise<JobStatus>;
   movements(week: number, day: number): Promise<Movements>;
+  profile(): Promise<Profile>;
+  bodyweight(): Promise<Bodyweight>;
 };
 
 export function createClient(config: ClientConfig): Client {
@@ -142,5 +148,9 @@ export function createClient(config: ClientConfig): Client {
     job: (id) => value(call('GET', `/jobs/${encodeURIComponent(id)}`, JobStatusSchema)),
 
     movements: (week, day) => value(call('GET', `/weeks/${week}/days/${day}/movements`, MovementsSchema)),
+
+    profile: () => value(call('GET', '/profile', ProfileSchema)),
+
+    bodyweight: () => value(call('GET', '/bodyweight', BodyweightSchema)),
   };
 }

@@ -12,6 +12,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The suite takes about 2 minutes. A test that leaves something running keeps
+    # Jest alive forever on CI's two cores (one process, nothing force-exits it).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

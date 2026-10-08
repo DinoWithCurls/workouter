@@ -55,6 +55,7 @@ import {
   weightUp,
   type Working,
 } from '@/store/logging';
+import { usePrefs } from '@/store/prefs';
 import { useStore, useStoreActions } from '@/store/store';
 import { edgeShadow } from '@/theme/looks';
 import { TintScope, useLook } from '@/theme/look';
@@ -218,8 +219,9 @@ function ExerciseLog({
   const editing = editIndex != null;
   const asking = askFeel(planned, sets.length, draft.difficulty != null, editing);
   // Rest follows a set: with none logged (the last one removed) there is nothing to rest from.
+  const { restTimer } = usePrefs();
   const showRest =
-    draft.restStartedAt != null && sets.length > 0 && !editing && !(size.compact && asking);
+    restTimer && draft.restStartedAt != null && sets.length > 0 && !editing && !(size.compact && asking);
   const [now, setNow] = useState(() => Date.now());
   // Until the first tick `now` may be before the set; the rest then reads 0:00.
   useEffect(() => {
