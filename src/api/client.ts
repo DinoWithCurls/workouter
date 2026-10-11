@@ -15,7 +15,9 @@ import {
   Movements,
   MovementsSchema,
   Profile,
-  ProfileSchema,
+  ProfileView,
+  ProfileViewSchema,
+  StoredProfileSchema,
   Week,
   Weeks,
   WeekSchema,
@@ -63,7 +65,12 @@ export type Client = {
   planDays(week: number, days: number[], idempotencyKey: string): Promise<Job>;
   job(id: string): Promise<JobStatus>;
   movements(week: number, day: number): Promise<Movements>;
+  /** The stored document, as the server keeps it: what an edit starts from. */
   profile(): Promise<Profile>;
+  /** The profile for showing: movement ids in prose become names. */
+  profileView(): Promise<ProfileView>;
+  /** Replaces the profile with this whole document; the server keeps the old version. */
+  putProfile(doc: Profile): Promise<void>;
 };
 
 export function createClient(config: ClientConfig): Client {
@@ -146,6 +153,12 @@ export function createClient(config: ClientConfig): Client {
 
     movements: (week, day) => value(call('GET', `/weeks/${week}/days/${day}/movements`, MovementsSchema)),
 
-    profile: () => value(call('GET', '/profile', ProfileSchema)),
+    profile: () => value(call('GET', '/profile', StoredProfileSchema)),
+
+    profileView: () => value(call('GET', '/profile/view', ProfileViewSchema)),
+
+    putProfile: async (doc) => {
+      await call('PUT', '/profile', z.unknown(), { body: doc });
+    },
   };
 }

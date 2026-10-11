@@ -83,4 +83,60 @@ describe('the API client', () => {
     const { f } = fakeFetch({ status: 200, body: { week: 'eight' } });
     await expect(createClient({ baseUrl: 'http://api', fetch: f }).week(8)).rejects.toMatchObject({ code: 'bad_response' });
   });
+
+  describe('the profile', () => {
+    // A stored profile with keys the app has no schema for, nested and in an odd order.
+    const doc = {
+      zeta: { deep: [1, { kept: true }] },
+      body: { weightKg: 80, bodyFat: { pct: 18 } },
+      openIssues: [{ id: 'a', text: 'Aches.', severity: 3 }],
+    };
+
+    it('reads the stored document as it came, not rebuilt', async () => {
+      const { f, calls } = fakeFetch({ status: 200, body: doc });
+      const got = await createClient({ baseUrl: 'http://api', token: 't', fetch: f }).profile();
+      expect(calls[0].url).toBe('http://api/v1/profile');
+      expect(JSON.stringify(got)).toBe(JSON.stringify(doc));
+    });
+
+    it('refuses a profile that is not one', async () => {
+      const { f } = fakeFetch({ status: 200, body: { holds: 'none' } });
+      await expect(createClient({ baseUrl: 'http://api', fetch: f }).profile()).rejects.toMatchObject({ code: 'bad_response' });
+    });
+
+    it('reads the view with its names', async () => {
+      const { f, calls } = fakeFetch({ status: 200, body: { profile: doc, names: { deadlift: 'Deadlift' } } });
+      const view = await createClient({ baseUrl: 'http://api', fetch: f }).profileView();
+      expect(calls[0].url).toBe('http://api/v1/profile/view');
+      expect(view.names).toEqual({ deadlift: 'Deadlift' });
+      expect(view.profile.openIssues?.[0].text).toBe('Aches.');
+    });
+
+    it('sends the whole document with a PUT', async () => {
+      const { f, calls } = fakeFetch({ status: 200, body: { ok: true } });
+      await createClient({ baseUrl: 'http://api', token: 't', fetch: f }).putProfile(doc);
+      expect(calls[0].url).toBe('http://api/v1/profile');
+      expect(calls[0].init.method).toBe('PUT');
+      expect(headerOf(calls[0], 'Content-Type')).toBe('application/json');
+      expect(headerOf(calls[0], 'Authorization')).toBe('Bearer t');
+      expect(calls[0].init.body).toBe(JSON.stringify(doc));
+    });
+
+    it('accepts a PUT answered with nothing', async () => {
+      const { f } = fakeFetch({ status: 200 });
+      await expect(createClient({ baseUrl: 'http://api', fetch: f }).putProfile(doc)).resolves.toBeUndefined();
+    });
+
+    it('turns a refused PUT into its status and the server’s words', async () => {
+      const { f } = fakeFetch(
+        { status: 422, body: { error: 'Too big for a day.', code: 'planning_request_too_big' } },
+        { status: 413, body: { error: 'A string is over 2000 characters.' } },
+        { status: 400, body: { error: 'Unknown key.', code: 'invalid' } },
+      );
+      const c = createClient({ baseUrl: 'http://api', fetch: f });
+      await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 422, code: 'planning_request_too_big', message: 'Too big for a day.' });
+      await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 413, code: 'http_413', message: 'A string is over 2000 characters.' });
+      await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 400, code: 'invalid' });
+    });
+  });
 });

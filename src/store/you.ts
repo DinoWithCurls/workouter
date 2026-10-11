@@ -1,3 +1,4 @@
+import { ApiError } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { getPattern } from '@/data';
 
@@ -9,7 +10,12 @@ import { getPattern } from '@/data';
  */
 
 export type Line = { label: string; text: string };
-export type Card = { key: string; kind: string; date: string; title: string; lines: Line[] };
+/** The profile entry a card stands for, which its buttons act on. */
+export type Target = { kind: 'issue' | 'hold' | 'excluded'; id: string };
+export type Card = { key: string; kind: string; date: string; title: string; lines: Line[]; target?: Target };
+
+/** Movement ids and their names, from the server's view of the profile. */
+export type Names = Record<string, string> | undefined;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -23,7 +29,9 @@ export function dayMonth(iso: string | undefined): string {
 /** "27 Aug · week 5", or whichever half is known. */
 const when = (iso?: string, week?: number) => [dayMonth(iso), week ? `week ${week}` : ''].filter(Boolean).join(' · ');
 
-const nameOf = (patternId: string) => getPattern(patternId)?.name ?? patternId.replace(/_/g, ' ');
+/** A movement's name: the server's, else the bundled library's, else its id in words. */
+export const nameOf = (patternId: string, names?: Names) =>
+  names?.[patternId] ?? getPattern(patternId)?.name ?? patternId.replace(/_/g, ' ');
 
 /** "Knee and achilles" from "knee-and-achilles-2026-08": an id, less its date, in words. */
 export function titleFromId(id: string): string {
@@ -41,11 +49,10 @@ const HOLD_LEVEL: Record<string, string> = {
 };
 
 /**
- * Everything shaping his training now, in the order the planner weighs it: what he
- * asked for (holds), then open issues, then movements never planned, then the
- * ones never put first.
+ * What is shaping his training right now, in the order the planner weighs it: what
+ * he asked for (holds), then open issues. Both can be edited and both end.
  */
-export function constraintCards(p: Profile | undefined): Card[] {
+export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
   if (!p) return [];
   const holds = (p.holds ?? []).map(
     (h): Card => ({
@@ -53,6 +60,7 @@ export function constraintCards(p: Profile | undefined): Card[] {
       kind: 'Hold',
       date: when(h.said, h.week),
       title: h.text,
+      target: { kind: 'hold', id: h.id },
       lines: lines(
         { label: 'Affects', text: h.scope ?? '' },
         { label: 'The coach', text: HOLD_LEVEL[h.level ?? 'hold'] ?? h.level ?? '' },
@@ -66,23 +74,31 @@ export function constraintCards(p: Profile | undefined): Card[] {
       kind: 'Issue',
       date: when(is.reported, is.week),
       title: titleFromId(is.id),
+      target: { kind: 'issue', id: is.id },
       lines: lines(
         { label: 'What', text: is.text },
-        { label: 'Affects', text: (is.observedOn ?? []).map(nameOf).join(', ') },
+        { label: 'Affects', text: (is.observedOn ?? []).map((id) => nameOf(id, names)).join(', ') },
         { label: 'The coach', text: is.handling ?? '' },
         { label: 'Clears when', text: is.clearsWhen ?? '' },
       ),
     }),
   );
+  return [...holds, ...issues];
+}
+
+/** What holds until he changes it: movements never planned, then the ones never put first. */
+export function alwaysCards(p: Profile | undefined, names?: Names): Card[] {
+  if (!p) return [];
   const excluded = (p.excludedMovements ?? []).map(
     (e): Card => ({
       key: `excluded:${e.patternId}`,
       kind: 'Never planned',
       date: '',
-      title: nameOf(e.patternId),
+      title: nameOf(e.patternId, names),
+      target: { kind: 'excluded', id: e.patternId },
       lines: lines(
         { label: 'Why', text: e.reason ?? '' },
-        { label: 'Instead', text: e.prescribeInstead ? nameOf(e.prescribeInstead) : '' },
+        { label: 'Instead', text: e.prescribeInstead ? nameOf(e.prescribeInstead, names) : '' },
       ),
     }),
   );
@@ -92,12 +108,12 @@ export function constraintCards(p: Profile | undefined): Card[] {
           key: 'never-first',
           kind: 'Never first',
           date: '',
-          title: p.deferredInPractice.patternIds.map(nameOf).join(', '),
+          title: p.deferredInPractice.patternIds.map((id) => nameOf(id, names)).join(', '),
           lines: lines({ label: 'The coach', text: p.deferredInPractice.handling ?? 'Never puts these first in a session' }),
         },
       ]
     : [];
-  return [...holds, ...issues, ...excluded, ...first];
+  return [...excluded, ...first];
 }
 
 /** What has cleared, newest first: kept so a recurrence is recognised. */
@@ -113,37 +129,60 @@ export function clearedCards(p: Profile | undefined): Card[] {
     }));
 }
 
-/** "Away until 1 Sep", or not set once that day has passed. `today` is "YYYY-MM-DD". */
-export function awayText(p: Profile | undefined, today: string): string {
+/** The time away still to come: its last day and note, or null once that day has passed. `today` is "YYYY-MM-DD". */
+export function awayNow(p: Profile | undefined, today: string): { until: string; note: string } | null {
   const until = p?.availability?.awayUntil;
-  return until && until >= today ? `Away until ${dayMonth(until)}` : 'Away · not set';
+  return until && until >= today ? { until, note: p?.availability?.note ?? '' } : null;
+}
+
+/** "Away until 1 Sep", or not set once that day has passed. */
+export function awayText(p: Profile | undefined, today: string): string {
+  const away = awayNow(p, today);
+  return away ? `Away until ${dayMonth(away.until)}` : 'Away · not set';
 }
 
 /* ----------------------------------------------------------------- profile */
 
-export type ProfileRow = { label: string; value: string };
+export type ProfileField = 'weight' | 'height' | 'trainingAge' | 'goals' | 'days' | 'split' | 'budget';
+export type ProfileRow = { key: ProfileField; label: string; value: string; editable: boolean };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const kg = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} kg`;
 
-/** Bodyweight, height, training age, goals, schedule and time per day, as the coach reads them. */
+/** The days with a time in the budget, in the order the profile lists them. */
+export const budgetDays = (p: Profile | undefined) =>
+  Object.entries(p?.schedule?.sessionBudget ?? {}).flatMap(([day, b]) => (typeof b.minutes === 'number' && b.minutes > 0 ? [{ day, minutes: b.minutes }] : []));
+
+/**
+ * Bodyweight, height, training age, goals, days per week, the split and time per day,
+ * as the coach reads them. The first four are shown even when empty, to be filled in;
+ * the schedule rows are only ever shown, and only when the profile has them.
+ */
 export function profileRows(p: Profile | undefined): ProfileRow[] {
   if (!p) return [];
   const s = p.schedule;
-  const budget = Object.entries(s?.sessionBudget ?? {})
-    .filter(([, b]) => b.minutes)
-    .map(([day, b]) => `${cap(day)} ${b.minutes} min`)
-    .join(' · ');
-  return [
-    { label: 'Bodyweight', value: p.body?.weightKg ? kg(p.body.weightKg) : '' },
-    { label: 'Height', value: p.body?.heightCm ? `${p.body.heightCm} cm` : '' },
-    { label: 'Training age', value: p.body?.trainingAge ? cap(p.body.trainingAge) : '' },
-    { label: 'Goals', value: (p.goals ?? []).map(cap).join('\n') },
-    {
-      label: 'Schedule',
-      value: s?.split?.length ? `${s.daysPerWeek ?? s.split.filter((d) => d !== 'rest').length} days · ${s.split.map(cap).join(', ')}` : '',
-    },
-    { label: 'Time per day', value: budget },
-  ].filter((r) => r.value);
+  const days = s?.daysPerWeek ?? (s?.split?.length ? s.split.filter((d) => d !== 'rest').length : undefined);
+  const rows: ProfileRow[] = [
+    { key: 'weight', label: 'Bodyweight', value: p.body?.weightKg ? kg(p.body.weightKg) : '', editable: true },
+    { key: 'height', label: 'Height', value: p.body?.heightCm ? `${p.body.heightCm} cm` : '', editable: true },
+    { key: 'trainingAge', label: 'Training age', value: p.body?.trainingAge ? cap(p.body.trainingAge) : '', editable: true },
+    { key: 'goals', label: 'Goals', value: (p.goals ?? []).map(cap).join('\n'), editable: true },
+    { key: 'days', label: 'Days per week', value: days ? String(days) : '', editable: false },
+    { key: 'split', label: 'Split', value: (s?.split ?? []).map(cap).join(', '), editable: false },
+    { key: 'budget', label: 'Time per day', value: budgetDays(p).map((b) => `${cap(b.day)} ${b.minutes} min`).join(' · '), editable: false },
+  ];
+  return rows.filter((r) => r.value || r.editable);
+}
+
+/* ------------------------------------------------------------------- saving */
+
+/** What to tell him when a save did not go through: the server's own words when it gave them. */
+export function saveFailure(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.status === 0) return 'Can’t reach the server, so nothing was saved.';
+    if (e.status === 400 || e.status === 413 || e.status === 422) return e.message;
+    return 'The server had a problem, and nothing was saved. Try again in a moment.';
+  }
+  return e instanceof Error ? e.message : 'Something went wrong, and nothing was saved.';
 }

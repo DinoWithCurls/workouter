@@ -22,6 +22,8 @@ import { LookProvider } from '@/theme/look';
 export const emptyServer = {
   weeks: async () => ({ weeks: [] }),
   profile: async () => ({}),
+  profileView: async () => ({ profile: {}, names: {} }),
+  putProfile: async () => {},
 } as unknown as Client;
 
 export const appNavigation = createNavigationContainerRef();

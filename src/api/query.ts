@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 
 import { mergeDay } from '@/sync/merge';
 import { ApiError, Client, PutDayLogResult } from './client';
-import { DayLog, JobStatus } from './schema';
+import { DayLog, JobStatus, Profile } from './schema';
 
 /**
  * Every read and write the app makes to the API goes through React Query. Reads
@@ -26,6 +26,7 @@ export const keys = {
   movements: (week: number, day: number) => ['movements', week, day] as const,
   job: (id: string) => ['job', id] as const,
   profile: ['profile'] as const,
+  profileView: ['profileView'] as const,
 };
 
 export type DayLogData = { log: DayLog; etag: string } | null;
@@ -131,6 +132,39 @@ export function useMovements(week: number, day: number, enabled = true) {
 export function useProfile() {
   const client = useClient();
   return useQuery({ queryKey: keys.profile, queryFn: () => client.profile() });
+}
+
+export function useProfileView() {
+  const client = useClient();
+  return useQuery({ queryKey: keys.profileView, queryFn: () => client.profileView() });
+}
+
+/** A change to the profile: the stored document in, the document to keep out. */
+export type ProfileEdit = (doc: Profile) => Profile;
+
+/**
+ * Changes the profile. The stored document is read fresh and the edit applied to it,
+ * so a field nothing here touches goes back as the server has it. Saving needs the
+ * server: with no connection it fails at once rather than waiting to be sent.
+ */
+export function useSaveProfile() {
+  const client = useClient();
+  const qc = useQueryClient();
+  return useMutation<Profile, Error, ProfileEdit>({
+    networkMode: 'always',
+    mutationFn: async (edit) => {
+      const next = edit(await client.profile());
+      await client.putProfile(next);
+      return next;
+    },
+    onSuccess: async (next) => {
+      qc.setQueryData(keys.profile, next);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: keys.profile }),
+        qc.invalidateQueries({ queryKey: keys.profileView }),
+      ]);
+    },
+  });
 }
 
 /** Polls a planning job while it runs; `since` is when it was started. */

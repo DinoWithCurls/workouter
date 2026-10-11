@@ -33,6 +33,7 @@ const server = (overrides: Partial<Client> = {}) =>
   ({
     ...emptyServer,
     profile: async () => profile,
+    profileView: async () => ({ profile, names: {} }),
     ...overrides,
   }) as Client;
 
@@ -44,7 +45,8 @@ it('shows what shapes his training, what the coach does with each, what cleared,
   await renderApp(server());
   await openYou();
 
-  expect(await screen.findByRole('header', { name: 'What’s shaping my training' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Right now' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Always' })).toBeOnTheScreen();
   expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual(
     expect.arrayContaining(['No increases for now.', 'Sore shoulder', 'Deadlift']),
   );
@@ -71,13 +73,15 @@ it('shows what shapes his training, what the coach does with each, what cleared,
   expect(screen.getByText('Away · not set')).toBeOnTheScreen();
   expect(screen.getByText('80 kg')).toBeOnTheScreen();
   expect(screen.getByText('180 cm')).toBeOnTheScreen();
-  expect(screen.getByText('3 days · Push, Pull, Legs, Rest')).toBeOnTheScreen();
+  expect(screen.getByText('Push, Pull, Legs, Rest')).toBeOnTheScreen();
+  expect(screen.getByText('Weekday 60 min')).toBeOnTheScreen();
 });
 
 it('says when the profile can’t be read, and Try again reads it once it can', async () => {
   await AsyncStorage.clear();
   let reachable = false;
-  await renderApp(server({ profile: () => (reachable ? Promise.resolve(profile) : Promise.reject(new ApiError(0, 'offline', 'no'))) }));
+  const read = <T,>(value: T) => (reachable ? Promise.resolve(value) : Promise.reject(new ApiError(0, 'offline', 'no')));
+  await renderApp(server({ profile: () => read(profile), profileView: () => read({ profile, names: {} }) }));
   await openYou();
 
   expect(await screen.findByText('Can’t reach the server, and this phone hasn’t read your profile yet.', {}, { timeout: 15_000 })).toBeOnTheScreen();
