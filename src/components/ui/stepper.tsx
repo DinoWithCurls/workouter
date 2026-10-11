@@ -57,7 +57,15 @@ export function Stepper({
     <View style={{ gap: 6 }}>
       <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{label}</Text>
       <View
-        style={{ height: 64, paddingHorizontal: 6, borderRadius: tokens.rL, backgroundColor: color(tokens.wheelBg) }}
+        style={{
+          height: 64,
+          paddingHorizontal: 6,
+          borderRadius: tokens.rL,
+          backgroundColor: color(tokens.wheelBg),
+          // Ringed: in a sheet the look's wheel colour can be the sheet's own.
+          borderWidth: 1.5,
+          borderColor: color('rule'),
+        }}
         className="flex-row items-center justify-between">
         {button(-1)}
         <Text

@@ -122,10 +122,13 @@ function SaveSheet({
           </Pressable>
         ) : null}
         <Pressable
+          key={saving ? 'saving' : 'idle'}
           onPress={onSave}
           disabled={!enabled}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !enabled, busy: saving }}
+          // Busy is only said while saving: left in the state as `false`, Android kept
+          // announcing the button as busy after a failed save.
+          accessibilityState={saving ? { disabled: true, busy: true } : { disabled: !enabled }}
           style={{
             height: 56,
             borderRadius: tokens.rBtn,
@@ -176,8 +179,12 @@ function Field({
           textAlignVertical: multiline ? 'top' : 'center',
           borderRadius: tokens.r,
           color: color('ink'),
-          backgroundColor: color(tokens.fieldBg),
-          boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+          // The look gives a field the sheet's own colour, so the box is drawn the same
+          // way in every look: a fill that differs from the sheet's, and a border (an
+          // inset shadow is not drawn on an Android text input).
+          backgroundColor: color(tokens.fieldBg === tokens.sheetBg ? 'ground' : tokens.fieldBg),
+          borderWidth: 1.5,
+          borderColor: color('rule'),
         }}
       />
       {hint ? <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{hint}</Text> : null}

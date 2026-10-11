@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { StyleSheet } from 'react-native';
 import { onlineManager } from '@tanstack/react-query';
 
 import { ApiError, type Client } from '@/api/client';
@@ -196,6 +197,18 @@ describe('the page', () => {
     expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add time away' })).toBeNull();
     expect(screen.getByText('Bodyweight')).toBeOnTheScreen();
+  });
+});
+
+describe('a text field in a sheet', () => {
+  it('is drawn as a box: a ring, and a fill other than the sheet’s own', async () => {
+    await start();
+    await press('Edit: Sore shoulder');
+    const style = StyleSheet.flatten(screen.getByLabelText('What').props.style);
+    expect(style).toMatchObject({ borderWidth: 1.5 });
+    expect(style.borderColor).toBeTruthy();
+    expect(style.backgroundColor).toBeTruthy();
+    expect(style).toMatchObject({ fontSize: 16, paddingHorizontal: 14 });
   });
 });
 
@@ -663,8 +676,10 @@ describe('saving', () => {
     expect(screen.getByRole('header', { name: 'Edit issue' })).toBeOnTheScreen();
     expect(screen.getByLabelText('What').props.value).toBe('A much longer description.');
     expect(screen.getByLabelText('Clears when').props.value).toBe('Whenever.');
-    // The button is back, the page behind is unchanged.
+    // The button is back, no longer busy in what the phone's accessibility tree says.
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toEqual({ disabled: false });
+    // The page behind is unchanged.
     expect(server.state.puts).toHaveLength(0);
     expect(within(card('Sore shoulder')).getByText('What Shoulder aches on Machine Chest Press.')).toBeOnTheScreen();
 
