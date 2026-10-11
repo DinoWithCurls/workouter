@@ -66,6 +66,7 @@ export function Sheet({
           boxShadow: tokens.sheetTop ? edgeShadow(tokens.sheetTop, color) : undefined,
         }}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 20 + bottom, gap: 12 }}>
           <View style={{ minHeight: 48 }} className="flex-row items-center justify-between">
             <Text

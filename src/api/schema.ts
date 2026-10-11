@@ -204,6 +204,23 @@ export const ProfileSchema = z.looseObject({
   deferredInPractice: z.looseObject({ patternIds: z.array(z.string()), handling: z.string().optional() }).optional(),
 });
 
+/**
+ * What `GET /profile/view` answers: the profile for showing, with movement ids in
+ * its prose already replaced by names, and the name of every id it holds exactly.
+ * Never sent back: an edit starts from `GET /profile`.
+ */
+export const ProfileViewSchema = z.object({
+  profile: ProfileSchema,
+  names: z.record(z.string(), z.string()).default({}),
+});
+
+/**
+ * The stored profile as the server keeps it, handed on untouched. Checked against
+ * `ProfileSchema`, but not rebuilt by it: an edit sends the whole document back, and
+ * a key the app doesn't draw must reach the server as it came.
+ */
+export const StoredProfileSchema = z.custom<Profile>((v) => ProfileSchema.safeParse(v).success);
+
 export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
 
 export type Weeks = z.infer<typeof WeeksSchema>;
@@ -219,3 +236,4 @@ export type Job = z.infer<typeof JobSchema>;
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 export type Movements = z.infer<typeof MovementsSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
+export type ProfileView = z.infer<typeof ProfileViewSchema>;

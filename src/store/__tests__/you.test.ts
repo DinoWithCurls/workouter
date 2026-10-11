@@ -1,6 +1,8 @@
 import type { Profile } from '@/api/schema';
 
-import { awayText, clearedCards, constraintCards, dayMonth, profileRows, titleFromId } from '../you';
+import { ApiError } from '@/api/client';
+
+import { alwaysCards, awayNow, awayText, budgetDays, clearedCards, dayMonth, nameOf, profileRows, rightNowCards, saveFailure, titleFromId } from '../you';
 
 /** A made-up profile in the shape the server keeps. */
 const profile: Profile = {
@@ -50,12 +52,15 @@ describe('dayMonth and titleFromId', () => {
   });
 });
 
-describe('constraintCards', () => {
-  it('lists holds, then issues, then movements never planned, then the ones never first', () => {
-    expect(constraintCards(profile).map((c) => `${c.kind}: ${c.title}`)).toEqual([
-      'Hold: Go easy on legs.',
-      'Hold: No increases.',
-      'Issue: Sore shoulder',
+describe('rightNowCards and alwaysCards', () => {
+  const titles = (cards: { kind: string; title: string }[]) => cards.map((c) => `${c.kind}: ${c.title}`);
+
+  it('lists holds, then issues, as right now', () => {
+    expect(titles(rightNowCards(profile))).toEqual(['Hold: Go easy on legs.', 'Hold: No increases.', 'Issue: Sore shoulder']);
+  });
+
+  it('lists movements never planned, then the ones never put first, as always', () => {
+    expect(titles(alwaysCards(profile))).toEqual([
       'Never planned: Deadlift',
       'Never planned: Leg Press',
       'Never first: Leg Press, Goblet Squat',
@@ -63,9 +68,10 @@ describe('constraintCards', () => {
   });
 
   it('says what the coach does with a hold, by its level, and when it ends', () => {
-    const [light, plain] = constraintCards(profile);
+    const [light, plain] = rightNowCards(profile);
     expect(light).toMatchObject({
       date: '1 Oct · week 6',
+      target: { kind: 'hold', id: 'hold-legs' },
       lines: [
         { label: 'Affects', text: 'legs' },
         { label: 'The coach', text: 'Keeps them, one rung lighter' },
@@ -77,11 +83,12 @@ describe('constraintCards', () => {
   });
 
   it('gives an issue what it is, what it affects, how it is handled and when it clears', () => {
-    expect(constraintCards(profile)[2]).toEqual({
+    expect(rightNowCards(profile)[2]).toEqual({
       key: 'issue:sore-shoulder-2026-10',
       kind: 'Issue',
       date: '2 Oct · week 6',
       title: 'Sore shoulder',
+      target: { kind: 'issue', id: 'sore-shoulder-2026-10' },
       lines: [
         { label: 'What', text: 'Front of the right shoulder aches on pressing.' },
         { label: 'Affects', text: 'Seated Chest Press, not a movement' },
@@ -91,19 +98,32 @@ describe('constraintCards', () => {
     });
   });
 
-  it('says why a movement is never planned and what comes instead', () => {
-    const cards = constraintCards(profile);
-    expect(cards[3].lines).toEqual([
+  it('says why a movement is never planned and what comes instead; never first has no target', () => {
+    const cards = alwaysCards(profile);
+    expect(cards[0]).toMatchObject({ target: { kind: 'excluded', id: 'deadlift' } });
+    expect(cards[0].lines).toEqual([
       { label: 'Why', text: 'Lower back.' },
       { label: 'Instead', text: 'Chest-Supported Row' },
     ]);
-    expect(cards[4].lines).toEqual([]);
-    expect(cards[5].lines).toEqual([{ label: 'The coach', text: 'Never puts these first in a session' }]);
+    expect(cards[1].lines).toEqual([]);
+    expect(cards[2].lines).toEqual([{ label: 'The coach', text: 'Never puts these first in a session' }]);
+    expect(cards[2].target).toBeUndefined();
   });
 
-  it('is empty with no profile or nothing in it', () => {
-    expect(constraintCards(undefined)).toEqual([]);
-    expect(constraintCards({})).toEqual([]);
+  it('names a movement from the server’s names first, then the library, then its id', () => {
+    const names = { deadlift: 'Conventional deadlift', mystery_lift: 'Mystery lift' };
+    expect(nameOf('deadlift', names)).toBe('Conventional deadlift');
+    expect(nameOf('deadlift')).toBe('Deadlift');
+    expect(nameOf('not_a_movement', names)).toBe('not a movement');
+    expect(alwaysCards(profile, names)[0].title).toBe('Conventional deadlift');
+    expect(rightNowCards(profile, { not_a_movement: 'Mystery lift' })[2].lines[1].text).toBe('Seated Chest Press, Mystery lift');
+  });
+
+  it('are empty with no profile or nothing in it', () => {
+    for (const f of [rightNowCards, alwaysCards]) {
+      expect(f(undefined)).toEqual([]);
+      expect(f({})).toEqual([]);
+    }
   });
 });
 
@@ -125,32 +145,74 @@ describe('clearedCards', () => {
   });
 });
 
-describe('awayText', () => {
+describe('awayText and awayNow', () => {
   it('says until when while away, and not set once that day has passed', () => {
     expect(awayText(profile, '2026-10-08')).toBe('Away until 20 Oct');
     expect(awayText(profile, '2026-10-20')).toBe('Away until 20 Oct');
     expect(awayText(profile, '2026-10-21')).toBe('Away · not set');
     expect(awayText({}, '2026-10-08')).toBe('Away · not set');
   });
+
+  it('gives the day and note while away, and null after', () => {
+    const withNote: Profile = { availability: { awayUntil: '2026-10-20', note: 'Holiday' } };
+    expect(awayNow(withNote, '2026-10-08')).toEqual({ until: '2026-10-20', note: 'Holiday' });
+    expect(awayNow(profile, '2026-10-08')).toEqual({ until: '2026-10-20', note: '' });
+    expect(awayNow(withNote, '2026-10-21')).toBeNull();
+  });
 });
 
 describe('profileRows', () => {
-  it('shows bodyweight, height, training age, goals, schedule and time per day', () => {
+  it('shows bodyweight, height, training age, goals, then days, split and time per day, which can’t be edited', () => {
     expect(profileRows(profile)).toEqual([
-      { label: 'Bodyweight', value: '80 kg' },
-      { label: 'Height', value: '180 cm' },
-      { label: 'Training age', value: 'Two years' },
-      { label: 'Goals', value: 'Build strength\nRun a 10k' },
-      { label: 'Schedule', value: '3 days · Push, Pull, Legs, Rest' },
-      { label: 'Time per day', value: 'Weekday 60 min · Saturday 90 min' },
+      { key: 'weight', label: 'Bodyweight', value: '80 kg', editable: true },
+      { key: 'height', label: 'Height', value: '180 cm', editable: true },
+      { key: 'trainingAge', label: 'Training age', value: 'Two years', editable: true },
+      { key: 'goals', label: 'Goals', value: 'Build strength\nRun a 10k', editable: true },
+      { key: 'days', label: 'Days per week', value: '3', editable: false },
+      { key: 'split', label: 'Split', value: 'Push, Pull, Legs, Rest', editable: false },
+      { key: 'budget', label: 'Time per day', value: 'Weekday 60 min · Saturday 90 min', editable: false },
     ]);
   });
 
   it('writes a weight with a decimal as it is', () => {
-    expect(profileRows({ body: { weightKg: 90.5 } })).toEqual([{ label: 'Bodyweight', value: '90.5 kg' }]);
+    expect(profileRows({ body: { weightKg: 90.5 } })[0]).toEqual({ key: 'weight', label: 'Bodyweight', value: '90.5 kg', editable: true });
   });
 
-  it('leaves out what the profile doesn’t say', () => {
-    expect(profileRows({ body: { heightCm: 170 } })).toEqual([{ label: 'Height', value: '170 cm' }]);
+  it('keeps an empty field to fill in, but leaves out schedule rows the profile doesn’t have', () => {
+    expect(profileRows({ body: { heightCm: 170 } }).map((r) => [r.key, r.value])).toEqual([
+      ['weight', ''],
+      ['height', '170 cm'],
+      ['trainingAge', ''],
+      ['goals', ''],
+    ]);
+  });
+
+  it('counts the training days in the split when the profile gives no number', () => {
+    expect(profileRows({ schedule: { split: ['push', 'rest', 'pull'] } }).find((r) => r.key === 'days')?.value).toBe('2');
+  });
+
+  it('lists the days that have a time, as the budget keeps them', () => {
+    expect(budgetDays(profile)).toEqual([
+      { day: 'weekday', minutes: 60 },
+      { day: 'saturday', minutes: 90 },
+    ]);
+    expect(budgetDays({ schedule: { sessionBudget: { sunday: {} } } })).toEqual([]);
+  });
+});
+
+describe('saveFailure', () => {
+  it('gives the server’s words for a refusal it explained', () => {
+    for (const status of [400, 413, 422]) {
+      expect(saveFailure(new ApiError(status, 'x', 'Today’s request would be too big.'))).toBe('Today’s request would be too big.');
+    }
+  });
+
+  it('says nothing was saved when there is no connection or the server failed', () => {
+    expect(saveFailure(new ApiError(0, 'offline', 'Network request failed'))).toBe('Can’t reach the server, so nothing was saved.');
+    expect(saveFailure(new ApiError(503, 'http_503', 'Service Unavailable'))).toMatch(/nothing was saved/);
+  });
+
+  it('passes on a plain error’s message', () => {
+    expect(saveFailure(new Error('That issue is no longer in your profile.'))).toBe('That issue is no longer in your profile.');
   });
 });
