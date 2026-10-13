@@ -78,12 +78,12 @@ it('lists the weeks newest first, opens a past one as plan against done, and the
   await openHistory();
   expect(await screen.findByRole('header', { name: 'History' })).toBeOnTheScreen();
   expect(weekRows().map((r) => r.props.accessibilityLabel)).toEqual([
-    'Week 6, build, this week. 0 of 1 day trained · 0 sets',
-    'Week 5, ease. 1 of 2 days trained · 5 sets',
+    'Week 6, this week. 0 of 1 day trained · 0 sets',
+    'Week 5, lighter. 1 of 2 days trained · 5 sets',
   ]);
 
   await fireEvent.press(weekRows()[1]);
-  expect(await screen.findByRole('header', { name: 'Week 5 · ease' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Week 5 · lighter' })).toBeOnTheScreen();
   expect(screen.getByText('1 of 2 days trained · 5 sets')).toBeOnTheScreen();
   expect(await screen.findByLabelText('Seated Chest Press: 40×12  40×11  40×10. 3 × 8–12 @ 40')).toBeOnTheScreen();
   expect(screen.getByLabelText('Face Pull: swapped for Single-Arm Row. 3 × 12–15 @ 20')).toBeOnTheScreen();
@@ -125,7 +125,7 @@ it('says when the server can’t be reached, and Try again reads the weeks once 
   expect(await screen.findByText('Can’t reach the server, and this phone hasn’t read your weeks yet.', {}, afterRetries)).toBeOnTheScreen();
   reachable = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByRole('button', { name: /^Week 5, ease\./ })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /^Week 5, lighter\./ })).toBeOnTheScreen();
   expect(screen.queryByText(/Can’t reach/)).toBeNull();
 }, 30_000);
 
@@ -149,6 +149,6 @@ it('says when a past week itself can’t be read', async () => {
   await openHistory();
   await fireEvent.press((await screen.findAllByRole('button', { name: /^Week 5, / }))[0]);
 
-  expect(await screen.findByRole('header', { name: 'Week 5 · ease' })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'Week 5 · lighter' })).toBeOnTheScreen();
   expect(await screen.findByText('Can’t reach the server, and this phone hasn’t read Week 5 yet.', {}, afterRetries)).toBeOnTheScreen();
 }, 30_000);

@@ -20,13 +20,16 @@ export function weekLine(w: WeekRow): string {
   return `${trained} · ${plural(w.sets, 'set')}`;
 }
 
-export type HistoryWeek = { week: number; phase: string; line: string; current: boolean };
+/** What a week is called beside its number: only the lighter one is named. */
+export const weekKind = (phase: string): string | null => (phase === 'ease' ? 'lighter' : null);
+
+export type HistoryWeek = { week: number; kind: string | null; line: string; current: boolean };
 
 /** Newest first. `current` is the week the Week tab shows; it opens there, not here. */
 export function historyWeeks(weeks: Weeks | undefined, current: number | undefined): HistoryWeek[] {
   return [...(weeks?.weeks ?? [])]
     .sort((a, b) => b.week - a.week)
-    .map((w) => ({ week: w.week, phase: w.phase, line: weekLine(w), current: w.week === current }));
+    .map((w) => ({ week: w.week, kind: weekKind(w.phase), line: weekLine(w), current: w.week === current }));
 }
 
 /* ------------------------------------------------------------- one past day */

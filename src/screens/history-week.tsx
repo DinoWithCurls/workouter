@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDayLog, useDayPlan, useWeek, useWeeks } from '@/api/query';
 import type { Week } from '@/api/schema';
 import { PageHeader } from '@/components/ui/page-header';
-import { historyDay, weekLine, type Tone } from '@/store/history';
+import { historyDay, weekKind, weekLine, type Tone } from '@/store/history';
 import { sepLineStyle, type Paint } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
@@ -25,6 +25,7 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
   const { top, bottom } = useSafeAreaInsets();
   const view = useWeek(week);
   const row = useWeeks().data?.weeks.find((w) => w.week === week);
+  const kind = row ? weekKind(row.phase) : null;
   // Rest days are left out unless something was logged on one.
   const days = view.data?.days.filter((d) => d.type !== 'rest' || d.log !== 'none') ?? [];
 
@@ -36,7 +37,7 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
           accessibilityRole="header"
           style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, lineHeight: 32, color: color('ink') }}>
           Week {week}
-          {row ? ` · ${row.phase}` : ''}
+          {kind ? ` · ${kind}` : ''}
         </Text>
         {row ? (
           <Text style={{ ...font('num', 400), marginTop: 4, fontSize: 15, color: color('inkMuted') }}>{weekLine(row)}</Text>

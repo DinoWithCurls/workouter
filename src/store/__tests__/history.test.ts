@@ -26,9 +26,9 @@ describe('historyWeeks', () => {
   it('lists newest first and tags the week the Week tab shows', () => {
     const weeks = { weeks: [row(5, 6, 3, 45, 'ease'), row(7, 6, 0, 0), row(6, 6, 6, 83)] };
     expect(historyWeeks(weeks, 7)).toEqual([
-      { week: 7, phase: 'build', line: '0 of 6 days trained · 0 sets', current: true },
-      { week: 6, phase: 'build', line: '6 of 6 days trained · 83 sets', current: false },
-      { week: 5, phase: 'ease', line: '3 of 6 days trained · 45 sets', current: false },
+      { week: 7, kind: null, line: '0 of 6 days trained · 0 sets', current: true },
+      { week: 6, kind: null, line: '6 of 6 days trained · 83 sets', current: false },
+      { week: 5, kind: 'lighter', line: '3 of 6 days trained · 45 sets', current: false },
     ]);
   });
 

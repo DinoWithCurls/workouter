@@ -166,10 +166,16 @@ describe('what the phone keeps', () => {
         'six:1': { key: 'k', startedAt: 1, looked: false },
         '6:3': { startedAt: 1 },
         '6:4': 'nope',
+        '7:1': { key: 'k3', startedAt: 7, phase: 'ease' },
+        '7:2': { key: 'k4', startedAt: 8, phase: 'build' },
+        '7:3': { key: 'k5', startedAt: 9, phase: 'heavy' },
       }),
     ).toEqual({
       '6:1': { key: 'k', job: 'j1', startedAt: 5, looked: true },
       '6:2': { key: 'k2', startedAt: 6, looked: false },
+      '7:1': { key: 'k3', startedAt: 7, looked: false, phase: 'ease' },
+      '7:2': { key: 'k4', startedAt: 8, looked: false, phase: 'build' },
+      '7:3': { key: 'k5', startedAt: 9, looked: false },
     });
     expect(parseEntries(null)).toEqual({});
     expect(parseEntries('x')).toEqual({});

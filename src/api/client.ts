@@ -14,6 +14,7 @@ import {
   JobStatusSchema,
   Movements,
   MovementsSchema,
+  Phase,
   Profile,
   ProfileView,
   ProfileViewSchema,
@@ -62,7 +63,7 @@ export type Client = {
   /** `ifMatch` is the ETag of the day as last read or written, absent for a first write. */
   putDayLog(week: number, day: number, log: DayLog, ifMatch?: string): Promise<PutDayLogResult>;
   /** The same `idempotencyKey` again returns the job it started. */
-  planDays(week: number, days: number[], idempotencyKey: string): Promise<Job>;
+  planDays(week: number, days: number[], idempotencyKey: string, phase?: Phase): Promise<Job>;
   job(id: string): Promise<JobStatus>;
   movements(week: number, day: number): Promise<Movements>;
   /** The stored document, as the server keeps it: what an edit starts from. */
@@ -141,10 +142,10 @@ export function createClient(config: ClientConfig): Client {
       return { etag: headers.get('ETag') ?? '', stored: stored as DayLogStored };
     },
 
-    planDays: (week, days, idempotencyKey) =>
+    planDays: (week, days, idempotencyKey, phase) =>
       value(
         call('POST', '/jobs', JobSchema, {
-          body: { kind: 'plan', week, days },
+          body: { kind: 'plan', week, days, ...(phase ? { phase } : {}) },
           headers: { 'Idempotency-Key': idempotencyKey },
         }),
       ),

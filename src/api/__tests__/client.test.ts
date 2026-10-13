@@ -76,7 +76,13 @@ describe('the API client', () => {
     const job = await createClient({ baseUrl: 'http://api', fetch: f }).planDays(8, [1, 2], 'key-1');
     expect(job.status).toBe('running');
     expect(headerOf(calls[0], 'Idempotency-Key')).toBe('key-1');
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ kind: 'plan', week: 8, days: [1, 2] });
+    expect(calls[0].init.body).toBe('{"kind":"plan","week":8,"days":[1,2]}');
+  });
+
+  it('sends the kind of week only when one is asked for', async () => {
+    const { f, calls } = fakeFetch({ status: 202, body: example('job.json') });
+    await createClient({ baseUrl: 'http://api', fetch: f }).planDays(8, [1], 'key-1', 'ease');
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ kind: 'plan', week: 8, days: [1], phase: 'ease' });
   });
 
   it('refuses a response that does not match the contract', async () => {

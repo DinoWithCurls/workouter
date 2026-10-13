@@ -57,7 +57,7 @@ export default function HistoryScreen() {
                 key={w.week}
                 onPress={() => open(w)}
                 accessibilityRole="button"
-                accessibilityLabel={`Week ${w.week}, ${w.phase}${w.current ? ', this week' : ''}. ${w.line}`}
+                accessibilityLabel={`Week ${w.week}${w.kind ? `, ${w.kind}` : ''}${w.current ? ', this week' : ''}. ${w.line}`}
                 style={{ minHeight: 72, paddingVertical: 10, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
                 className="flex-row items-center justify-between">
                 <View style={{ gap: 3 }} className="flex-shrink">
@@ -65,7 +65,9 @@ export default function HistoryScreen() {
                     <Text style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 20, color: color('ink') }}>
                       Week {w.week}
                     </Text>
-                    <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{w.phase}</Text>
+                    {w.kind ? (
+                      <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{w.kind}</Text>
+                    ) : null}
                     {w.current ? (
                       <Text style={{ ...font('text', 700), fontSize: 13, color: color(tokens.sigText) }}>this week</Text>
                     ) : null}

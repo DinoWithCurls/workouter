@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 
 import { mergeDay } from '@/sync/merge';
 import { ApiError, Client, PutDayLogResult } from './client';
-import { DayLog, Job, JobStatus, Profile } from './schema';
+import { DayLog, Job, JobStatus, Phase, Profile } from './schema';
 
 /**
  * Every read and write the app makes to the API goes through React Query. Reads
@@ -31,7 +31,7 @@ export const keys = {
 
 export type DayLogData = { log: DayLog; etag: string } | null;
 export type SaveDayLog = { week: number; day: number; log: DayLog };
-export type PlanDays = { week: number; days: number[]; idempotencyKey: string };
+export type PlanDays = { week: number; days: number[]; idempotencyKey: string; phase?: Phase };
 
 /** Worth trying again as it is: no response, the server down, or asked to wait. */
 export const transient = (e: unknown) =>
@@ -89,7 +89,7 @@ export function makeQueryClient(client: Client): QueryClient {
   });
   qc.setMutationDefaults(['planDays'], {
     // The key travels in the variables, so a retried or resumed request reuses it.
-    mutationFn: (v: PlanDays) => client.planDays(v.week, v.days, v.idempotencyKey),
+    mutationFn: (v: PlanDays) => client.planDays(v.week, v.days, v.idempotencyKey, v.phase),
     // A 429 is a refusal with its own words (rate limit, budget): shown, not waited out.
     retry: (n, e) => transient(e) && !(e instanceof ApiError && e.status === 429) && n < 3,
   });

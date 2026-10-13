@@ -137,7 +137,7 @@ describe('Plan this day', () => {
     expect(screen.getByText("Day 1 · Push isn't planned yet.")).toBeOnTheScreen();
     await press('Plan this day');
 
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [1], expect.any(String)));
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [1], expect.any(String), undefined));
     // The finished day goes first; without that it would wait out its pause.
     expect(world.putDayLog).toHaveBeenCalledTimes(1);
     expect(world.putDayLog.mock.invocationCallOrder[0]).toBeLessThan(world.planDays.mock.invocationCallOrder[0]);
@@ -337,7 +337,7 @@ describe('Plan again and Re-plan', () => {
     await menu();
     await press('Re-plan Day 2');
     await press('PLAN AGAIN');
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String)));
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String), undefined));
     await waitFor(() => expect(route()).toMatchObject({ name: 'Planning', params: { week: 6, day: 2 } }));
   });
 
@@ -354,7 +354,7 @@ describe('Plan again and Re-plan', () => {
     expect(world.planDays).not.toHaveBeenCalled();
     await press('Plan again');
     await press('PLAN AGAIN');
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String)));
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String), undefined));
     await waitFor(() => expect(route()?.name).toBe('Planning'));
   });
 
@@ -410,8 +410,8 @@ describe('Start Week', () => {
     expect(screen.getByText(text)).toBeOnTheScreen();
 
     await press('Start Week 7');
-    await press('START WEEK 7');
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(7, [1], expect.any(String)));
+    await press(/^Normal week/);
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(7, [1], expect.any(String), 'build'));
     await waitFor(() => expect(route()).toMatchObject({ name: 'Planning', params: { week: 7, day: 1 } }));
     expect(await screen.findByRole('header', { name: 'Planning Week 7 · Day 1' })).toBeOnTheScreen();
 
@@ -435,9 +435,29 @@ describe('Start Week', () => {
     await menu();
     await press('Start Week 7 now');
     expect(screen.getByText('Start Week 7?')).toBeOnTheScreen();
-    await press('START WEEK 7');
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(7, [1], expect.any(String)));
+    await press(/^Lighter week/);
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(7, [1], expect.any(String), 'ease'));
     await waitFor(() => expect(route()).toMatchObject({ name: 'Planning', params: { week: 7, day: 1 } }));
+  });
+
+  it('offers a normal or a lighter week, and Not now plans nothing', async () => {
+    const world = done(REST);
+    await open(world, { completed: ['6:1', '6:2'] });
+    await press('Start Week 7');
+    expect(screen.getByText('Loads go up where you\'ve earned it.')).toBeOnTheScreen();
+    expect(screen.getByText('For pain or real soreness, not a missed day. Lighter loads, 12-15 reps.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'START WEEK 7' })).toBeNull();
+    await press('NOT NOW');
+    expect(world.planDays).not.toHaveBeenCalled();
+    expect(screen.queryByText('Start Week 7?')).toBeNull();
+  });
+
+  it('remembers the kind of week with the request', async () => {
+    const world = done(REST);
+    await open(world, { completed: ['6:1', '6:2'] });
+    await press('Start Week 7');
+    await press(/^Lighter week/);
+    await waitFor(async () => expect((await stored())['7:1']).toMatchObject({ phase: 'ease' }));
   });
 });
 
@@ -470,9 +490,17 @@ describe('across a restart', () => {
     world.jobs.j1 = status('j1', 6, 1, 'running');
     await open(world, { planning: { '6:1': { key: 'key-from-before', startedAt: Date.now(), looked: false } } });
 
-    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [1], 'key-from-before'));
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [1], 'key-from-before', undefined));
     expect(await screen.findByRole('button', { name: /^Day 1 planning/ })).toBeOnTheScreen();
     await waitFor(async () => expect((await stored())['6:1']).toMatchObject({ key: 'key-from-before', job: 'j1' }));
+  });
+});
+
+describe('a lighter week cut short', () => {
+  it('is asked again with the same key and the same kind of week', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    await open(world, { planning: { '7:1': { key: 'key-from-before', startedAt: Date.now(), looked: false, phase: 'ease' } } });
+    await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(7, [1], 'key-from-before', 'ease'));
   });
 });
 

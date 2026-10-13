@@ -21,6 +21,7 @@ import { ROUND_ICON_SCALE } from '@/components/ui/type-scale';
 import { RackPanel } from '@/components/ui/rack';
 import { readTextFile } from '@/lib/export';
 import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
+import { weekKind } from '@/store/history';
 import { useStore, useStoreActions } from '@/store/store';
 import { useLook } from '@/theme/look';
 
@@ -310,7 +311,8 @@ function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
     <RackPanel className="gap-3 p-4" offset={3}>
       <View className="flex-row items-center justify-between">
         <Text className="text-lg font-black text-ink">
-          Week {plan.week} · {plan.phase}
+          Week {plan.week}
+          {weekKind(plan.phase) ? ` · ${weekKind(plan.phase)}` : ''}
         </Text>
         <View className="rounded-full border-[2.5px] border-ink bg-action px-2 py-0.5">
           <Text className="text-[10px] font-black tracking-wider text-ink">✓ VALID</Text>

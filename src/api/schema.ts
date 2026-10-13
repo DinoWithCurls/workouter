@@ -241,6 +241,8 @@ export type LogEntry = z.infer<typeof LogEntrySchema>;
 export type DayLog = z.infer<typeof DayLogSchema>;
 export type DayLogStored = z.infer<typeof DayLogStoredSchema>;
 export type Reason = z.infer<typeof ReasonSchema>;
+/** What a week asks of him: a normal one, or the lighter one he picks for pain or soreness. */
+export type Phase = 'build' | 'ease';
 export type Job = z.infer<typeof JobSchema>;
 export type JobStep = z.infer<typeof JobStepSchema>;
 export type JobStatus = z.infer<typeof JobStatusSchema>;

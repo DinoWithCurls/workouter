@@ -1,4 +1,4 @@
-import type { JobStatus, JobStep } from '@/api/schema';
+import type { JobStatus, JobStep, Phase } from '@/api/schema';
 import { defaultImplementFor, getPattern } from '@/data';
 import type { PlanDay, PlanExercise } from '@/schema';
 
@@ -23,6 +23,8 @@ export type Entry = {
   startedAt: number;
   /** The result has been looked over (Got it), so its line is gone. */
   looked: boolean;
+  /** The kind of week he picked when starting it; kept so a request cut short is made again as it was. */
+  phase?: Phase;
 };
 
 /** By `${week}:${day}`. */
@@ -37,7 +39,13 @@ export function parseEntries(raw: unknown): Entries {
   for (const [k, v] of Object.entries(raw)) {
     const e = v as Partial<Entry> | null;
     if (!/^\d+:\d+$/.test(k) || !e || typeof e.key !== 'string' || typeof e.startedAt !== 'number') continue;
-    entries[k] = { key: e.key, startedAt: e.startedAt, looked: e.looked === true, ...(typeof e.job === 'string' ? { job: e.job } : {}) };
+    entries[k] = {
+      key: e.key,
+      startedAt: e.startedAt,
+      looked: e.looked === true,
+      ...(typeof e.job === 'string' ? { job: e.job } : {}),
+      ...(e.phase === 'build' || e.phase === 'ease' ? { phase: e.phase } : {}),
+    };
   }
   return entries;
 }

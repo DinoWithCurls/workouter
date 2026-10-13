@@ -40,7 +40,7 @@ it('opens on the first day not done, and every tile shows its day', async () => 
   await renderApp();
 
   expect(await screen.findByRole('header', { name: 'Week 3' })).toBeOnTheScreen();
-  expect(screen.getByText('build')).toBeOnTheScreen();
+  expect(screen.queryByText(/build|normal/i)).toBeNull();
   expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
     'Day 1, Shoulders, planned',
     'Day 2, Pull, planned',
@@ -86,6 +86,16 @@ it('opens on the first day not done, and every tile shows its day', async () => 
   expect(screen.getByRole('button', { name: 'Leg Press, 0 of 3 sets' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Plank, 0 of 3 sets' })).toBeOnTheScreen();
   expect(resume()).toHaveAccessibleName('Resume Leg Press, set 1');
+});
+
+it('names a lighter week beside its number', async () => {
+  await seed();
+  await AsyncStorage.setItem('workouter:plan:3', JSON.stringify({ ...validPlanJson, phase: 'ease' }));
+  await renderApp();
+
+  expect(await screen.findByRole('header', { name: 'Week 3' })).toBeOnTheScreen();
+  expect(screen.getByText('lighter')).toBeOnTheScreen();
+  expect(screen.queryByText('ease')).toBeNull();
 });
 
 it('Resume and the rows open Logging, and the day follows what was logged', async () => {

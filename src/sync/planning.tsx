@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { ApiError } from '@/api/client';
 import { jobGone, keys, useJob, usePlanDays } from '@/api/query';
-import type { JobStatus } from '@/api/schema';
+import type { JobStatus, Phase } from '@/api/schema';
 import { Dialog } from '@/components/ui/dialog';
 import { dayTint } from '@/store/logging';
 import {
@@ -38,8 +38,8 @@ export type Started = { status: 'started' } | { status: 'busy' } | { status: 're
 
 type Planning = {
   entries: Entries;
-  /** Starts the planner on a day. Day logs still waiting to be sent go first. */
-  start: (week: number, day: number) => Promise<Started>;
+  /** Starts the planner on a day; `phase` is the kind of week, asked only when starting one. Day logs still waiting to be sent go first. */
+  start: (week: number, day: number, phase?: Phase) => Promise<Started>;
   /** The day's result has been looked over: its line goes. */
   lookedOver: (week: number, day: number) => void;
   /** Calls back whenever a job he was waiting on ends well. Returns the way to stop listening. */
@@ -76,7 +76,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       const k = entryKey(week, day);
       sending.current.add(k);
       try {
-        const job = await mutateAsync({ week, days: [day], idempotencyKey: entry.key });
+        const job = await mutateAsync({ week, days: [day], idempotencyKey: entry.key, phase: entry.phase });
         change((e) => (e[k]?.key === entry.key ? { ...e, [k]: { ...e[k], job: job.id } } : e));
         return { status: 'started' };
       } catch (e) {
@@ -95,12 +95,12 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   );
 
   const start = useCallback(
-    async (week: number, day: number): Promise<Started> => {
+    async (week: number, day: number, phase?: Phase): Promise<Started> => {
       const k = entryKey(week, day);
       if (sending.current.has(k)) return { status: 'busy' };
       sending.current.add(k);
       retrySends();
-      const entry: Entry = { key: newKey(), startedAt: Date.now(), looked: false };
+      const entry: Entry = { key: newKey(), startedAt: Date.now(), looked: false, ...(phase ? { phase } : {}) };
       const before = latest.current[k];
       change((e) => ({ ...e, [k]: entry }));
       return ask(week, day, entry, before);
@@ -224,8 +224,8 @@ export function useStartPlanning() {
   const { start } = usePlanning();
   const [refusal, setRefusal] = useState<string | null>(null);
   const run = useCallback(
-    async (week: number, day: number) => {
-      const result = await start(week, day);
+    async (week: number, day: number, phase?: Phase) => {
+      const result = await start(week, day, phase);
       if (result.status === 'refused') setRefusal(result.text);
       return result.status === 'started';
     },
