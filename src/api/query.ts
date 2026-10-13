@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 
 import { mergeDay } from '@/sync/merge';
 import { ApiError, Client, PutDayLogResult } from './client';
-import { DayLog, JobStatus, Profile } from './schema';
+import { DayLog, Job, JobStatus, Profile } from './schema';
 
 /**
  * Every read and write the app makes to the API goes through React Query. Reads
@@ -90,7 +90,8 @@ export function makeQueryClient(client: Client): QueryClient {
   qc.setMutationDefaults(['planDays'], {
     // The key travels in the variables, so a retried or resumed request reuses it.
     mutationFn: (v: PlanDays) => client.planDays(v.week, v.days, v.idempotencyKey),
-    retry: (n, e) => transient(e) && n < 3,
+    // A 429 is a refusal with its own words (rate limit, budget): shown, not waited out.
+    retry: (n, e) => transient(e) && !(e instanceof ApiError && e.status === 429) && n < 3,
   });
   return qc;
 }
@@ -167,6 +168,13 @@ export function useSaveProfile() {
   });
 }
 
+/** The server has no such job (it was reset since): nothing more to poll. */
+export const jobGone = (e: unknown) => e instanceof ApiError && e.status === 404;
+
+/** When to read a job again: as `jobPollInterval` says, and never once the server has lost it. */
+export const jobRefetch = (state: { data?: JobStatus; error: unknown }, since: number, now = Date.now()) =>
+  jobGone(state.error) ? false : jobPollInterval(state.data, since, now);
+
 /** Polls a planning job while it runs; `since` is when it was started. */
 export function useJob(id: string | null, since: number) {
   const client = useClient();
@@ -174,7 +182,7 @@ export function useJob(id: string | null, since: number) {
     queryKey: keys.job(id ?? ''),
     queryFn: () => client.job(id!),
     enabled: id != null,
-    refetchInterval: (q) => jobPollInterval(q.state.data, since),
+    refetchInterval: (q) => jobRefetch(q.state, since),
   });
 }
 
@@ -187,7 +195,7 @@ export const dayScope = (week: number, day: number) => `dayLog:${week}:${day}`;
 
 export function usePlanDays() {
   const qc = useQueryClient();
-  return useMutation<unknown, Error, PlanDays>({
+  return useMutation<Job, Error, PlanDays>({
     mutationKey: ['planDays'],
     onSuccess: (_, v) => qc.invalidateQueries({ queryKey: keys.week(v.week) }),
   });

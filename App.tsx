@@ -1,4 +1,4 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -8,13 +8,18 @@ import './global.css';
 
 import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { ReadyBanner } from '@/components/planning/ready-banner';
 import { Navigation } from '@/navigation/tabs';
 import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider, useStore } from '@/store/store';
+import { PlanningProvider } from '@/sync/planning';
 import { ServerSync } from '@/sync/server-sync';
 import { LookProvider, useLook } from '@/theme/look';
 
 SplashScreen.preventAutoHideAsync();
+
+// The banner reads which screen is showing, and opens the plan from outside the navigator.
+const navigation = createNavigationContainerRef();
 
 // On a phone over USB, `adb reverse tcp:8080 tcp:8080` makes the Mac's API its localhost.
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
@@ -58,10 +63,13 @@ function Shell() {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <ServerSync />
-      <NavigationContainer>
-        <Navigation />
-      </NavigationContainer>
+      <PlanningProvider>
+        <ServerSync />
+        <NavigationContainer ref={navigation}>
+          <Navigation />
+          <ReadyBanner navigation={navigation} />
+        </NavigationContainer>
+      </PlanningProvider>
     </>
   );
 }

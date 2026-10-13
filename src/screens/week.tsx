@@ -6,11 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dialog } from '@/components/ui/dialog';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
+import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
+import { PlanningLine } from '@/components/week/planning-line';
+import { WeekMenu, type MenuItem } from '@/components/week/week-menu';
 import type { Plan } from '@/schema';
 import { dayItems, type WeekDraft } from '@/store/log';
 import { dayTint, dayTitle } from '@/store/logging';
+import { entriesFrom } from '@/store/planning';
 import { useStore, useStoreActions } from '@/store/store';
 import {
+  canReplan,
   dayStats,
   dayStatus,
   endDayText,
@@ -21,11 +26,14 @@ import {
   resumeTarget,
   strip,
   unplannedDay,
+  weekDone,
   type ServerDay,
 } from '@/store/week';
+import { useJobOutcome, usePlanning, useStartPlanning } from '@/sync/planning';
 import {
   retrySends,
   useDayCompleted,
+  useIsServerWeek,
   useSendFailure,
   useSendLock,
   useServerDays,
@@ -132,7 +140,15 @@ function WeekDay({
   const completed = useDayCompleted(plan.week, selected);
   const lock = useSendLock(plan.week, selected);
   const { completeDay } = useStoreActions();
+  const { completed: finished } = useStore();
   const [asking, setAsking] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [confirm, setConfirm] = useState<'replan' | 'week' | null>(null);
+  const serverWeek = useIsServerWeek(plan.week);
+  const { entries } = usePlanning();
+  const starter = useStartPlanning();
+  const job = useJobOutcome(plan.week, selected);
+  const next = useJobOutcome(plan.week + 1, 1);
 
   const day = plan.days.find((d) => d.dayNumber === selected);
   const items = day ? dayItems(day, draft) : [];
@@ -147,31 +163,74 @@ function WeekDay({
     lock.start();
     completeDay(selected);
   };
+  const running = job.entry != null && job.outcome.kind === 'running';
+  const nextRunning = next.entry != null && next.outcome.kind === 'running';
+  const lines = serverWeek ? entriesFrom(entries, plan.week) : [];
+  const canStartWeek = serverWeek && !nextRunning;
+  const steps = (week: number, d: number) => navigation.navigate('Planning', { week, day: d });
+  // Once the server has the job, the steps are the place to be.
+  const begin = async (week: number, d: number) => {
+    setConfirm(null);
+    if (await starter.run(week, d)) steps(week, d);
+  };
+  const serverDay = server?.find((d) => d.day === selected);
+  const fromMenu = (fn: () => void) => () => {
+    setMenu(false);
+    fn();
+  };
+  const menuItems: MenuItem[] = [
+    ...(day
+      ? [{ label: 'Add an off-plan exercise', onPress: fromMenu(() => navigation.navigate('OffPlan', { day: selected })) }]
+      : []),
+    ...(serverWeek && !running && canReplan(day, draft, serverDay)
+      ? [{ label: `Re-plan Day ${selected}`, onPress: fromMenu(() => setConfirm('replan')) }]
+      : []),
+    ...(canStartWeek
+      ? [{ label: `Start Week ${plan.week + 1} now`, onPress: fromMenu(() => setConfirm('week')) }]
+      : []),
+  ];
   const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
   const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
-        {/* TODO(redesign phase 7): the ⋯ menu (its other item, Re-plan, comes with planning). */}
-        <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center">
+        <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center justify-between">
           <View style={{ gap: 10 }} className="flex-row items-baseline">
-          <Text
-            accessibilityRole="header"
-            style={{
-              ...font('text', tokens.titleFw, tokens.titleW),
-              fontSize: tokens.titleFs,
-              lineHeight: tokens.titleFs * 1.1,
-              letterSpacing: -0.01 * tokens.titleFs,
-              color: color('ink'),
-            }}>
-            Week {plan.week}
-          </Text>
-          <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{plan.phase}</Text>
+            <Text
+              accessibilityRole="header"
+              style={{
+                ...font('text', tokens.titleFw, tokens.titleW),
+                fontSize: tokens.titleFs,
+                lineHeight: tokens.titleFs * 1.1,
+                letterSpacing: -0.01 * tokens.titleFs,
+                color: color('ink'),
+              }}>
+              Week {plan.week}
+            </Text>
+            <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{plan.phase}</Text>
           </View>
+          {menuItems.length > 0 ? (
+            <Pressable
+              onPress={() => setMenu(true)}
+              accessibilityRole="button"
+              accessibilityLabel="More"
+              style={{ width: 48, height: 48 }}
+              className="items-center justify-center">
+              <Text style={{ ...font('text', 400), fontSize: 22, color: color('inkMuted') }}>⋯</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <DayStrip tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} />
+
+        {lines.map((l) => (
+          <PlanningLine key={`${l.week}:${l.day}`} week={l.week} day={l.day} />
+        ))}
+
+        {canStartWeek && weekDone(plan.week, server, finished) ? (
+          <StartWeekCard week={plan.week} onStart={() => setConfirm('week')} />
+        ) : null}
 
         <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
           <Text
@@ -219,11 +278,18 @@ function WeekDay({
             })}
           </View>
         ) : (
-          <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, backgroundColor: color(tokens.planBg) }}>
-            {/* TODO(redesign phase 7): "Plan this day", "See the steps" and "Try again". */}
+          <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
             <Text style={{ ...font('text', 400), fontSize: 16, lineHeight: 24, color: color('ink') }}>
               {unplanned?.text}
             </Text>
+            {serverWeek && unplanned ? (
+              <PlanAction
+                state={unplanned.state}
+                running={running}
+                onPlan={() => begin(plan.week, selected)}
+                onSteps={() => steps(plan.week, selected)}
+              />
+            ) : null}
           </View>
         )}
 
@@ -332,6 +398,29 @@ function WeekDay({
           onDismiss={() => setAsking(false)}
         />
       ) : null}
+
+      <WeekMenu visible={menu} title={`Week ${plan.week}`} items={menuItems} onClose={() => setMenu(false)} />
+      <Dialog
+        visible={confirm === 'replan'}
+        title={`Plan Day ${selected} again from scratch?`}
+        supportingText="The coach replaces today's plan."
+        actions={[
+          { label: 'Keep it', onPress: () => setConfirm(null) },
+          { label: 'Plan again', onPress: () => begin(plan.week, selected), tone: 'action' },
+        ]}
+        onDismiss={() => setConfirm(null)}
+      />
+      <Dialog
+        visible={confirm === 'week'}
+        title={`Start Week ${plan.week + 1}?`}
+        supportingText={`Its Day 1 is planned now. Days of Week ${plan.week} not trained stay in History as not logged.`}
+        actions={[
+          { label: 'Not now', onPress: () => setConfirm(null) },
+          { label: `Start Week ${plan.week + 1}`, onPress: () => begin(plan.week + 1, 1), tone: 'action' },
+        ]}
+        onDismiss={() => setConfirm(null)}
+      />
+      {starter.dialog}
 
       {lock.locked ? (
         <View

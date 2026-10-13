@@ -2,6 +2,7 @@ import { sixDayPlan, validPlan } from '@/schema/__fixtures__/plan';
 import { addOffPlan, dayItems, emptyWeekDraft, exerciseKey, type ExerciseDraft, type WeekDraft } from '@/store/log';
 
 import {
+  canReplan,
   dayStats,
   dayStatus,
   dayTypeLabel,
@@ -13,6 +14,7 @@ import {
   resumeTarget,
   strip,
   unplannedDay,
+  weekDone,
   type ServerDay,
 } from '../week';
 
@@ -400,5 +402,44 @@ describe('ending a day early', () => {
     const base = addOffPlan(addOffPlan(emptyWeekDraft(3), 1, { patternId: 'face_pull' }), 1, { patternId: 'cable_crunch' });
     const d = { ...base, exercises: { [exerciseKey(1, 0)]: ex({ sets: three, difficulty: 'easy' }), [exerciseKey(1, 1)]: ex({ sets: three, difficulty: 'easy' }) } };
     expect(endDayText(validPlan, d, day(1))).toBe("Face Pull and Cable Crunch were added but not started, and won't be sent.");
+  });
+});
+
+describe('weekDone', () => {
+  const d = (day: number, plan: ServerDay['plan'], type = 'push'): ServerDay => ({ day, type, label: type, plan });
+  const week = [d(1, 'ready'), d(2, 'ready', 'pull'), d(3, 'none', 'rest')];
+
+  it('is true once every training day is planned and completed, rest days aside', () => {
+    expect(weekDone(7, week, ['7:1', '7:2'])).toBe(true);
+  });
+
+  it('is false while a planned day is not completed, or is completed in another week', () => {
+    expect(weekDone(7, week, ['7:1'])).toBe(false);
+    expect(weekDone(7, week, ['6:1', '6:2'])).toBe(false);
+  });
+
+  it.each(['none', 'planning', 'failed'] as const)('is false while a training day is %s', (plan) => {
+    expect(weekDone(7, [...week, d(4, plan, 'legs')], ['7:1', '7:2', '7:4'])).toBe(false);
+  });
+
+  it('is false for a pasted week and for a week with no training day', () => {
+    expect(weekDone(7, undefined, ['7:1'])).toBe(false);
+    expect(weekDone(7, [d(1, 'none', 'rest')], [])).toBe(false);
+  });
+});
+
+describe('canReplan', () => {
+  const planned: ServerDay = { day: 1, type: 'push', label: 'Push', plan: 'ready' };
+
+  it('is true for a planned day with no set logged', () => {
+    expect(canReplan(day(1), emptyWeekDraft(3), planned)).toBe(true);
+    expect(canReplan(day(1), draft({ [exerciseKey(1, 0)]: ex({ outcome: 'skipped' }) }), planned)).toBe(true);
+  });
+
+  it('is false once a set is in, or when the server has no ready plan for the day', () => {
+    expect(canReplan(day(1), draft({ [exerciseKey(1, 1)]: ex({ sets: [set(20, 12)] }) }), planned)).toBe(false);
+    expect(canReplan(day(1), emptyWeekDraft(3), { ...planned, plan: 'planning' })).toBe(false);
+    expect(canReplan(day(1), emptyWeekDraft(3), undefined)).toBe(false);
+    expect(canReplan(undefined, emptyWeekDraft(3), planned)).toBe(false);
   });
 });

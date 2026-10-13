@@ -35,6 +35,11 @@ describe('the API examples', () => {
     expect(schema.parse(value)).toEqual(value);
   });
 
+  it('a job status from a server that sends no steps has none', () => {
+    const { steps: _, ...old } = example('job-status.json') as Record<string, unknown>;
+    expect(JobStatusSchema.parse(old).steps).toEqual([]);
+  });
+
   it('every example has a schema', () => {
     expect(listExamples()).toEqual(Object.keys(cases).sort());
   });
