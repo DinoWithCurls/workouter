@@ -5,7 +5,9 @@ import {
   dayStats,
   dayStatus,
   dayTypeLabel,
+  endDayText,
   exerciseRow,
+  hasSets,
   initialDayNumber,
   missingFeel,
   resumeTarget,
@@ -41,6 +43,10 @@ describe('initialDayNumber', () => {
       validPlan.days.flatMap((dd) => dd.exercises.map((_, i) => [exerciseKey(dd.dayNumber, i), done])),
     );
     expect(initialDayNumber(validPlan, draft(all))).toBe(5);
+  });
+
+  it('opens to day 1 on a week with nothing planned yet', () => {
+    expect(initialDayNumber({ ...validPlan, days: [] }, emptyWeekDraft(3))).toBe(1);
   });
 
   it('is not special-cased at five days: a 6-day plan works the same way', () => {
@@ -212,6 +218,14 @@ describe('exerciseRow', () => {
     expect(row).toMatchObject({ live: true, done: false, setsDone: 2 });
   });
 
+  it('on an ended day, says an exercise with no sets was skipped and one with some could not be finished', () => {
+    expect(rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ outcome: 'skipped' }) })).sub).toBe('skipped');
+    expect(rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], outcome: 'incomplete' }) })).sub).toBe(
+      '5×15 · couldn’t finish',
+    );
+    expect(rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], outcome: 'completed' }) })).sub).toBe('5×15');
+  });
+
   it('writes three sets out in full', () => {
     const row = rowOf(1, 0, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15), set(5, 14), set(5, 13)] }) }));
     expect(row.sub).toBe('5×15  5×14  5×13');
@@ -352,3 +366,39 @@ describe('a day with off-plan work', () => {
   });
 });
 
+
+describe('ending a day early', () => {
+  const three = [set(5, 15), set(5, 15), set(5, 15)];
+
+  it('has sets once a set is in, and not for an outcome alone', () => {
+    expect(hasSets(day(1), emptyWeekDraft(3))).toBe(false);
+    expect(hasSets(day(1), draft({ [exerciseKey(1, 0)]: ex({ outcome: 'skipped' }) }))).toBe(false);
+    expect(hasSets(day(1), draft({ [exerciseKey(1, 1)]: ex({ sets: [set(20, 12)] }) }))).toBe(true);
+  });
+
+  it('names what is skipped, and what keeps its sets as couldn\'t finish', () => {
+    const d = draft({ [exerciseKey(3, 0)]: ex({ sets: [set(80, 10), set(80, 9)], difficulty: 'hard' }) });
+    expect(endDayText(validPlan, d, day(3))).toBe(
+      "Plank will be marked skipped. Leg Press keeps its 2 sets as couldn't finish.",
+    );
+  });
+
+  it('lists several skipped together, and says set for one', () => {
+    const d = draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], difficulty: 'easy' }) });
+    expect(endDayText(validPlan, d, day(1))).toBe("Shrug will be marked skipped. Lateral Raise keeps its 1 set as couldn't finish.");
+    expect(endDayText(validPlan, emptyWeekDraft(3), day(1))).toBe('Lateral Raise and Shrug will be marked skipped.');
+  });
+
+  it('adds that How it felt is missing, from any exercise with sets', () => {
+    const d = draft({ [exerciseKey(1, 0)]: ex({ sets: three }), [exerciseKey(1, 1)]: ex({ sets: [set(20, 12)] }) });
+    expect(endDayText(validPlan, d, day(1))).toBe(
+      "Shrug keeps its 1 set as couldn't finish. How it felt is missing on Lateral Raise and Shrug. The next plan is built from it.",
+    );
+  });
+
+  it('says an off-plan exercise nobody started is left out', () => {
+    const base = addOffPlan(addOffPlan(emptyWeekDraft(3), 1, { patternId: 'face_pull' }), 1, { patternId: 'cable_crunch' });
+    const d = { ...base, exercises: { [exerciseKey(1, 0)]: ex({ sets: three, difficulty: 'easy' }), [exerciseKey(1, 1)]: ex({ sets: three, difficulty: 'easy' }) } };
+    expect(endDayText(validPlan, d, day(1))).toBe("Face Pull and Cable Crunch were added but not started, and won't be sent.");
+  });
+});

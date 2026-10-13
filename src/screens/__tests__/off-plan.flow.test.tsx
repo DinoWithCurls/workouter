@@ -207,6 +207,8 @@ describe('with the server', () => {
 
   it("lists what the coach allows, starts at the last load, and sends the swap with the slot it replaced", async () => {
     await AsyncStorage.clear();
+    // The day was completed before, so what is logged now is sent as it goes.
+    await AsyncStorage.setItem('workouter:completed', JSON.stringify(['6:2']));
     const { client, putDayLog, movements } = fakeServer();
     await renderApp(client);
 

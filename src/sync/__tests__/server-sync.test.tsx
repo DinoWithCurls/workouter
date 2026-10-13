@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react-native';
 import React, { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { ApiError, Client } from '@/api/client';
 import { ClientProvider, makeQueryClient } from '@/api/query';
 import { DayLog, DayPlan } from '@/api/schema';
 import { exerciseKey } from '@/store/log';
 import { StoreActions, StoreProvider, StoreState, useStore, useStoreActions } from '@/store/store';
-import { sendFailure, ServerSync, useSendFailure } from '../server-sync';
+import { retrySends, sendFailure, ServerSync, useSendFailure, useSendLock } from '../server-sync';
 
 /**
  * A fresh install against a server that has a planned, partly logged week: the
@@ -34,10 +35,13 @@ const stored: DayLog = {
   ],
 };
 
-function fakeServer(put: () => Promise<unknown> = async () => ({
-  etag: '"2"',
-  stored: { stored: true, week: 6, day: 2, changed: true },
-})) {
+function fakeServer(
+  put: () => Promise<unknown> = async () => ({
+    etag: '"2"',
+    stored: { stored: true, week: 6, day: 2, changed: true },
+  }),
+  log: { log: DayLog; etag: string } | null = { log: stored, etag: '"1"' },
+) {
   const putDayLog = jest.fn(put);
   const client = {
     weeks: async () => ({ weeks: [{ week: 5, planDays: 6 }, { week: 6, plan: 'generated', planDays: 1 }, { week: 7, planDays: 0 }] }),
@@ -50,7 +54,7 @@ function fakeServer(put: () => Promise<unknown> = async () => ({
       ],
     }),
     dayPlan: async () => plan,
-    dayLog: async () => ({ log: stored, etag: '"1"' }),
+    dayLog: async () => log,
     putDayLog,
   } as unknown as Client;
   return { client, putDayLog };
@@ -131,7 +135,7 @@ describe('ServerSync on a fresh install', () => {
 });
 
 describe('ServerSync with a day the server never got', () => {
-  /** Week 6 is open on this phone, with a set on day 2 that was never confirmed. */
+  /** Week 6 is open on this phone, with a completed day 2 whose set was never confirmed. */
   async function leftUnsent() {
     await AsyncStorage.multiSet([
       ['workouter:currentWeek', '6'],
@@ -144,6 +148,7 @@ describe('ServerSync with a day the server never got', () => {
         }),
       ],
       ['workouter:unsent', JSON.stringify({ '6:2': 1 })],
+      ['workouter:completed', JSON.stringify(['6:2'])],
     ]);
   }
 
@@ -172,10 +177,11 @@ describe('ServerSync with a day the server never got', () => {
 });
 
 describe('sendFailure', () => {
-  const ok = { status: 'success' as const, error: null };
-  const refused = { status: 'error' as const, error: new ApiError(400, 'bad_request', 'no') };
-  const offline = { status: 'error' as const, error: new ApiError(0, 'offline', 'Network request failed') };
-  const sending = { status: 'pending' as const, error: null };
+  const ok = { status: 'success' as const, error: null, paused: false };
+  const refused = { status: 'error' as const, error: new ApiError(400, 'bad_request', 'no'), paused: false };
+  const offline = { status: 'error' as const, error: new ApiError(0, 'offline', 'Network request failed'), paused: false };
+  const sending = { status: 'pending' as const, error: null, paused: false };
+  const waiting = { status: 'pending' as const, error: null, paused: true };
 
   it('says why the latest send gave up while the day is unsent', () => {
     expect(sendFailure(true, [refused])).toBe('failed');
@@ -184,12 +190,17 @@ describe('sendFailure', () => {
   });
 
   it('is failed for anything that is not a missing answer', () => {
-    expect(sendFailure(true, [{ status: 'error', error: new TypeError('x') }])).toBe('failed');
-    expect(sendFailure(true, [{ status: 'error', error: new ApiError(503, 'unavailable', 'down') }])).toBe('failed');
+    expect(sendFailure(true, [{ status: 'error', error: new TypeError('x'), paused: false }])).toBe('failed');
+    expect(sendFailure(true, [{ status: 'error', error: new ApiError(503, 'unavailable', 'down'), paused: false }])).toBe('failed');
   });
 
   it('keeps saying why while the next try is in flight', () => {
     expect(sendFailure(true, [offline, sending])).toBe('offline');
+  });
+
+  it('is offline while a send waits for signal', () => {
+    expect(sendFailure(true, [waiting])).toBe('offline');
+    expect(sendFailure(true, [refused, waiting])).toBe('offline');
   });
 
   it('is null once sent, before any send has ended, and when the latest worked', () => {
@@ -232,6 +243,7 @@ describe('useSendFailure', () => {
         }),
       ],
       ['workouter:unsent', JSON.stringify({ '6:1': 1, '6:2': 1 })],
+      ['workouter:completed', JSON.stringify(['6:1', '6:2'])],
     ]);
 
     const seen: Record<number, string | null> = {};
@@ -256,5 +268,243 @@ describe('useSendFailure', () => {
     await waitFor(() => expect(seen[2]).toBe('failed'), { timeout: 4000 });
     expect(putDayLog.mock.calls.map((c) => c[1]).sort()).toEqual([1, 2]);
     expect(seen[1]).toBeNull();
+  });
+});
+
+describe('a day in progress and a day completed', () => {
+  const sent = { etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } };
+  const body = (put: jest.Mock, n: number) => put.mock.calls[n][2] as DayLog;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    (AppState.addEventListener as jest.Mock).mockClear();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const background = () =>
+    act(async () => {
+      for (const [type, listener] of (AppState.addEventListener as jest.Mock).mock.calls) {
+        if (type === 'change') listener('background');
+      }
+    });
+  // In steps, so the screen renders between them as it does on a phone: a timer set by an effect
+  // can only start once that render is done.
+  const wait = async (ms: number) => {
+    for (let t = 0; t < ms; t += 250) await act(async () => jest.advanceTimersByTimeAsync(250));
+  };
+
+  /** A phone with the week in, and one set on day 2 that the server has no log for. */
+  async function inProgress(put = jest.fn(async () => sent)) {
+    const { client } = fakeServer(put as () => Promise<unknown>, null);
+    const { sink } = await mount(client);
+    await waitFor(() => expect(sink.state.plan?.week).toBe(6));
+    await act(async () => sink.actions.logSet(2, 0, { weightKg: 30, reps: 12 }));
+    return { sink, put };
+  }
+
+  it('is never sent while in progress: not after the pause, not on the retry, not on leaving the app', async () => {
+    const { sink, put } = await inProgress();
+
+    await wait(2_000);
+    await wait(60_000);
+    await background();
+    await wait(1_000);
+
+    expect(put).not.toHaveBeenCalled();
+    expect(sink.state.unsent).toEqual({ '6:2': 1 });
+  });
+
+  it('is sent by Send now, and only that sends it', async () => {
+    const { sink, put } = await inProgress();
+
+    await act(async () => retrySends());
+    await wait(100);
+    expect(put).not.toHaveBeenCalled();
+
+    await act(async () => retrySends(true));
+    await wait(100);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(sink.state.unsent).toEqual({});
+  });
+
+  it('is sent at once on Complete, with what was not done skipped or couldn\'t finish', async () => {
+    const { sink, put } = await inProgress();
+
+    await act(async () => sink.actions.completeDay(2));
+    await wait(100);
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(body(put, 0).entries.map((e) => [e.slotId, e.outcome, e.sets.length])).toEqual([
+      ['s1', 'incomplete', 1],
+      ['s2', 'skipped', 0],
+    ]);
+    expect(sink.state.unsent).toEqual({});
+  });
+
+  it('sends an edit after Complete after the pause, and a later one on leaving the app', async () => {
+    const { sink, put } = await inProgress();
+    await act(async () => sink.actions.completeDay(2));
+    await wait(100);
+    expect(put).toHaveBeenCalledTimes(1);
+
+    await act(async () => sink.actions.updateExercise(2, 0, { difficulty: 'hard' }));
+    await wait(1_000);
+    expect(put).toHaveBeenCalledTimes(1);
+    await wait(600);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(body(put, 1).entries[0]).toMatchObject({ slotId: 's1', difficulty: 'hard' });
+
+    await act(async () => sink.actions.updateExercise(2, 1, { difficulty: 'easy' }));
+    await background();
+    await wait(100);
+    expect(put).toHaveBeenCalledTimes(3);
+    expect(body(put, 2).entries[1]).toMatchObject({ slotId: 's2', difficulty: 'easy' });
+  });
+
+  it('tries a completed day again after a failed send, and leaves it unsent meanwhile', async () => {
+    const put = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(400, 'bad_request', 'no'))
+      .mockResolvedValue(sent);
+    const { sink } = await inProgress(put);
+
+    await act(async () => sink.actions.completeDay(2));
+    await wait(100);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(sink.state.unsent).toEqual({ '6:2': 2 });
+
+    await wait(29_000);
+    expect(put).toHaveBeenCalledTimes(1);
+    await wait(3_000);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(sink.state.unsent).toEqual({});
+  });
+
+  it('stays in progress after Send now: a later set is not sent, after the pause or on leaving the app', async () => {
+    const { sink, put } = await inProgress();
+
+    await act(async () => retrySends(true));
+    await wait(100);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(sink.state.completed).toEqual([]);
+
+    await act(async () => sink.actions.logSet(2, 0, { weightKg: 30, reps: 10 }));
+    await wait(2_000);
+    await background();
+    await wait(1_000);
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(sink.state.unsent).toEqual({ '6:2': 1 });
+  });
+
+  it('counts a day as completed when the server\'s log is read into a phone with nothing of it, and sends its edits', async () => {
+    const put = jest.fn(async () => sent);
+    const { client } = fakeServer(put as () => Promise<unknown>);
+    const { sink } = await mount(client);
+    await waitFor(() => expect(sink.state.draft?.exercises[exerciseKey(2, 1)]).toBeDefined());
+
+    expect(sink.state.completed).toEqual(['6:2']);
+    expect(sink.state.unsent).toEqual({});
+
+    await act(async () => sink.actions.updateExercise(2, 1, { difficulty: 'easy' }));
+    await wait(1_000);
+    expect(put).not.toHaveBeenCalled();
+    await wait(600);
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a day as completed when the server\'s log is read into a phone with sets of it', async () => {
+    await AsyncStorage.multiSet([
+      ['workouter:currentWeek', '6'],
+      [
+        'workouter:draft:6',
+        JSON.stringify({ week: 6, generalNotes: '', exercises: { [exerciseKey(2, 0)]: { sets: [{ weightKg: 30, reps: 10 }], notes: '' } } }),
+      ],
+    ]);
+    const put = jest.fn(async () => sent);
+    const { client } = fakeServer(put as () => Promise<unknown>);
+    const { sink } = await mount(client);
+    await waitFor(() => expect(sink.state.draft?.exercises[exerciseKey(2, 1)]).toBeDefined());
+
+    expect(sink.state.completed).toEqual([]);
+    await act(async () => sink.actions.updateExercise(2, 0, { difficulty: 'easy' }));
+    await wait(5_000);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  /** Week 6 open on this phone, day 2 with a set that was never confirmed. */
+  async function restart(completed: string[]) {
+    await AsyncStorage.multiSet([
+      ['workouter:currentWeek', '6'],
+      [
+        'workouter:draft:6',
+        JSON.stringify({ week: 6, generalNotes: '', exercises: { [exerciseKey(2, 0)]: { sets: [{ weightKg: 30, reps: 10 }], notes: '' } } }),
+      ],
+      ['workouter:unsent', JSON.stringify({ '6:2': 1 })],
+      ['workouter:completed', JSON.stringify(completed)],
+    ]);
+    const put = jest.fn(async () => sent);
+    const { client } = fakeServer(put as () => Promise<unknown>, null);
+    await mount(client);
+    await wait(5_000);
+    return put;
+  }
+
+  it('sends a completed day left unsent when the app restarts', async () => {
+    expect(await restart(['6:2'])).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a day in progress unsent when the app restarts', async () => {
+    const put = await restart([]);
+    await wait(60_000);
+    expect(put).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSendLock', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('ends 20 seconds after Complete even when no send ever starts, and not before, while the day still reads as sending', async () => {
+    await AsyncStorage.multiSet([
+      ['workouter:currentWeek', '6'],
+      ['workouter:draft:6', JSON.stringify({ week: 6, generalNotes: '', exercises: {} })],
+    ]);
+    const { client } = fakeServer();
+    const qc = makeQueryClient(client);
+    let locked = false;
+    let sending = false;
+    let press = () => {};
+    function Probe() {
+      const lock = useSendLock(6, 2);
+      const { completeDay } = useStoreActions();
+      locked = lock.locked;
+      sending = lock.sending;
+      press = () => {
+        lock.start();
+        completeDay(2);
+      };
+      return null;
+    }
+    // No `ServerSync`: nothing ever sends the day.
+    const view = await render(
+      <QueryClientProvider client={qc}>
+        <ClientProvider value={client}>
+          <StoreProvider>
+            <Probe />
+          </StoreProvider>
+        </ClientProvider>
+      </QueryClientProvider>,
+    );
+    mounted.push({ qc, unmount: view.unmount });
+    await act(async () => jest.advanceTimersByTimeAsync(100));
+
+    await act(async () => press());
+    expect(locked).toBe(true);
+    await act(async () => jest.advanceTimersByTimeAsync(19_000));
+    expect(locked).toBe(true);
+    await act(async () => jest.advanceTimersByTimeAsync(1_100));
+    expect(locked).toBe(false);
+    expect(sending).toBe(true);
   });
 });

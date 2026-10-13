@@ -14,7 +14,7 @@ import type { Plan } from '@/schema';
 import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log';
 import { usePrefs } from '@/store/prefs';
 import { useStore } from '@/store/store';
-import { newestPlanned, retrySends } from '@/sync/server-sync';
+import { newestPlanned, retrySends, useWaitingDays } from '@/sync/server-sync';
 import { font as lookFont, lookTokens, paint, sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import {
@@ -47,9 +47,10 @@ export default function SettingsScreen() {
   const navigation = useNavigation();
   const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color, font } =
     useLook();
-  const { plan, draft, unsent } = useStore();
+  const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
   const sentWeek = newestPlanned(useWeeks().data);
+  const waiting = useWaitingDays(sentWeek);
 
   const sectionLabel = (text: string, marginTop: number) => (
     <Text style={{ ...font('text', 700), fontSize: 14, marginTop, color: color('inkMuted') }}>
@@ -112,10 +113,10 @@ export default function SettingsScreen() {
         {sectionLabel('Sync', 24)}
         <View style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
           <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }} className="flex-shrink">
-            {syncLine(unsent, sentWeek, plan?.week)}
+            {syncLine(waiting, sentWeek, plan?.week)}
           </Text>
-          {plan?.week === sentWeek && waiting(unsent, sentWeek).length > 0 ? (
-            <Pressable onPress={retrySends} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
+          {plan?.week === sentWeek && waiting.completed.length + waiting.inProgress.length > 0 ? (
+            <Pressable onPress={() => retrySends(true)} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
               <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Send now</Text>
             </Pressable>
           ) : null}
@@ -134,24 +135,28 @@ export default function SettingsScreen() {
 }
 
 /**
- * What is still to reach the server. Only the server's own week is ever sent; a
- * pasted week stays on the phone and leaves by Export.
+ * What is still to reach the server: completed days, which send on their own, and days
+ * in progress, which wait for Complete or Send now. Only the server's own week is ever
+ * sent; a pasted week stays on the phone and leaves by Export.
  */
-export function syncLine(unsent: Record<string, number>, sentWeek: number | undefined, planWeek: number | undefined): string {
+export function syncLine(
+  waiting: { completed: number[]; inProgress: number[] },
+  sentWeek: number | undefined,
+  planWeek: number | undefined,
+): string {
   if (planWeek != null && planWeek !== sentWeek) return `Week ${planWeek} was pasted, so its log stays on this phone. Export it below.`;
-  const days = waiting(unsent, sentWeek);
-  if (days.length === 0) return 'Everything is sent.';
-  if (days.length === 1) return `Week ${sentWeek}, day ${days[0]} is waiting to send.`;
-  return `${days.length} days are waiting to send.`;
+  const { completed, inProgress } = waiting;
+  if (completed.length + inProgress.length === 0) return 'Everything is sent.';
+  const days = (list: number[]) => (list.length > 1 ? `Days ${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `Day ${list[0]}`);
+  return [
+    completed.length > 0 ? `${days(completed)} ${completed.length > 1 ? 'are' : 'is'} waiting to send.` : '',
+    inProgress.length > 0
+      ? `${days(inProgress)} ${inProgress.length > 1 ? 'are' : 'is'} in progress on this phone; ${inProgress.length > 1 ? "they're" : "it's"} sent when you complete ${inProgress.length > 1 ? 'them' : 'it'}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
-
-/** The days of the sent week edited here and not yet confirmed. */
-const waiting = (unsent: Record<string, number>, sentWeek: number | undefined) =>
-  Object.keys(unsent)
-    .map((k) => k.split(':').map(Number))
-    .filter(([w]) => w === sentWeek)
-    .map(([, d]) => d)
-    .sort((a, b) => a - b);
 
 /** A row that leads somewhere: a title, a line under it, and a chevron. */
 function LinkRow({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {

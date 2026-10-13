@@ -138,20 +138,15 @@ it('starts with the rest timer off when it was turned off before', async () => {
   await waitFor(() => expect(screen.getByRole('switch', { name: 'Rest timer' })).not.toBeChecked());
 });
 
-it('says what is waiting to send, and Send now sends it', async () => {
-  // Week 6 from the server; day 2's set was logged here and hasn't reached it.
+/** Week 6 from the server, with a set logged here on day 2 that hasn't reached it. */
+async function waitingDay(completed: string[], put: jest.Mock) {
   await AsyncStorage.clear();
   await AsyncStorage.multiSet([
     // A day of an old pasted week is never sent, so it isn't counted.
     ['workouter:unsent', JSON.stringify({ '6:2': 1, '3:1': 4 })],
+    ['workouter:completed', JSON.stringify(completed)],
     ['workouter:draft:6', JSON.stringify({ week: 6, generalNotes: '', exercises: { '2:0': { sets: [{ weightKg: 30, reps: 10 }], completed: false, notes: '' } } })],
   ]);
-  // Refused once: a refusal isn't retried on its own until much later, so only Send now sends it again.
-  let up = false;
-  const putDayLog = jest.fn(async () => {
-    if (!up) throw new ApiError(400, 'invalid', 'refused');
-    return { etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } };
-  });
   await renderApp(
     server({
       weeks: async () => ({ weeks: [{ week: 6, plan: 'generated', planDays: 1, phase: 'build', trainedDays: 0, sets: 0 }] }),
@@ -163,18 +158,43 @@ it('says what is waiting to send, and Send now sends it', async () => {
         exercises: [{ slotId: 's1', patternId: 'lat_pulldown', targetSets: 3, targetReps: '10-12', targetWeightKg: 30 }],
       }),
       dayLog: async () => null,
-      putDayLog,
+      putDayLog: put,
     }),
   );
   expect(await screen.findByRole('header', { name: 'Week 6' })).toBeOnTheScreen();
   await openSettings();
+}
 
-  expect(await screen.findByText('Week 6, day 2 is waiting to send.')).toBeOnTheScreen();
+it('says a completed day is waiting to send, and Send now sends it', async () => {
+  // Refused once: a refusal isn't retried on its own until much later, so only Send now sends it again.
+  let up = false;
+  const putDayLog = jest.fn(async () => {
+    if (!up) throw new ApiError(400, 'invalid', 'refused');
+    return { etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } };
+  });
+  await waitingDay(['6:2'], putDayLog);
+
+  expect(await screen.findByText('Day 2 is waiting to send.')).toBeOnTheScreen();
   await waitFor(() => expect(putDayLog).toHaveBeenCalled(), { timeout: 5_000 });
   up = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
   expect(await screen.findByText('Everything is sent.', {}, { timeout: 10_000 })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
+}, 30_000);
+
+it('says a day in progress is sent when completed, and Send now sends it anyway', async () => {
+  const putDayLog = jest.fn(async () => ({ etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } }));
+  await waitingDay([], putDayLog);
+
+  expect(
+    await screen.findByText("Day 2 is in progress on this phone; it's sent when you complete it."),
+  ).toBeOnTheScreen();
+  await new Promise((r) => setTimeout(r, 2_500));
+  expect(putDayLog).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
+  expect(await screen.findByText('Everything is sent.', {}, { timeout: 10_000 })).toBeOnTheScreen();
+  expect(putDayLog).toHaveBeenCalledTimes(1);
 }, 30_000);
 
 it('says a pasted week stays on the phone', async () => {

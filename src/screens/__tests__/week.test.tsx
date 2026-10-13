@@ -15,6 +15,7 @@ let mockStoreState: { ready: boolean; plan: Plan | null; draft: WeekDraft | null
 
 jest.mock('@/store/store', () => ({
   useStore: () => mockStoreState,
+  useStoreActions: () => ({ completeDay: jest.fn() }),
 }));
 
 let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.Mock };
@@ -22,6 +23,8 @@ let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.M
 jest.mock('@/sync/server-sync', () => ({
   useServerStatus: () => mockServer,
   useSendFailure: () => null,
+  useDayCompleted: () => false,
+  useSendLock: () => ({ locked: false, start: jest.fn() }),
   useServerDays: () => undefined,
   retrySends: jest.fn(),
 }));

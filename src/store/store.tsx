@@ -6,6 +6,7 @@ import {
   addOffPlan,
   emptyExerciseDraft,
   emptyWeekDraft,
+  endDay,
   ExerciseDraft,
   exerciseKey,
   normalizeWeekDraft,
@@ -21,6 +22,7 @@ const K = {
   weeks: 'workouter:weeks',
   currentWeek: 'workouter:currentWeek',
   unsent: 'workouter:unsent',
+  completed: 'workouter:completed',
 };
 
 /**
@@ -70,6 +72,12 @@ export type StoreState = {
    * one that was read in from the server.
    */
   unsent: Record<string, number>;
+  /**
+   * Days completed, by `${week}:${day}`: by the lifter here, or read in from a server log
+   * for a day this phone had no data for. Kept on disk. A day is completed by these
+   * and nothing else, and only a completed day is sent as it is edited.
+   */
+  completed: string[];
 };
 
 export type StoreActions = {
@@ -90,6 +98,13 @@ export type StoreActions = {
    * exercises for a day this phone added none to. Local entries win.
    */
   fillDraft: (week: number, day: number, fill: { exercises: WeekDraft['exercises']; offPlan: OffPlanEntry[] }) => void;
+  /**
+   * Ends a day: every planned exercise not done gets its outcome, and the day is
+   * completed and unsent, so it goes to the server at once. Completing twice is one.
+   */
+  completeDay: (dayNumber: number) => void;
+  /** Counts a day as completed without touching its outcomes or marking it unsent. */
+  markCompleted: (week: number, day: number) => void;
   /** The server has a day as it was at `count` edits; a later edit keeps it unsent. */
   markSent: (key: string, count: number) => void;
 };
@@ -108,12 +123,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<WeekDraft | null>(null);
   const [weeks, setWeeks] = useState<number[]>([]);
   const [unsent, setUnsent] = useState<Record<string, number>>({});
+  const [completed, setCompleted] = useState<string[]>([]);
 
   // Read by the actions, which are created once.
   const week = useRef<number | null>(null);
   useEffect(() => {
     week.current = draft?.week ?? null;
   }, [draft?.week]);
+  const planned = useRef<Plan | null>(null);
+  useEffect(() => {
+    planned.current = plan;
+  }, [plan]);
+  // Written the moment a day is completed, so a second press before the next render finds it.
+  const finished = useRef<string[]>([]);
 
   // The actions close over nothing that changes, so their identity is stable. What
   // they need to read (which weeks exist, which is current) comes from storage,
@@ -122,14 +144,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [knownWeeks, currentRaw, storedUnsent] = await Promise.all([
+        const [knownWeeks, currentRaw, storedUnsent, storedCompleted] = await Promise.all([
           readWeeks(K.weeks),
           AsyncStorage.getItem(K.currentWeek),
           readJson<Record<string, number>>(K.unsent),
+          readJson<string[]>(K.completed),
         ]);
 
         setWeeks(knownWeeks);
         if (storedUnsent && typeof storedUnsent === 'object') setUnsent(storedUnsent);
+        if (Array.isArray(storedCompleted)) {
+          finished.current = storedCompleted.filter((k): k is string => typeof k === 'string');
+          setCompleted(finished.current);
+        }
 
         const current = currentRaw ? Number(currentRaw) : knownWeeks[knownWeeks.length - 1];
         if (current != null && !Number.isNaN(current)) {
@@ -152,6 +179,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) AsyncStorage.setItem(K.unsent, JSON.stringify(unsent));
   }, [ready, unsent]);
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(K.completed, JSON.stringify(completed));
+  }, [ready, completed]);
 
   // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
   // short enough that closing the app straight after a set can't lose it.
@@ -268,6 +298,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
 
+      completeDay: (dayNumber) => {
+        const key = `${week.current}:${dayNumber}`;
+        if (week.current == null || finished.current.includes(key)) return;
+        finished.current = [...finished.current, key];
+        setCompleted(finished.current);
+        touch(dayNumber);
+        const day = planned.current?.days.find((d) => d.dayNumber === dayNumber);
+        if (day) setDraft((prev) => (prev ? endDay(day, prev) : prev));
+      },
+
+      markCompleted: (w, day) => {
+        const key = `${w}:${day}`;
+        if (finished.current.includes(key)) return;
+        finished.current = [...finished.current, key];
+        setCompleted(finished.current);
+      },
+
       markSent: (key, count) =>
         setUnsent((u) => {
           if (u[key] !== count) return u;
@@ -295,8 +342,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const state = useMemo<StoreState>(
-    () => ({ ready, plan, draft, weeks, unsent }),
-    [ready, plan, draft, weeks, unsent],
+    () => ({ ready, plan, draft, weeks, unsent, completed }),
+    [ready, plan, draft, weeks, unsent, completed],
   );
 
   return (

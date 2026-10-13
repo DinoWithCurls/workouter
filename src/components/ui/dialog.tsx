@@ -8,8 +8,8 @@ import { paletteVars } from '@/theme/palettes';
 export type DialogAction = {
   label: string;
   onPress: () => void;
-  /** `destructive` paints the label in the action colour, alone among the row. */
-  tone?: 'default' | 'destructive';
+  /** `action` paints the label in the look's accent for text (`sigText`): the one action the dialog is for. */
+  tone?: 'default' | 'action';
 };
 
 /**
@@ -37,7 +37,7 @@ export function Dialog({
   onDismiss: () => void;
   children?: React.ReactNode;
 }) {
-  const { look, scheme, tint } = useLook();
+  const { look, scheme, tint, tokens, color } = useLook();
 
   return (
     <Modal
@@ -81,9 +81,8 @@ export function Dialog({
                   accessibilityRole="button"
                   className="min-h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong px-4 py-2.5">
                   <Text
-                    className={`text-xs font-black tracking-wide ${
-                      action.tone === 'destructive' ? 'text-action' : 'text-ink'
-                    }`}>
+                    className="text-xs font-black tracking-wide text-ink"
+                    style={action.tone === 'action' ? { color: color(tokens.sigText) } : undefined}>
                     {action.label.toUpperCase()}
                   </Text>
                 </Pressable>

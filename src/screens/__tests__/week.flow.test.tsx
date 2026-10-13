@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 
 import { ApiError, type Client } from '@/api/client';
-import type { DayPlan } from '@/api/schema';
+import type { DayLog, DayPlan } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { exerciseKey } from '@/store/log';
+import { retrySends } from '@/sync/server-sync';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
@@ -239,8 +240,9 @@ function server(putDayLog: jest.Mock) {
   } as unknown as Client;
 }
 
-it("shows the server's unplanned days, and says when a day's sets couldn't be sent", async () => {
+it("shows the server's unplanned days, and says when a completed day's sets couldn't be sent", async () => {
   await AsyncStorage.clear();
+  await AsyncStorage.setItem('workouter:completed', JSON.stringify(['6:2']));
   const putDayLog = jest
     .fn()
     .mockRejectedValueOnce(new ApiError(400, 'bad_request', 'no'))
@@ -279,4 +281,242 @@ it("shows the server's unplanned days, and says when a day's sets couldn't be se
   await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(screen.queryByText(/Couldn't send/)).toBeNull());
   expect(within(screen.getByRole('button', { name: /^Lat Pulldown/ })).getByText('30×12')).toBeOnTheScreen();
+});
+
+/* --------------------------------------------------- completing a day */
+
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const complete = () => screen.queryByRole('button', { name: /^Complete Day/ });
+const endHere = () => screen.queryByRole('button', { name: /^End Day \d+ here/ });
+
+describe('on a pasted week', () => {
+  it('shows neither button until a set is logged, then End Day while exercises are left', async () => {
+    await seed();
+    await renderApp();
+    await screen.findByRole('header', { name: 'Week 3' });
+    expect(complete()).toBeNull();
+    expect(endHere()).toBeNull();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Resume Lateral Raise, set 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Log set 1/ }));
+    await back();
+
+    expect(endHere()).toHaveAccessibleName('End Day 1 here');
+    expect(complete()).toBeNull();
+    expect(resume()).toBeOnTheScreen();
+  });
+
+  it('shows Complete Day, in place of Resume, once every exercise is done', async () => {
+    await seed({
+      [exerciseKey(1, 0)]: { sets: three, difficulty: 'hard', notes: '' },
+      [exerciseKey(1, 1)]: { sets: [set(20, 12)], outcome: 'incomplete', difficulty: 'hard', notes: '' },
+    });
+    await renderApp();
+
+    // Day 1 is done, so the week opens on day 2.
+    await fireEvent.press(await screen.findByRole('tab', { name: /^Day 1,/ }));
+    expect(await screen.findByRole('button', { name: 'Complete Day 1' })).toBeOnTheScreen();
+    expect(resume()).toBeNull();
+    expect(endHere()).toBeNull();
+    // Day 2 has no sets: neither button there.
+    await fireEvent.press(tab(2));
+    expect(complete()).toBeNull();
+    expect(endHere()).toBeNull();
+  });
+
+  it('completes the day on the phone and sends nothing', async () => {
+    await seed({
+      [exerciseKey(1, 0)]: { sets: three, difficulty: 'hard', notes: '' },
+      [exerciseKey(1, 1)]: { sets: [set(20, 12)], outcome: 'incomplete', difficulty: 'hard', notes: '' },
+    });
+    await renderApp();
+
+    await fireEvent.press(await screen.findByRole('tab', { name: /^Day 1,/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 1' }));
+    expect(complete()).toBeNull();
+    expect(screen.queryByText(/^Sending Day/)).toBeNull();
+    await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem('workouter:completed')) as string)).toEqual(['3:1']));
+  });
+
+  it('ends the day early: names what is skipped and what is kept, and asks nothing of the rest', async () => {
+    await seed({ [exerciseKey(1, 0)]: { sets: [set(5, 15), set(5, 15)], notes: '' } });
+    await renderApp();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'End Day 1 here' }));
+    expect(screen.getByText('End Day 1 here?')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Shrug will be marked skipped. Lateral Raise keeps its 2 sets as couldn't finish. How it felt is missing on Lateral Raise. The next plan is built from it.",
+      ),
+    ).toBeOnTheScreen();
+
+    // Keep going closes it and changes nothing.
+    await press('KEEP GOING');
+    expect(screen.queryByText('End Day 1 here?')).toBeNull();
+    expect(screen.getByText('0 of 2 done')).toBeOnTheScreen();
+    expect(endHere()).toBeOnTheScreen();
+    expect(JSON.parse((await AsyncStorage.getItem('workouter:completed')) as string)).toEqual([]);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'End Day 1 here' }));
+    await press('END DAY AND SEND');
+    expect(screen.queryByText('End Day 1 here?')).toBeNull();
+    expect(endHere()).toBeNull();
+    expect(screen.getByText('done')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Shrug, 0 of 3 sets, done' })).toBeOnTheScreen();
+  });
+});
+
+describe('on the server week', () => {
+  const pull3: DayPlan = {
+    day: 2,
+    label: 'Pull',
+    source: 'generated',
+    exercises: [
+      { slotId: 's1', patternId: 'lat_pulldown', targetSets: 3, targetReps: '10-12', targetWeightKg: 30, restSeconds: 90 },
+      { slotId: 's2', patternId: 'face_pull', targetSets: 3, targetReps: '12-15', targetWeightKg: 15, restSeconds: 60 },
+      { slotId: 's3', patternId: 'hammer_curl', targetSets: 3, targetReps: '10-12', targetWeightKg: 10, restSeconds: 60 },
+    ],
+  };
+  const ok = { etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } };
+  const day2 = (exercises: Record<string, unknown>) =>
+    AsyncStorage.setItem('workouter:draft:6', JSON.stringify({ week: 6, generalNotes: '', exercises }));
+  const lat = (n: number, rest: object = {}) => ({ sets: Array.from({ length: n }, () => set(30, 12)), notes: '', ...rest });
+  const sent = (put: jest.Mock, n = 0) => (put.mock.calls[n] as unknown as [number, number, DayLog])[2];
+
+  async function open(exercises: Record<string, unknown>, putDayLog: jest.Mock, unsent: Record<string, number> = {}) {
+    await AsyncStorage.clear();
+    await AsyncStorage.setItem('workouter:unsent', JSON.stringify(unsent));
+    await day2(exercises);
+    await renderApp({ ...server(putDayLog), dayPlan: async () => pull3 } as unknown as Client);
+    await screen.findByRole('header', { name: 'Week 6' });
+    await screen.findByRole('button', { name: /^Lat Pulldown/ });
+  }
+
+  it('sends a day in progress to no one, however long it waits', async () => {
+    const putDayLog = jest.fn(async () => ok);
+    await open({ '2:0': lat(2) }, putDayLog);
+
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(putDayLog).not.toHaveBeenCalled();
+    expect(screen.queryByText(/sets are saved on this phone/)).toBeNull();
+  });
+
+  it('Complete Day sends once, at once, with the screen locked until it is sent', async () => {
+    let release: (v: unknown) => void = () => {};
+    const putDayLog = jest.fn(() => new Promise((res) => (release = res)));
+    await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3, { difficulty: 'easy' }) }, putDayLog);
+
+    const button = await screen.findByRole('button', { name: 'Complete Day 2' });
+    expect(resume()).toBeNull();
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 1000 });
+    expect(await screen.findByText('Sending Day 2…')).toBeOnTheScreen();
+    expect(complete()).toBeNull();
+
+    await act(async () => release(ok));
+    await waitFor(() => expect(screen.queryByText('Sending Day 2…')).toBeNull());
+    expect(putDayLog).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('done')).toBeOnTheScreen();
+    expect(screen.queryByText(/Couldn't send/)).toBeNull();
+    expect(complete()).toBeNull();
+    expect(sent(putDayLog).entries.map((e) => [e.slotId, e.outcome])).toEqual([['s1', 'completed'], ['s2', 'completed'], ['s3', 'completed']]);
+  });
+
+  it('a send still retrying when the lock ends says it is sending', async () => {
+    jest.useFakeTimers();
+    try {
+      const putDayLog = jest.fn(() => new Promise(() => {}));
+      await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3, { difficulty: 'easy' }) }, putDayLog);
+      await act(async () => fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 2' })));
+      expect(await screen.findByText('Sending Day 2…')).toBeOnTheScreen();
+      expect(screen.queryByText("Sending Day 2's sets…")).toBeNull();
+
+      await act(async () => jest.advanceTimersByTimeAsync(20_100));
+      expect(screen.queryByText('Sending Day 2…')).toBeNull();
+      expect(screen.getByText("Sending Day 2's sets…")).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('End day and send marks what is left skipped or couldn\'t finish, and sends it', async () => {
+    const putDayLog = jest.fn(async () => ok);
+    await open({ '2:0': lat(2, { difficulty: 'hard' }) }, putDayLog);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'End Day 2 here' }));
+    expect(
+      screen.getByText("Face Pull and Hammer Curl will be marked skipped. Lat Pulldown keeps its 2 sets as couldn't finish."),
+    ).toBeOnTheScreen();
+
+    await press('KEEP GOING');
+    expect(putDayLog).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'End Day 2 here' }));
+    await press('END DAY AND SEND');
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 1000 });
+    expect(sent(putDayLog).entries.map((e) => [e.slotId, e.outcome, e.sets.length])).toEqual([
+      ['s1', 'incomplete', 2],
+      ['s2', 'skipped', 0],
+      ['s3', 'skipped', 0],
+    ]);
+    await waitFor(() => expect(screen.queryByText('Sending Day 2…')).toBeNull());
+    expect(screen.getByText('done')).toBeOnTheScreen();
+    expect(endHere()).toBeNull();
+  });
+
+  it('after Complete, an edit on Logging is sent after the pause', async () => {
+    const putDayLog = jest.fn(async () => ok);
+    await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3) }, putDayLog);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 2' }));
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 1000 });
+    await waitFor(() => expect(screen.queryByText('Sending Day 2…')).toBeNull());
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Hammer Curl/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'It felt Moderate' }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(putDayLog).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    expect(sent(putDayLog, 1).entries[2]).toMatchObject({ slotId: 's3', difficulty: 'moderate' });
+  });
+
+  it('Send now leaves a day in progress: End Day stays, and a later edit is not sent', async () => {
+    const putDayLog = jest.fn(async () => ok);
+    await open({ '2:0': lat(3) }, putDayLog, { '6:2': 1 });
+
+    await act(async () => retrySends(true));
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 1000 });
+    expect(await screen.findByRole('button', { name: 'End Day 2 here' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Lat Pulldown/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'It felt Moderate' }));
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(putDayLog).toHaveBeenCalledTimes(1);
+    await back();
+    expect(endHere()).toBeOnTheScreen();
+  });
+
+  it('a send that fails unlocks the screen, says so, and Retry sends it again', async () => {
+    const putDayLog = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(400, 'bad_request', 'no'))
+      .mockResolvedValue(ok);
+    await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3, { difficulty: 'easy' }) }, putDayLog);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 2' }));
+
+    expect(await screen.findByText("Couldn't send Day 2's sets. Trying again on its own.")).toBeOnTheScreen();
+    expect(screen.queryByText('Sending Day 2…')).toBeNull();
+    expect(complete()).toBeNull();
+    expect(putDayLog).toHaveBeenCalledTimes(1);
+
+    await press('Retry');
+    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(/Couldn't send/)).toBeNull());
+    expect(screen.getByText('done')).toBeOnTheScreen();
+  });
 });

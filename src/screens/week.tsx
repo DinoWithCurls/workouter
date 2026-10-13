@@ -1,18 +1,21 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Dialog } from '@/components/ui/dialog';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import type { Plan } from '@/schema';
 import { dayItems, type WeekDraft } from '@/store/log';
 import { dayTint, dayTitle } from '@/store/logging';
-import { useStore } from '@/store/store';
+import { useStore, useStoreActions } from '@/store/store';
 import {
   dayStats,
   dayStatus,
+  endDayText,
   exerciseRow,
+  hasSets,
   initialDayNumber,
   missingFeel,
   resumeTarget,
@@ -20,7 +23,14 @@ import {
   unplannedDay,
   type ServerDay,
 } from '@/store/week';
-import { retrySends, useSendFailure, useServerDays, useServerStatus } from '@/sync/server-sync';
+import {
+  retrySends,
+  useDayCompleted,
+  useSendFailure,
+  useSendLock,
+  useServerDays,
+  useServerStatus,
+} from '@/sync/server-sync';
 import { TintScope, useLook } from '@/theme/look';
 
 export default function WeekScreen() {
@@ -100,7 +110,8 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
 
 /**
  * The week's strip, then the selected day: its rows, what is missing, and Resume
- * pinned below. The rules for what each part says live in `src/store/week.ts`.
+ * (or Complete, once every exercise is done) pinned below. The rules for what each
+ * part says live in `src/store/week.ts`.
  */
 function WeekDay({
   plan,
@@ -118,6 +129,10 @@ function WeekDay({
   const navigation = useNavigation();
   const { tokens, color, font } = useLook();
   const failure = useSendFailure(plan.week, selected);
+  const completed = useDayCompleted(plan.week, selected);
+  const lock = useSendLock(plan.week, selected);
+  const { completeDay } = useStoreActions();
+  const [asking, setAsking] = useState(false);
 
   const day = plan.days.find((d) => d.dayNumber === selected);
   const items = day ? dayItems(day, draft) : [];
@@ -125,6 +140,13 @@ function WeekDay({
   const open = (exerciseIndex: number) => navigation.navigate('Logging', { day: selected, exerciseIndex });
   const missing = day ? missingFeel(plan, draft, selected) : null;
   const resume = day ? resumeTarget(day, draft) : null;
+  // A day with a set in can be completed; only an unfinished one asks first.
+  const canComplete = day != null && !completed && hasSets(day, draft);
+  const complete = () => {
+    setAsking(false);
+    lock.start();
+    completeDay(selected);
+  };
   const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
   const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
 
@@ -215,7 +237,7 @@ function WeekDay({
           </Pressable>
         ) : null}
 
-        {day && failure ? (
+        {day && completed && (failure || (lock.sending && !lock.locked)) ? (
           <View style={{ marginTop: 6, gap: 10 }} className="flex-row items-start">
             <View
               style={{
@@ -231,11 +253,13 @@ function WeekDay({
               className="flex-1">
               {failure === 'failed'
                 ? `Couldn't send Day ${selected}'s sets. Trying again on its own.`
-                : `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`}
+                : failure === 'offline'
+                  ? `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`
+                  : `Sending Day ${selected}'s sets…`}
             </Text>
             {failure === 'failed' ? (
               <Pressable
-                onPress={retrySends}
+                onPress={() => retrySends()}
                 accessibilityRole="button"
                 style={{ height: 32, marginTop: -6, paddingHorizontal: 4 }}
                 className="justify-center">
@@ -243,6 +267,16 @@ function WeekDay({
               </Pressable>
             ) : null}
           </View>
+        ) : null}
+
+        {canComplete && resume ? (
+          <Pressable
+            onPress={() => setAsking(true)}
+            accessibilityRole="button"
+            style={{ height: 48, marginTop: 6, paddingHorizontal: 4 }}
+            className="self-start justify-center">
+            <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>{`End Day ${selected} here`}</Text>
+          </Pressable>
         ) : null}
 
         {plan.coachNotes ? (
@@ -253,7 +287,19 @@ function WeekDay({
         ) : null}
       </ScrollView>
 
-      {resume ? (
+      {canComplete && !resume ? (
+        <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+          <Pressable
+            onPress={complete}
+            accessibilityRole="button"
+            style={{ height: 64, borderRadius: tokens.rBtn, paddingHorizontal: 20, backgroundColor: color('action') }}
+            className="items-center justify-center">
+            <Text style={{ ...font('text', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}>
+              {`Complete Day ${selected}`}
+            </Text>
+          </Pressable>
+        </View>
+      ) : resume ? (
         <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
           <Pressable
             onPress={() => open(resume.exerciseIndex)}
@@ -271,6 +317,31 @@ function WeekDay({
               set {resume.set} ›
             </Text>
           </Pressable>
+        </View>
+      ) : null}
+
+      {day ? (
+        <Dialog
+          visible={asking}
+          title={`End Day ${selected} here?`}
+          supportingText={endDayText(plan, draft, day)}
+          actions={[
+            { label: 'Keep going', onPress: () => setAsking(false) },
+            { label: 'End day and send', onPress: complete, tone: 'action' },
+          ]}
+          onDismiss={() => setAsking(false)}
+        />
+      ) : null}
+
+      {lock.locked ? (
+        <View
+          onStartShouldSetResponder={() => true}
+          accessibilityViewIsModal
+          style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
+          className="items-center justify-center">
+          <View style={{ borderRadius: tokens.r, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
+            <Text style={{ ...font('text', 600), fontSize: 17, color: color('ink') }}>{`Sending Day ${selected}…`}</Text>
+          </View>
         </View>
       ) : null}
     </SafeAreaView>

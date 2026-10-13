@@ -9,6 +9,7 @@ import {
   isItemDone,
   itemDraft,
   realItems,
+  unfinished,
   type DayItem,
   type WeekDraft,
 } from './log';
@@ -26,12 +27,13 @@ const WEEK_LENGTH = 7;
 /**
  * Which day Week opens to: the first day not yet done. Positional, not calendar-based:
  * the plan decides the day count and what each day is. If every day is done, the
- * last one, so there is still something to look at.
+ * last one, so there is still something to look at. A week with nothing planned
+ * yet opens on day 1: the coach plans a week one day at a time.
  */
 export function initialDayNumber(plan: Plan, draft: WeekDraft): number {
   const sorted = [...plan.days].sort((a, b) => a.dayNumber - b.dayNumber);
   const next = sorted.find((d) => !isDayComplete(plan, draft, d.dayNumber));
-  return (next ?? sorted[sorted.length - 1]).dayNumber;
+  return (next ?? sorted.at(-1))?.dayNumber ?? 1;
 }
 
 /* ---------------------------------------------------------------- one day */
@@ -177,6 +179,7 @@ export type Row = {
   kind: 'planned' | 'offPlan' | 'swapped';
   /**
    * The sets logged ("40×12  40×11  +1"), or the target ("3 × 8–12") before any.
+   * An ended day says what became of the rest: "skipped", "40×12 · couldn't finish".
    * Off-plan: "off-plan · instead of Face Pull · 20×15". Swapped: "swapped for Cable Crunch".
    */
   sub: string;
@@ -245,7 +248,14 @@ export function exerciseRow(dayNumber: number, item: DayItem, items: DayItem[], 
   return {
     ...base,
     kind: 'planned',
-    sub: n === 0 ? targetText(exercise) : logged,
+    sub:
+      n === 0
+        ? d.outcome === 'skipped'
+          ? 'skipped'
+          : targetText(exercise)
+        : d.outcome === 'incomplete'
+          ? `${logged} · couldn’t finish`
+          : logged,
     load: measure.weighted ? { value: fw(exercise.targetWeightKg), unit } : null,
     beads: Array.from({ length: Math.min(MAX_BEADS, Math.max(exercise.targetSets, n)) }, (_, i) => i < n),
     done,
@@ -270,6 +280,17 @@ export function resumeTarget(day: PlanDay, draft: WeekDraft): Resume | null {
 
 export type MissingFeel = { text: string; cta: string; exerciseIndex: number };
 
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+
+/** The day's exercises with sets but no How it felt, which the next plan is built from. */
+const feelGaps = (plan: Plan, draft: WeekDraft, dayNumber: number) =>
+  findMissingDifficulty(plan, draft).filter((m) => m.dayNumber === dayNumber);
+
+const feelText = (gaps: { patternId: string }[]) =>
+  `How it felt is missing on ${listOf(gaps.map((m) => nameOf(m.patternId)))}. The next plan is built from it.`;
+
 /**
  * Once a day is done, the exercises with sets but no How it felt, which the next
  * plan is built from. Null while the day is still being trained: the question is
@@ -277,13 +298,36 @@ export type MissingFeel = { text: string; cta: string; exerciseIndex: number };
  */
 export function missingFeel(plan: Plan, draft: WeekDraft, dayNumber: number): MissingFeel | null {
   if (!isDayComplete(plan, draft, dayNumber)) return null;
-  const missing = findMissingDifficulty(plan, draft).filter((m) => m.dayNumber === dayNumber);
+  const missing = feelGaps(plan, draft, dayNumber);
   if (missing.length === 0) return null;
-  const names = missing.map((m) => nameOf(m.patternId));
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return {
-    text: `How it felt is missing on ${list}. The next plan is built from it.`,
-    cta: `Go to ${names[0]}`,
+    text: feelText(missing),
+    cta: `Go to ${nameOf(missing[0].patternId)}`,
     exerciseIndex: missing[0].exerciseIndex,
   };
+}
+
+/* ------------------------------------------------------ ending a day early */
+
+/** A day has a set in: it can be completed, or ended here. */
+export const hasSets = (day: PlanDay, draft: WeekDraft) =>
+  dayItems(day, draft).some((item) => itemDraft(day.dayNumber, item, draft).sets.length > 0);
+
+/**
+ * What the End day dialog says: which exercises are skipped, which keep their sets as
+ * "couldn't finish", and, when How it felt is missing, that the next plan is built from it.
+ */
+export function endDayText(plan: Plan, draft: WeekDraft, day: PlanDay): string {
+  const { incomplete, skipped, unstarted } = unfinished(day, draft);
+  const name = (item: DayItem) => nameOf(item.exercise.patternId);
+  const sets = (item: DayItem) => itemDraft(day.dayNumber, item, draft).sets.length;
+  const gaps = feelGaps(plan, draft, day.dayNumber);
+  return [
+    skipped.length > 0 ? `${listOf(skipped.map(name))} will be marked skipped.` : '',
+    ...incomplete.map((item) => `${name(item)} keeps its ${sets(item)} ${sets(item) === 1 ? 'set' : 'sets'} as couldn't finish.`),
+    unstarted.length > 0 ? `${listOf(unstarted.map(name))} ${unstarted.length > 1 ? 'were' : 'was'} added but not started, and won't be sent.` : '',
+    gaps.length > 0 ? feelText(gaps) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
