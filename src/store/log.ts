@@ -368,6 +368,39 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
   return dayItems(day, draft).every((item) => isItemDone(dayNumber, item, draft));
 }
 
+/**
+ * What ending a day now makes of what is not done. A planned exercise keeps its sets as
+ * "couldn't finish", or is skipped when it has none. An off-plan one with no set is
+ * only left out: it was added and never started.
+ */
+export type Unfinished = { incomplete: DayItem[]; skipped: DayItem[]; unstarted: DayItem[] };
+
+export function unfinished(day: PlanDay, draft: WeekDraft): Unfinished {
+  const open = dayItems(day, draft).filter((item) => !isItemDone(day.dayNumber, item, draft));
+  const planned = open.filter((item) => item.offPlan == null);
+  const hasSets = (item: DayItem) => itemDraft(day.dayNumber, item, draft).sets.length > 0;
+  return {
+    incomplete: planned.filter(hasSets),
+    skipped: planned.filter((item) => !hasSets(item)),
+    unstarted: open.filter((item) => item.offPlan != null),
+  };
+}
+
+/** The day as it is once the lifter ends it here: every planned exercise not done gets its outcome. */
+export function endDay(day: PlanDay, draft: WeekDraft): WeekDraft {
+  const { incomplete, skipped } = unfinished(day, draft);
+  const exercises = { ...draft.exercises };
+  const mark = (items: DayItem[], outcome: Outcome) => {
+    for (const item of items) {
+      const key = exerciseKey(day.dayNumber, item.ref);
+      exercises[key] = { ...(exercises[key] ?? emptyExerciseDraft()), outcome };
+    }
+  };
+  mark(incomplete, 'incomplete');
+  mark(skipped, 'skipped');
+  return { ...draft, exercises };
+}
+
 /* -------------------------------------------------------------- log export */
 
 export const hasAnyData = (d: ExerciseDraft) =>

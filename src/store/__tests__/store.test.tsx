@@ -203,3 +203,64 @@ describe('off-plan work', () => {
     expect(store.state.draft?.exercises).not.toHaveProperty(exerciseKey(2, 'x1'));
   });
 });
+
+describe('completeDay', () => {
+  async function mounted() {
+    await AsyncStorage.multiSet([
+      [K.weeks, '[5]'],
+      [K.currentWeek, '5'],
+      [K.plan(5), JSON.stringify(planOf(5, 'leg_press', 'plank'))],
+    ]);
+    return mountStore();
+  }
+
+  it('gives what is not done its outcome, and completes the day and marks it unsent', async () => {
+    const store = await mounted();
+    await act(async () => store.actions.logSet(1, 0, { weightKg: 80, reps: 12 }));
+    expect(store.state.completed).toEqual([]);
+
+    await act(async () => store.actions.completeDay(1));
+
+    expect(store.state.completed).toEqual(['5:1']);
+    expect(store.state.draft?.exercises[exerciseKey(1, 0)]).toMatchObject({ outcome: 'incomplete', sets: [{ weightKg: 80, reps: 12 }] });
+    expect(store.state.draft?.exercises[exerciseKey(1, 1)]).toMatchObject({ outcome: 'skipped', sets: [] });
+    expect(store.state.unsent['5:1']).toBe(2);
+  });
+
+  it('completes a day once: a second press changes nothing, even after the day was sent', async () => {
+    const store = await mounted();
+    await act(async () => store.actions.logSet(1, 0, { weightKg: 80, reps: 12 }));
+
+    await act(async () => {
+      store.actions.completeDay(1);
+      store.actions.completeDay(1);
+    });
+    expect(store.state.completed).toEqual(['5:1']);
+    expect(store.state.unsent['5:1']).toBe(2);
+
+    await act(async () => store.actions.markSent('5:1', 2));
+    await act(async () => store.actions.completeDay(1));
+    expect(store.state.unsent).toEqual({});
+  });
+
+  it('is remembered after a restart', async () => {
+    const store = await mounted();
+    await act(async () => store.actions.logSet(1, 0, { weightKg: 80, reps: 12 }));
+    await act(async () => store.actions.completeDay(1));
+    expect(JSON.parse((await AsyncStorage.getItem('workouter:completed')) as string)).toEqual(['5:1']);
+
+    const again = await mountStore();
+    expect(again.state.completed).toEqual(['5:1']);
+    // And a restarted store still refuses a second completion.
+    await act(async () => again.actions.markSent('5:1', 2));
+    await act(async () => again.actions.completeDay(1));
+    expect(again.state.unsent).toEqual({});
+  });
+
+  it('survives an unreadable stored value', async () => {
+    await AsyncStorage.setItem('workouter:completed', '["5:1"');
+    const store = await mountStore();
+    expect(store.state.ready).toBe(true);
+    expect(store.state.completed).toEqual([]);
+  });
+});

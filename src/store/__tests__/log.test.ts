@@ -1,9 +1,11 @@
 import { LogSchema, PlanExercise } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
 import {
+  addOffPlan,
   buildLogJson,
   emptyExerciseDraft,
   emptyWeekDraft,
+  endDay,
   ExerciseDraft,
   exerciseKey,
   findMissingDifficulty,
@@ -11,6 +13,7 @@ import {
   isExerciseComplete,
   normalizeWeekDraft,
   parseTargetReps,
+  unfinished,
   WeekDraft,
 } from '../log';
 
@@ -461,5 +464,47 @@ describe('buildLogJson', () => {
 
     expect(log.days[0].exercises[0]).not.toHaveProperty('implement');
     expect(log.days[0].exercises[0]).not.toHaveProperty('romVariant');
+  });
+});
+
+describe('ending a day', () => {
+  const day1 = validPlan.days[0]; // Lateral Raise and Shrug, 3 sets each
+  const week = (exercises: WeekDraft['exercises']): WeekDraft => ({ ...emptyWeekDraft(3), exercises });
+  const sets = (n: number) => Array.from({ length: n }, () => ({ weightKg: 5, reps: 12 }));
+  const names = (items: { exercise: PlanExercise }[]) => items.map((i) => i.exercise.patternId);
+
+  it('keeps the sets of an exercise not done as couldn\'t finish, and skips one with none', () => {
+    const draft = week({ [exerciseKey(1, 0)]: draftWith({ sets: sets(2) }) });
+    const left = unfinished(day1, draft);
+    expect(names(left.incomplete)).toEqual(['lateral_raise']);
+    expect(names(left.skipped)).toEqual(['shrug']);
+
+    const ended = endDay(day1, draft);
+    expect(ended.exercises[exerciseKey(1, 0)]).toMatchObject({ outcome: 'incomplete', sets: sets(2) });
+    expect(ended.exercises[exerciseKey(1, 1)]).toMatchObject({ outcome: 'skipped', sets: [] });
+  });
+
+  it('leaves alone what is done, by an outcome or by every set', () => {
+    const draft = week({
+      [exerciseKey(1, 0)]: draftWith({ sets: sets(3) }),
+      [exerciseKey(1, 1)]: draftWith({ sets: sets(1), outcome: 'incomplete', difficulty: 'hard' }),
+    });
+    expect(endDay(day1, draft)).toEqual(draft);
+  });
+
+  it('leaves an exercise swapped out, and an off-plan one with no set, as they are', () => {
+    const base = addOffPlan(addOffPlan(emptyWeekDraft(3), 1, { patternId: 'cable_crunch', insteadOf: 1 }), 1, {
+      patternId: 'face_pull',
+    });
+    const draft = { ...base, exercises: { [exerciseKey(1, 0)]: draftWith({ sets: sets(3) }) } };
+    const left = unfinished(day1, draft);
+    expect(names(left.unstarted)).toEqual(['cable_crunch', 'face_pull']);
+    expect(left.skipped).toEqual([]);
+    expect(endDay(day1, draft)).toEqual(draft);
+  });
+
+  it('keeps what the lifter wrote on an exercise it skips', () => {
+    const draft = week({ [exerciseKey(1, 1)]: draftWith({ notes: 'shoulder twinge' }) });
+    expect(endDay(day1, draft).exercises[exerciseKey(1, 1)]).toMatchObject({ outcome: 'skipped', notes: 'shoulder twinge' });
   });
 });

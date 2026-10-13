@@ -5,6 +5,7 @@ import { AppState, DeviceEventEmitter } from 'react-native';
 import { ApiError } from '@/api/client';
 import { DayLogData, dayScope, keys, useClient, useSaveDayLog, useWeeks } from '@/api/query';
 import { DayLog, DayPlan, Weeks } from '@/api/schema';
+import { hasAnyData, type WeekDraft } from '@/store/log';
 import { useStore, useStoreActions } from '@/store/store';
 import type { ServerDay } from '@/store/week';
 import { draftFromLog, toDayLog, toPlan } from './adapt';
@@ -14,7 +15,10 @@ const SEND_AFTER_MS = 1500;
 /** How long after a failed send it is tried again, beyond the mutation's own retries. */
 const RETRY_AFTER_MS = 30_000;
 
-/** Sent by `retrySends`; every day still unsent is tried again at once. */
+/** The longest Complete locks a day's screen, whatever the send does. */
+const LOCK_MAX_MS = 20_000;
+
+/** Sent by `retrySends`; every day still unsent that may be sent is tried again at once. */
 const RETRY_NOW = 'workouter:retrySends';
 
 /** The newest week with a planned day. */
@@ -72,9 +76,38 @@ function useServerWeek() {
  */
 export function useServerDays(week: number): ServerDay[] | undefined {
   const client = useClient();
-  const current = newestPlanned(useWeeks().data) === week;
+  const current = useIsServerWeek(week);
   const summary = useQuery({ queryKey: keys.week(week), queryFn: () => client.week(week), enabled: current });
   return current ? summary.data?.days : undefined;
+}
+
+/** Whether `week` is the one the server sent this phone, the only one ever sent back. */
+export const useIsServerWeek = (week: number) => newestPlanned(useWeeks().data) === week;
+
+/**
+ * A day is completed once it is in the store's `completed` list: by the lifter here, or
+ * when the server's log for it was read into a phone with nothing of the day. A log on
+ * the server does not complete it, so Send now leaves a day in progress. Only a
+ * completed day is sent as it is edited.
+ */
+export function useDayCompleted(week: number, day: number) {
+  const { completed } = useStore();
+  return completed.includes(`${week}:${day}`);
+}
+
+/**
+ * The days of `week` edited here and not yet confirmed: those completed, which send on
+ * their own, and those still in progress, which wait for Complete or Send now.
+ */
+export function useWaitingDays(week: number | undefined) {
+  const { unsent, completed } = useStore();
+  const days = Object.keys(unsent)
+    .map((k) => k.split(':').map(Number))
+    .filter(([w]) => w === week)
+    .map(([, d]) => d)
+    .sort((a, b) => a - b);
+  const done = days.filter((d) => completed.includes(`${week}:${d}`));
+  return { completed: done, inProgress: days.filter((d) => !done.includes(d)) };
 }
 
 /** What the server has for this phone right now, for the screens' empty states. */
@@ -88,13 +121,13 @@ export function useServerStatus() {
 /**
  * Keeps the store and the server in step. The newest planned week is brought in
  * as the current plan (a replan carries the log across, as an import does), and
- * days the server has logged fill exercises this phone has not. Every day logged
- * here is sent back.
+ * days the server has logged fill exercises this phone has not; a day this phone had
+ * no data for counts as completed. Every day logged here is sent back.
  */
 export function ServerSync() {
   const { week, summary, days, plans, logs, status } = useServerWeek();
-  const { plan } = useStore();
-  const { importPlan, fillDraft } = useStoreActions();
+  const { plan, draft } = useStore();
+  const { importPlan, fillDraft, markCompleted } = useStoreActions();
 
   const ready = status === 'ready' && summary != null;
   const dayPlans = ready ? plans.filter((p): p is DayPlan => p != null) : [];
@@ -114,21 +147,28 @@ export function ServerSync() {
     if (!synced || week == null) return;
     dayPlans.forEach((p, i) => {
       const log = logs[i]?.log;
-      if (log) fillDraft(week, p.day, draftFromLog(p, log));
+      if (!log) return;
+      if (!hasDayData(draft, p.day)) markCompleted(week, p.day);
+      fillDraft(week, p.day, draftFromLog(p, log));
     });
     // `dayPlans` and `logs` are rebuilt every render; `next` and the logs' tags say when they changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [synced, week, fillDraft, next, logs.map((l) => l?.etag).join()]);
+  }, [synced, week, fillDraft, markCompleted, next, logs.map((l) => l?.etag).join()]);
 
   if (!synced || week == null) return null;
   return days.map((day) => <DaySync key={`${week}:${day}`} week={week} day={day} />);
 }
 
+/** Whether the draft has anything of a day: a planned exercise or an off-plan one. */
+const hasDayData = (draft: WeekDraft | null, day: number) =>
+  Object.entries(draft?.exercises ?? {}).some(([k, d]) => k.startsWith(`${day}:`) && hasAnyData(d));
+
 /**
- * Sends one day while it is unsent: after a pause once it is edited, at once
- * when the app is left, and again until the server has it. A send that fails
- * (no network, or the server down) is tried again after a while, whenever the
- * app comes back, and on the next launch.
+ * Sends one completed day while it is unsent: at once when it is completed, after a
+ * pause once it is edited, at once when the app is left, and again until the server
+ * has it. A send that fails (no network, or the server down) is tried again after a
+ * while, whenever the app comes back, and on the next launch. A day still in progress
+ * is sent only by Send now.
  */
 function DaySync({ week, day }: { week: number; day: number }) {
   const qc = useQueryClient();
@@ -137,14 +177,15 @@ function DaySync({ week, day }: { week: number; day: number }) {
   const save = useSaveDayLog(week, day);
   const key = `${week}:${day}`;
   const count = unsent[key] ?? 0;
+  const done = useDayCompleted(week, day);
 
   // Moves to try again: when a send ends, and when the app comes back.
   const [attempt, setAttempt] = useState(0);
   const inFlight = useRef(false);
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const send = useEffectEvent(() => {
-    if (count === 0 || !draft || inFlight.current) return;
+  const send = useEffectEvent((inProgress = false) => {
+    if (count === 0 || !draft || inFlight.current || !(done || inProgress)) return;
     const dayPlan = qc.getQueryData<DayPlan | null>(keys.dayPlan(week, day));
     if (!dayPlan) return;
     const server: DayLog | null = qc.getQueryData<DayLogData>(keys.dayLog(week, day))?.log ?? null;
@@ -171,16 +212,21 @@ function DaySync({ week, day }: { week: number; day: number }) {
     );
   });
 
+  // Completing a day sends it at once; later edits wait out the pause.
+  const wasDone = useRef(done);
   useEffect(() => {
     if (count === 0) return;
-    const t = setTimeout(send, SEND_AFTER_MS);
+    const t = setTimeout(send, done && !wasDone.current ? 0 : SEND_AFTER_MS);
     return () => clearTimeout(t);
-  }, [count, attempt]);
+  }, [count, attempt, done]);
+  useEffect(() => {
+    wasDone.current = done;
+  }, [done]);
 
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener(RETRY_NOW, () => {
+    const sub = DeviceEventEmitter.addListener(RETRY_NOW, (inProgress: boolean) => {
       clearTimeout(retry.current);
-      send();
+      send(inProgress);
     });
     return () => sub.remove();
   }, []);
@@ -200,21 +246,27 @@ function DaySync({ week, day }: { week: number; day: number }) {
   return null;
 }
 
-/** Try every unsent day again now, rather than when the next retry comes round. */
-export const retrySends = () => DeviceEventEmitter.emit(RETRY_NOW);
+/**
+ * Try every unsent completed day again now, rather than when the next retry comes
+ * round; with `inProgress`, the days not completed too (Settings' Send now).
+ */
+export const retrySends = (inProgress = false) => DeviceEventEmitter.emit(RETRY_NOW, inProgress);
 
 /** What a send ended in, as the mutation cache keeps it. */
-type Send = { status: 'idle' | 'pending' | 'success' | 'error'; error: unknown };
+type Send = { status: 'idle' | 'pending' | 'success' | 'error'; error: unknown; paused: boolean };
 
 /**
  * Why a day is still unsent, once its latest send has given up: `offline` when
- * nothing answered, `failed` when the server did and refused. Null while it sends,
- * once it is sent, and for a day this phone never sends (a pasted plan). `sends`
- * is oldest first; one in flight doesn't hide why the one before it ended.
+ * nothing answered, or the send is waiting for signal; `failed` when the server did
+ * and refused. Null while it sends, once it is sent, and for a day this phone never
+ * sends (a pasted plan). `sends` is oldest first; one in flight doesn't hide why the
+ * one before it ended.
  */
 export function sendFailure(unsent: boolean, sends: Send[]): 'offline' | 'failed' | null {
-  const last = sends.filter((m) => m.status === 'success' || m.status === 'error').at(-1);
-  if (!unsent || last?.status !== 'error') return null;
+  const last = sends.filter((m) => m.status === 'success' || m.status === 'error' || m.paused).at(-1);
+  if (!unsent || last == null) return null;
+  if (last.paused) return 'offline';
+  if (last.status !== 'error') return null;
   return last.error instanceof ApiError && last.error.status === 0 ? 'offline' : 'failed';
 }
 
@@ -223,7 +275,29 @@ export function useSendFailure(week: number, day: number) {
   const { unsent } = useStore();
   const sends = useMutationState({
     filters: { mutationKey: ['dayLog'], predicate: (m) => m.options.scope?.id === dayScope(week, day) },
-    select: (m): Send => ({ status: m.state.status, error: m.state.error }),
+    select: (m): Send => ({ status: m.state.status, error: m.state.error, paused: m.state.isPaused }),
   });
   return sendFailure(!!unsent[`${week}:${day}`], sends);
+}
+
+/**
+ * The lock over a day while Complete sends it: from `start` until the day is confirmed
+ * sent, or its send has given up or is waiting for signal (the sync line says which),
+ * and never past `LOCK_MAX_MS`. A pasted week is never sent, so it is never locked.
+ * `sending` is whether a send is still under way, locked or not: retries can outlast
+ * the lock, and the sync line says so meanwhile.
+ */
+export function useSendLock(week: number, day: number) {
+  const { unsent } = useStore();
+  const failure = useSendFailure(week, day);
+  const sent = useIsServerWeek(week);
+  const [started, setStarted] = useState(false);
+  const sending = sent && !!unsent[`${week}:${day}`] && failure == null;
+  if (started && !sending) setStarted(false);
+  useEffect(() => {
+    if (!started) return;
+    const t = setTimeout(() => setStarted(false), LOCK_MAX_MS);
+    return () => clearTimeout(t);
+  }, [started]);
+  return { locked: started && sending, sending, start: () => setStarted(sent) };
 }
