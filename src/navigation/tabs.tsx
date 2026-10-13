@@ -7,6 +7,8 @@ import HistoryWeekScreen, { type HistoryWeekParams } from '@/screens/history-wee
 import ImportScreen from '@/screens/import';
 import LoggingScreen, { type LoggingParams } from '@/screens/logging';
 import OffPlanScreen, { type OffPlanParams } from '@/screens/off-plan';
+import PlanningScreen, { type PlanningParams } from '@/screens/planning';
+import ReviewScreen, { type ReviewParams } from '@/screens/review';
 import SettingsScreen from '@/screens/settings';
 import WeekScreen from '@/screens/week';
 import YouScreen from '@/screens/you';
@@ -15,8 +17,8 @@ import { SlideScene } from './slide-scene';
 
 /**
  * The app's navigation: a stack over the three tabs. Screens without the tab bar
- * (Paste a plan, Logging, Off-plan, a past week) sit on the root stack; Settings sits inside the
- * You tab, so the bar stays under it.
+ * (Paste a plan, Logging, Off-plan, Planning, Review, a past week) sit on the root
+ * stack; Settings sits inside the You tab, so the bar stays under it.
  *
  * The dynamic API rather than the static config: the tab bar takes its colours from
  * the look, which lives in React context, and a static config is evaluated once at
@@ -39,6 +41,8 @@ export type RootStackParamList = {
   PasteAPlan: undefined;
   Logging: LoggingParams;
   OffPlan: OffPlanParams;
+  Planning: PlanningParams;
+  Review: ReviewParams;
   HistoryWeek: HistoryWeekParams;
 };
 
@@ -161,6 +165,8 @@ export function Navigation() {
       <Root.Screen name="PasteAPlan" component={ImportScreen} />
       <Root.Screen name="Logging" component={LoggingScreen} />
       <Root.Screen name="OffPlan" component={OffPlanScreen} />
+      <Root.Screen name="Planning" component={PlanningScreen} />
+      <Root.Screen name="Review" component={ReviewScreen} />
       <Root.Screen name="HistoryWeek" component={HistoryWeekScreen} />
     </Root.Navigator>
   );

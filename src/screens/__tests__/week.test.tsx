@@ -26,7 +26,14 @@ jest.mock('@/sync/server-sync', () => ({
   useDayCompleted: () => false,
   useSendLock: () => ({ locked: false, start: jest.fn() }),
   useServerDays: () => undefined,
+  useIsServerWeek: () => false,
   retrySends: jest.fn(),
+}));
+
+jest.mock('@/sync/planning', () => ({
+  usePlanning: () => ({ entries: {} }),
+  useJobOutcome: () => ({ entry: undefined, status: undefined, outcome: { kind: 'running', steps: [] } }),
+  useStartPlanning: () => ({ run: jest.fn(), dialog: null }),
 }));
 
 beforeEach(() => {

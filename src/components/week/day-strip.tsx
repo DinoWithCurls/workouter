@@ -59,7 +59,10 @@ export function DayStrip({
             accessibilityLabel={`Day ${t.dayNumber}, ${t.label}, ${SAID[t.state]}`}
             style={{ gap: 5, paddingBottom: 2 }}
             className="min-w-0 flex-1 items-center">
+            {/* Keyed by state: Android leaves a tile blank when a dashed border is
+                taken off a view in place (planning becoming planned or stopped). */}
             <View
+              key={t.state}
               style={{
                 width: size.tileW,
                 height: size.tileH,

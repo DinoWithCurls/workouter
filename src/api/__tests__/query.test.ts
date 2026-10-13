@@ -3,7 +3,7 @@ import { dehydrate, hydrate, MutationObserver, onlineManager, QueryClient } from
 import { example } from '../__fixtures__/examples';
 import { ApiError, Client } from '../client';
 import { DayLog, DayLogStored, JobStatus } from '../schema';
-import { dayScope, jobPollInterval, keys, makeQueryClient as makeClient, SaveDayLog, sendDayLog } from '../query';
+import { dayScope, jobPollInterval, jobRefetch, keys, makeQueryClient as makeClient, PlanDays, SaveDayLog, sendDayLog } from '../query';
 
 const stored = example('day-log-stored.json') as DayLogStored;
 
@@ -136,5 +136,33 @@ describe('polling a planning job', () => {
     expect(jobPollInterval(status('running'), 0, 25_000)).toBe(5_000);
     expect(jobPollInterval(status('done'), 0, 25_000)).toBe(false);
     expect(jobPollInterval(status('failed'), 0, 1_000)).toBe(false);
+  });
+
+  it('stops for good once the server no longer has the job, and not for other failures', () => {
+    expect(jobRefetch({ error: new ApiError(404, 'not_found', 'no such job') }, 0, 1_000)).toBe(false);
+    expect(jobRefetch({ error: new ApiError(0, 'offline', 'no network') }, 0, 1_000)).toBe(2_000);
+    expect(jobRefetch({ data: status('running'), error: null }, 0, 25_000)).toBe(5_000);
+  });
+});
+
+describe('asking for a planning job', () => {
+  const ask = (qc: QueryClient) =>
+    new MutationObserver<unknown, Error, PlanDays>(qc, { mutationKey: ['planDays'] }).mutate({ week: 8, days: [1], idempotencyKey: 'k' });
+
+  it('is not repeated after a refusal that has its own words', async () => {
+    const planDays = jest.fn().mockRejectedValue(new ApiError(429, 'rate_limited', 'Too often.', 60));
+    const qc = makeQueryClient({ planDays } as unknown as Client);
+    await expect(ask(qc)).rejects.toMatchObject({ code: 'rate_limited' });
+    expect(planDays).toHaveBeenCalledTimes(1);
+  });
+
+  it('is repeated, with the same key, when the server fails', async () => {
+    const planDays = jest.fn().mockRejectedValueOnce(new ApiError(503, 'unavailable', 'down')).mockResolvedValue({ id: 'j1' });
+    const qc = makeQueryClient({ planDays } as unknown as Client);
+    await expect(ask(qc)).resolves.toEqual({ id: 'j1' });
+    expect(planDays.mock.calls).toEqual([
+      [8, [1], 'k'],
+      [8, [1], 'k'],
+    ]);
   });
 });

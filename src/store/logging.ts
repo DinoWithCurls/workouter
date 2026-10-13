@@ -279,7 +279,7 @@ export const restSecondsOf = (exercise: PlanExercise) => exercise.restSeconds ||
 
 /* -------------------------------------------------------------- rest timer */
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export type Rest = { text: string; fraction: number; done: boolean };
 

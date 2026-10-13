@@ -331,3 +331,18 @@ export function endDayText(plan: Plan, draft: WeekDraft, day: PlanDay): string {
     .filter(Boolean)
     .join(' ');
 }
+
+/* --------------------------------------------- the week's end, planning again */
+
+/**
+ * Nothing is left to train in the server's week: every training day is planned and
+ * completed. A day not planned, being planned or stopped is still to do.
+ */
+export function weekDone(week: number, server: ServerDay[] | undefined, completed: string[]): boolean {
+  const training = (server ?? []).filter((d) => d.type !== 'rest');
+  return training.length > 0 && training.every((d) => d.plan === 'ready' && completed.includes(`${week}:${d.day}`));
+}
+
+/** A planned day with no set logged can be planned again; after the first set it is off-plan or nothing. */
+export const canReplan = (day: PlanDay | undefined, draft: WeekDraft, server: ServerDay | undefined) =>
+  day != null && server?.plan === 'ready' && !hasSets(day, draft);

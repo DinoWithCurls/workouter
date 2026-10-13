@@ -119,6 +119,14 @@ export const JobSchema = z.object({
   updatedAt: z.string(),
 });
 
+/** One line of a planning job's progress, in the server's plain words. `n` counts a day's steps from 1. */
+export const JobStepSchema = z.object({
+  day: z.number().int().positive(),
+  n: z.number().int().positive(),
+  at: z.string(),
+  text: z.string(),
+});
+
 export const JobStatusSchema = z.object({
   job: JobSchema,
   days: z.array(
@@ -132,6 +140,7 @@ export const JobStatusSchema = z.object({
       reason: ReasonSchema.optional(),
     }),
   ),
+  steps: z.array(JobStepSchema).default([]),
 });
 
 export const MovementsSchema = z.object({
@@ -233,6 +242,7 @@ export type DayLog = z.infer<typeof DayLogSchema>;
 export type DayLogStored = z.infer<typeof DayLogStoredSchema>;
 export type Reason = z.infer<typeof ReasonSchema>;
 export type Job = z.infer<typeof JobSchema>;
+export type JobStep = z.infer<typeof JobStepSchema>;
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 export type Movements = z.infer<typeof MovementsSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
