@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dialog } from '@/components/ui/dialog';
+import type { Phase } from '@/api/schema';
+import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
@@ -12,6 +13,7 @@ import { WeekMenu, type MenuItem } from '@/components/week/week-menu';
 import type { Plan } from '@/schema';
 import { dayItems, type WeekDraft } from '@/store/log';
 import { dayTint, dayTitle } from '@/store/logging';
+import { weekKind } from '@/store/history';
 import { entriesFrom } from '@/store/planning';
 import { useStore, useStoreActions } from '@/store/store';
 import {
@@ -169,9 +171,9 @@ function WeekDay({
   const canStartWeek = serverWeek && !nextRunning;
   const steps = (week: number, d: number) => navigation.navigate('Planning', { week, day: d });
   // Once the server has the job, the steps are the place to be.
-  const begin = async (week: number, d: number) => {
+  const begin = async (week: number, d: number, phase?: Phase) => {
     setConfirm(null);
-    if (await starter.run(week, d)) steps(week, d);
+    if (await starter.run(week, d, phase)) steps(week, d);
   };
   const serverDay = server?.find((d) => d.day === selected);
   const fromMenu = (fn: () => void) => () => {
@@ -208,7 +210,9 @@ function WeekDay({
               }}>
               Week {plan.week}
             </Text>
-            <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{plan.phase}</Text>
+            {weekKind(plan.phase) ? (
+              <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{weekKind(plan.phase)}</Text>
+            ) : null}
           </View>
           {menuItems.length > 0 ? (
             <Pressable
@@ -414,12 +418,19 @@ function WeekDay({
         visible={confirm === 'week'}
         title={`Start Week ${plan.week + 1}?`}
         supportingText={`Its Day 1 is planned now. Days of Week ${plan.week} not trained stay in History as not logged.`}
-        actions={[
-          { label: 'Not now', onPress: () => setConfirm(null) },
-          { label: `Start Week ${plan.week + 1}`, onPress: () => begin(plan.week + 1, 1), tone: 'action' },
-        ]}
-        onDismiss={() => setConfirm(null)}
-      />
+        actions={[{ label: 'Not now', onPress: () => setConfirm(null) }]}
+        onDismiss={() => setConfirm(null)}>
+        <DialogOption
+          label="Normal week"
+          description="Loads go up where you've earned it."
+          onPress={() => begin(plan.week + 1, 1, 'build')}
+        />
+        <DialogOption
+          label="Lighter week"
+          description="For pain or real soreness, not a missed day. Lighter loads, 12-15 reps."
+          onPress={() => begin(plan.week + 1, 1, 'ease')}
+        />
+      </Dialog>
       {starter.dialog}
 
       {lock.locked ? (
