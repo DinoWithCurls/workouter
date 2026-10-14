@@ -107,6 +107,20 @@ const openSettings = async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
 };
 
+// A look change lays every screen out again (Android keeps old line breaks
+// otherwise), but where he is stays put: Settings, not back on You.
+it('picking a look keeps Settings open and draws it afresh', async () => {
+  await seedWeek();
+  await renderApp(server());
+  await openSettings();
+  const timer = screen.getByRole('switch', { name: 'Rest timer' });
+  await fireEvent.press(screen.getByRole('radio', { name: /^Ledger\./ }));
+  expect(screen.getByRole('radio', { name: /^Ledger\./ })).toBeChecked();
+  expect(screen.getByRole('button', { name: /← You|Back to You/ })).toBeOnTheScreen();
+  expect(screen.queryByText('Right now')).toBeNull();
+  expect(screen.getByRole('switch', { name: 'Rest timer' })).not.toBe(timer);
+});
+
 it('turns the rest timer off for Logging, and remembers it', async () => {
   await seedWeek();
   await renderApp(server());
