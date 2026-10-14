@@ -20,7 +20,16 @@ export const LIMITS = {
   weightKg: { min: 30, max: 250, step: 0.5 },
   heightCm: { min: 100, max: 250, step: 1 },
   awayDays: { min: 1, max: 60, step: 1 },
+  minutes: { min: 30, max: 150, step: 15 },
+  lastMinutes: { min: 45, max: 180, step: 15 },
 } as const;
+
+/** Where something can hurt, and what it can be: the chips of the new-issue sheet. */
+export const ISSUE_AREAS = ['Lower back', 'Knee', 'Shoulder', 'Elbow', 'Wrist', 'Hip', 'Neck', 'Other'] as const;
+export const ISSUE_KINDS = ['Pain', 'Tight', 'Injury'] as const;
+
+/** How firmly a hold binds the coach, from the loosest. */
+export type HoldLevel = 'hold' | 'light' | 'block';
 
 /** The text of a field as it is kept: no space round it. */
 const clean = (s: string) => s.trim();
@@ -85,6 +94,65 @@ export function allowMovement(doc: Profile, patternId: string): Profile {
   return { ...doc, excludedMovements: list.filter((e) => e.patternId !== patternId) };
 }
 
+/** "Knee" and "Pain" as "knee-pain": the words of an id. */
+const slug = (...words: string[]) =>
+  words
+    .join(' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** `base`, or `base-2`, `base-3`… until no issue, cleared issue or hold already has it. */
+function freeId(doc: Profile, base: string): string {
+  const used = new Set([...(doc.openIssues ?? []), ...(doc.retiredIssues ?? []), ...(doc.holds ?? [])].map((e) => e.id));
+  let id = base;
+  for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/**
+ * A new open issue, from where it hurts and what it is. `today` is "YYYY-MM-DD" and
+ * `week` the plan week it was reported in; `fromWeek` asks the server to apply it
+ * from that week on, so the rest of the week already sees it. What it affects, how to
+ * handle it and when it clears are left for the coach to work out at the next plan.
+ */
+export function addIssue(doc: Profile, issue: { area: string; kind: string; note?: string }, today: string, week: number): Profile {
+  if (!clean(issue.area) || !clean(issue.kind)) throw new Error('Say where it hurts and what it is first.');
+  const note = clean(issue.note ?? '');
+  const text = `${clean(issue.area)}, ${clean(issue.kind).toLowerCase()}.${note ? ` ${note}` : ''}`;
+  const id = freeId(doc, `${slug(issue.area)}-${slug(issue.kind)}-${today}`);
+  return { ...doc, openIssues: [...(doc.openIssues ?? []), { id, reported: today, week, fromWeek: week, text }] };
+}
+
+/**
+ * A new hold: an instruction the coach follows, on everything or on the movements
+ * named. `block` stops a movement being planned, so it only makes sense for some.
+ */
+export function addHold(
+  doc: Profile,
+  hold: { movements: string[] | 'everything'; level: HoldLevel; text: string; endsWhen?: string },
+  today: string,
+  week: number,
+): Profile {
+  needText(hold.text);
+  const everything = hold.movements === 'everything';
+  if (everything && hold.level === 'block') throw new Error('Not planning anything isn’t a hold. Pick some movements.');
+  if (!everything && hold.movements.length === 0) throw new Error('Pick at least one movement.');
+  const id = freeId(doc, `hold-${everything ? 'all' : hold.movements[0]}-${today}`);
+  const ends = clean(hold.endsWhen ?? '');
+  const entry = {
+    id,
+    said: today,
+    week,
+    scope: everything ? 'everything' : 'patterns',
+    level: hold.level,
+    text: clean(hold.text),
+    ...(ends ? { endsWhen: ends } : {}),
+    ...(everything ? {} : { movements: [...hold.movements] }),
+  };
+  return { ...doc, holds: [...(doc.holds ?? []), entry] };
+}
+
 /* ---------------------------------------------------------------- time away */
 
 /** Away until `until` ("YYYY-MM-DD"), with a note when there is one. */
@@ -118,6 +186,54 @@ export function goalsFromText(text: string): string[] {
 }
 
 export const setGoals = (doc: Profile, text: string): Profile => ({ ...doc, goals: goalsFromText(text) });
+
+/* ----------------------------------------------------------------- schedule */
+
+/** The days a plan can have a week. */
+export const DAYS = [3, 4, 5, 6] as const;
+
+/** The day types the planner knows. */
+const DAY_TYPES = ['push', 'pull', 'legs'] as const;
+
+/** The split for `days` training days: push, pull, legs, round again. */
+export const splitFor = (days: number): string[] => Array.from({ length: days }, (_, i) => DAY_TYPES[i % DAY_TYPES.length]);
+
+/** How many exercises a session of `minutes` holds: 60 min is 5, 120 min is 8. */
+export const exercisesFor = (minutes: number): number => Math.min(9, Math.max(3, Math.round(2 + minutes / 20)));
+
+/** The extra minutes a longer last day starts at when the profile has none yet. */
+export const LONG_DAY_EXTRA = 30;
+
+/**
+ * Days a week, the split they give and the time a day, set together: changing one
+ * alone would drop or invent a day. `lastMinutes` is the last day's time, equal to
+ * `minutes` when there is no longer day. `saturday` is the key the planner reads as the
+ * week's last training day. Every other key of `schedule`, and of each day's budget,
+ * stays as it was.
+ */
+export function setSchedule(doc: Profile, to: { days: number; minutes: number; lastMinutes: number }): Profile {
+  const schedule = doc.schedule ?? {};
+  const budget = schedule.sessionBudget ?? {};
+  const day = (old: Record<string, unknown> | undefined, minutes: number) => ({
+    ...old,
+    minutes,
+    exercises: exercisesFor(minutes),
+    sets: old?.sets ?? 3,
+  });
+  return {
+    ...doc,
+    schedule: {
+      ...schedule,
+      daysPerWeek: to.days,
+      split: [...splitFor(to.days), ...Array<string>(Math.max(0, 7 - to.days)).fill('rest')],
+      sessionBudget: {
+        ...budget,
+        weekday: day(budget.weekday, to.minutes),
+        saturday: day(budget.saturday, to.lastMinutes),
+      },
+    },
+  };
+}
 
 /* --------------------------------------------------------------------- dates */
 

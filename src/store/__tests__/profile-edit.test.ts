@@ -2,6 +2,8 @@ import type { Profile } from '@/api/schema';
 
 import {
   addDays,
+  addHold,
+  addIssue,
   allowMovement,
   clearAway,
   clearIssue,
@@ -9,11 +11,14 @@ import {
   editHold,
   editIssue,
   EntryGone,
+  exercisesFor,
   goalsFromText,
   localDate,
   setAway,
   setGoals,
   setHeight,
+  setSchedule,
+  splitFor,
   setTrainingAge,
   setWeight,
 } from '../profile-edit';
@@ -266,7 +271,211 @@ describe('the profile fields', () => {
     clearAway(before);
     clearIssue(before, 'shoulder', '2026-10-11', 'x');
     allowMovement(before, 'deadlift');
+    addIssue(before, { area: 'Knee', kind: 'Pain' }, '2026-10-14', 7);
+    addHold(before, { movements: ['squat'], level: 'light', text: 'x' }, '2026-10-14', 7);
+    setSchedule(before, { days: 5, minutes: 90, lastMinutes: 120 });
     expect(json(before)).toBe(frozen);
+  });
+});
+
+describe('addIssue', () => {
+  it('appends an issue dated today, with the week it was said in and from which it applies', () => {
+    const before = stored();
+    const after = addIssue(before, { area: 'Knee', kind: 'Pain', note: 'Sharp on the stairs.' }, '2026-10-14', 7);
+    expect(after.openIssues).toHaveLength(3);
+    expect(json(after.openIssues![2])).toBe(
+      json({ id: 'knee-pain-2026-10-14', reported: '2026-10-14', week: 7, fromWeek: 7, text: 'Knee, pain. Sharp on the stairs.' }),
+    );
+    // The issues already there, and every other key (known or not), come back as they were.
+    expect(json(after.openIssues!.slice(0, 2))).toBe(json(before.openIssues));
+    expectOnlyChanged(before, after, 'openIssues');
+  });
+
+  it('needs no note, lowercases the kind, and slugs a two-word area', () => {
+    const after = addIssue(stored(), { area: 'Lower back', kind: 'Tight', note: '   ' }, '2026-10-14', 7);
+    expect(after.openIssues![2]).toEqual({
+      id: 'lower-back-tight-2026-10-14',
+      reported: '2026-10-14',
+      week: 7,
+      fromWeek: 7,
+      text: 'Lower back, tight.',
+    });
+    expect(addIssue(stored(), { area: 'Hip', kind: 'Injury' }, '2026-10-14', 1).openIssues![2].text).toBe('Hip, injury.');
+  });
+
+  it('starts openIssues when the profile has none', () => {
+    const doc = stored();
+    delete doc.openIssues;
+    expect(addIssue(doc, { area: 'Neck', kind: 'Pain' }, '2026-10-14', 3).openIssues).toHaveLength(1);
+  });
+
+  it('suffixes an id already used by an open issue, a cleared one or a hold', () => {
+    let doc = addIssue(stored(), { area: 'Knee', kind: 'Pain' }, '2026-10-14', 7);
+    doc = addIssue(doc, { area: 'Knee', kind: 'Pain' }, '2026-10-14', 7);
+    doc = addIssue(doc, { area: 'Knee', kind: 'Pain' }, '2026-10-14', 7);
+    expect(doc.openIssues!.map((i) => i.id)).toEqual(['shoulder', 'knee', 'knee-pain-2026-10-14', 'knee-pain-2026-10-14-2', 'knee-pain-2026-10-14-3']);
+
+    const retired = stored();
+    retired.retiredIssues = [{ id: 'wrist-pain-2026-10-14', text: 'x' }];
+    expect(addIssue(retired, { area: 'Wrist', kind: 'Pain' }, '2026-10-14', 7).openIssues![2].id).toBe('wrist-pain-2026-10-14-2');
+
+    const held = stored();
+    held.holds = [{ id: 'elbow-tight-2026-10-14', text: 'x' }];
+    expect(addIssue(held, { area: 'Elbow', kind: 'Tight' }, '2026-10-14', 7).openIssues![2].id).toBe('elbow-tight-2026-10-14-2');
+  });
+
+  it('refuses a missing area or kind', () => {
+    expect(() => addIssue(stored(), { area: '', kind: 'Pain' }, '2026-10-14', 7)).toThrow('Say where it hurts and what it is first.');
+    expect(() => addIssue(stored(), { area: 'Knee', kind: ' ' }, '2026-10-14', 7)).toThrow('Say where it hurts and what it is first.');
+  });
+});
+
+describe('addHold', () => {
+  it('appends a hold on everything, dated today, leaving movements out', () => {
+    const before = stored();
+    const after = addHold(before, { movements: 'everything', level: 'light', text: '  Go easy this week.  ', endsWhen: '' }, '2026-10-14', 7);
+    expect(after.holds).toHaveLength(3);
+    expect(json(after.holds![2])).toBe(
+      json({ id: 'hold-all-2026-10-14', said: '2026-10-14', week: 7, scope: 'everything', level: 'light', text: 'Go easy this week.' }),
+    );
+    expect(json(after.holds!.slice(0, 2))).toBe(json(before.holds));
+    expectOnlyChanged(before, after, 'holds');
+  });
+
+  it('appends a hold on some movements, named by the first, with when it ends', () => {
+    const after = addHold(
+      stored(),
+      { movements: ['leg_press', 'squat'], level: 'block', text: 'No leg press or squat.', endsWhen: ' After the trip. ' },
+      '2026-10-14',
+      7,
+    );
+    expect(json(after.holds![2])).toBe(
+      json({
+        id: 'hold-leg_press-2026-10-14',
+        said: '2026-10-14',
+        week: 7,
+        scope: 'patterns',
+        level: 'block',
+        text: 'No leg press or squat.',
+        endsWhen: 'After the trip.',
+        movements: ['leg_press', 'squat'],
+      }),
+    );
+  });
+
+  it('copies the movements it is given rather than keeping the array', () => {
+    const picked = ['squat'];
+    const after = addHold(stored(), { movements: picked, level: 'hold', text: 'x' }, '2026-10-14', 7);
+    picked.push('deadlift');
+    expect(after.holds![2].movements).toEqual(['squat']);
+  });
+
+  it('suffixes an id already used', () => {
+    let doc = addHold(stored(), { movements: 'everything', level: 'hold', text: 'a' }, '2026-10-14', 7);
+    doc = addHold(doc, { movements: 'everything', level: 'hold', text: 'b' }, '2026-10-14', 7);
+    doc = addHold(doc, { movements: 'everything', level: 'hold', text: 'c' }, '2026-10-14', 7);
+    expect(doc.holds!.map((h) => h.id)).toEqual(['hold-a', 'hold-b', 'hold-all-2026-10-14', 'hold-all-2026-10-14-2', 'hold-all-2026-10-14-3']);
+  });
+
+  it('starts holds when the profile has none', () => {
+    const doc = stored();
+    delete doc.holds;
+    expect(addHold(doc, { movements: 'everything', level: 'hold', text: 'x' }, '2026-10-14', 7).holds).toHaveLength(1);
+  });
+
+  it('refuses block on everything, no movements, and no text', () => {
+    expect(() => addHold(stored(), { movements: 'everything', level: 'block', text: 'x' }, '2026-10-14', 7)).toThrow('Pick some movements');
+    expect(() => addHold(stored(), { movements: [], level: 'hold', text: 'x' }, '2026-10-14', 7)).toThrow('Pick at least one movement.');
+    expect(() => addHold(stored(), { movements: 'everything', level: 'hold', text: '  ' }, '2026-10-14', 7)).toThrow('Say what it is first.');
+  });
+});
+
+describe('exercisesFor and splitFor', () => {
+  it('fits his real sessions: 60 minutes is 5 exercises and 120 is 8', () => {
+    expect(exercisesFor(60)).toBe(5);
+    expect(exercisesFor(120)).toBe(8);
+    expect([30, 45, 75, 90, 105, 135].map(exercisesFor)).toEqual([4, 4, 6, 7, 7, 9]);
+  });
+
+  it('never goes below 3 or above 9', () => {
+    expect(exercisesFor(0)).toBe(3);
+    expect(exercisesFor(20)).toBe(3);
+    expect(exercisesFor(150)).toBe(9);
+    expect(exercisesFor(300)).toBe(9);
+  });
+
+  it('repeats push, pull, legs to the number of days', () => {
+    expect(splitFor(3)).toEqual(['push', 'pull', 'legs']);
+    expect(splitFor(4)).toEqual(['push', 'pull', 'legs', 'push']);
+    expect(splitFor(5)).toEqual(['push', 'pull', 'legs', 'push', 'pull']);
+    expect(splitFor(6)).toEqual(['push', 'pull', 'legs', 'push', 'pull', 'legs']);
+  });
+});
+
+describe('setSchedule', () => {
+  it('sets days, the split padded to seven with rest, and both days’ budgets, keeping every other key', () => {
+    const before = stored();
+    const after = setSchedule(before, { days: 5, minutes: 90, lastMinutes: 90 });
+    expect(json(after.schedule)).toBe(
+      json({
+        split: ['push', 'pull', 'legs', 'push', 'pull', 'rest', 'rest'],
+        daysPerWeek: 5,
+        sessionBudget: {
+          weekday: { minutes: 90, warmup: 10, exercises: 7, sets: 3 },
+          saturday: { minutes: 90, warmup: 15, exercises: 7, sets: 3 },
+        },
+        preferredTime: 'evening',
+      }),
+    );
+    expectOnlyChanged(before, after, 'schedule');
+  });
+
+  it('gives the last day its own minutes and exercise count', () => {
+    const after = setSchedule(stored(), { days: 3, minutes: 60, lastMinutes: 90 });
+    expect(after.schedule!.split).toEqual(['push', 'pull', 'legs', 'rest', 'rest', 'rest', 'rest']);
+    expect(after.schedule!.sessionBudget).toEqual({
+      weekday: { minutes: 60, warmup: 10, exercises: 5, sets: 3 },
+      saturday: { minutes: 90, warmup: 15, exercises: 7, sets: 3 },
+    });
+  });
+
+  it('keeps a last day of 120 minutes when only the days change', () => {
+    const doc = stored();
+    doc.schedule!.sessionBudget = {
+      weekday: { minutes: 60, exercises: 5, sets: 3 },
+      saturday: { minutes: 120, exercises: 8, sets: 3 },
+    };
+    const after = setSchedule(doc, { days: 5, minutes: 60, lastMinutes: 120 });
+    expect(after.schedule!.sessionBudget).toEqual({
+      weekday: { minutes: 60, exercises: 5, sets: 3 },
+      saturday: { minutes: 120, exercises: 8, sets: 3 },
+    });
+  });
+
+  it('keeps the sets a day already had, and adds the budget of a profile that has none', () => {
+    const doc = stored();
+    doc.schedule!.sessionBudget = { weekday: { minutes: 45, sets: 4 } };
+    const after = setSchedule(doc, { days: 4, minutes: 45, lastMinutes: 45 });
+    expect(after.schedule!.sessionBudget).toEqual({
+      weekday: { minutes: 45, sets: 4, exercises: 4 },
+      saturday: { minutes: 45, exercises: 4, sets: 3 },
+    });
+
+    const none = setSchedule({}, { days: 6, minutes: 60, lastMinutes: 60 });
+    expect(none.schedule).toEqual({
+      daysPerWeek: 6,
+      split: ['push', 'pull', 'legs', 'push', 'pull', 'legs', 'rest'],
+      sessionBudget: { weekday: { minutes: 60, exercises: 5, sets: 3 }, saturday: { minutes: 60, exercises: 5, sets: 3 } },
+    });
+  });
+
+  it('keeps the schedule’s note and other budget days', () => {
+    const doc = stored();
+    Object.assign(doc.schedule!, { note: 'Rest on Sundays.' });
+    doc.schedule!.sessionBudget!.sunday = { minutes: 20 };
+    const after = setSchedule(doc, { days: 4, minutes: 60, lastMinutes: 60 });
+    expect(after.schedule!.note).toBe('Rest on Sundays.');
+    expect(after.schedule!.sessionBudget!.sunday).toEqual({ minutes: 20 });
   });
 });
 

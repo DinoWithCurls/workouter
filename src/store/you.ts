@@ -48,6 +48,22 @@ const HOLD_LEVEL: Record<string, string> = {
   block: 'Doesn’t plan them',
 };
 
+/** What a hold covers: the movements it names, else its scope as it was written. */
+function holdAffects(h: NonNullable<Profile['holds']>[number], names?: Names): string {
+  const named = Array.isArray(h.movements) ? h.movements.filter((id): id is string => typeof id === 'string') : [];
+  return named.length > 0 ? named.map((id) => nameOf(id, names)).join(', ') : (h.scope ?? '');
+}
+
+/**
+ * The movements an issue touches. A fresh one has none yet: the coach works them out
+ * at the next plan, and the card says so instead of leaving the line out.
+ */
+function affects(is: NonNullable<Profile['openIssues']>[number], names?: Names): string {
+  const observed = (is.observedOn ?? []).map((id) => nameOf(id, names)).join(', ');
+  const patterns = Array.isArray(is.loadPatterns) && is.loadPatterns.length > 0;
+  return observed || patterns ? observed : 'worked out at the next plan';
+}
+
 /**
  * What is shaping his training right now, in the order the planner weighs it: what
  * he asked for (holds), then open issues. Both can be edited and both end.
@@ -62,7 +78,7 @@ export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
       title: h.text,
       target: { kind: 'hold', id: h.id },
       lines: lines(
-        { label: 'Affects', text: h.scope ?? '' },
+        { label: 'Affects', text: holdAffects(h, names) },
         { label: 'The coach', text: HOLD_LEVEL[h.level ?? 'hold'] ?? h.level ?? '' },
         { label: 'Ends when', text: h.endsWhen ?? '' },
       ),
@@ -77,7 +93,7 @@ export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
       target: { kind: 'issue', id: is.id },
       lines: lines(
         { label: 'What', text: is.text },
-        { label: 'Affects', text: (is.observedOn ?? []).map((id) => nameOf(id, names)).join(', ') },
+        { label: 'Affects', text: affects(is, names) },
         { label: 'The coach', text: is.handling ?? '' },
         { label: 'Clears when', text: is.clearsWhen ?? '' },
       ),
@@ -146,6 +162,9 @@ export function awayText(p: Profile | undefined, today: string): string {
 export type ProfileField = 'weight' | 'height' | 'trainingAge' | 'goals' | 'days' | 'split' | 'budget';
 export type ProfileRow = { key: ProfileField; label: string; value: string; editable: boolean };
 
+/** The rows that are edited together, in one sheet. */
+export const SCHEDULE_FIELDS: ProfileField[] = ['days', 'split', 'budget'];
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const kg = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} kg`;
@@ -157,7 +176,8 @@ export const budgetDays = (p: Profile | undefined) =>
 /**
  * Bodyweight, height, training age, goals, days per week, the split and time per day,
  * as the coach reads them. The first four are shown even when empty, to be filled in;
- * the schedule rows are only ever shown, and only when the profile has them.
+ * the schedule rows only when the profile has them, and all three open the one sheet
+ * that edits them together.
  */
 export function profileRows(p: Profile | undefined): ProfileRow[] {
   if (!p) return [];
@@ -168,11 +188,11 @@ export function profileRows(p: Profile | undefined): ProfileRow[] {
     { key: 'height', label: 'Height', value: p.body?.heightCm ? `${p.body.heightCm} cm` : '', editable: true },
     { key: 'trainingAge', label: 'Training age', value: p.body?.trainingAge ? cap(p.body.trainingAge) : '', editable: true },
     { key: 'goals', label: 'Goals', value: (p.goals ?? []).map(cap).join('\n'), editable: true },
-    { key: 'days', label: 'Days per week', value: days ? String(days) : '', editable: false },
-    { key: 'split', label: 'Split', value: (s?.split ?? []).map(cap).join(', '), editable: false },
-    { key: 'budget', label: 'Time per day', value: budgetDays(p).map((b) => `${cap(b.day)} ${b.minutes} min`).join(' · '), editable: false },
+    { key: 'days', label: 'Days per week', value: days ? String(days) : '', editable: true },
+    { key: 'split', label: 'Split', value: (s?.split ?? []).map(cap).join(', '), editable: true },
+    { key: 'budget', label: 'Time per day', value: budgetDays(p).map((b) => `${cap(b.day)} ${b.minutes} min`).join(' · '), editable: true },
   ];
-  return rows.filter((r) => r.value || r.editable);
+  return rows.filter((r) => r.value || (r.editable && !SCHEDULE_FIELDS.includes(r.key)));
 }
 
 /* ------------------------------------------------------------------- saving */

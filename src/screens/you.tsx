@@ -3,15 +3,17 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useProfile, useProfileView, useSaveProfile, type ProfileEdit } from '@/api/query';
+import { useProfile, useProfileView, useSaveProfile, useWeeks, type ProfileEdit } from '@/api/query';
 import { YouSheet, type Edit } from '@/components/you/sheets';
 import { localDate } from '@/store/profile-edit';
+import { newestPlanned } from '@/sync/server-sync';
 import {
   alwaysCards,
   awayNow,
   awayText,
   clearedCards,
   profileRows,
+  SCHEDULE_FIELDS,
   rightNowCards,
   type Card,
 } from '@/store/you';
@@ -34,6 +36,7 @@ export default function YouScreen() {
   const stored = useProfile();
   const view = useProfileView();
   const save = useSaveProfile();
+  const weeks = useWeeks();
   const [showCleared, setShowCleared] = useState(false);
   const [edit, setEdit] = useState<Edit | null>(null);
 
@@ -44,6 +47,8 @@ export default function YouScreen() {
   // Nothing is editable until this phone has the stored profile to start from.
   const canEdit = !!stored.data;
   const today = localDate(new Date());
+  // What a new issue or hold is dated to: the newest planned week, or the first.
+  const week = newestPlanned(weeks.data) ?? 1;
   const away = awayNow(p, today);
   const open = (e: Edit) => {
     save.reset();
@@ -118,6 +123,13 @@ export default function YouScreen() {
               ) : null}
             </View>
 
+            {canEdit ? (
+              <View className="flex-row" style={{ gap: 8, marginTop: 8 }}>
+                <WideButton label="Something hurts" onPress={() => open({ kind: 'newIssue' })} />
+                <WideButton label="Add a hold" onPress={() => open({ kind: 'newHold' })} />
+              </View>
+            ) : null}
+
             {alwaysCards(p, names).length > 0 ? (
               <>
                 <Text accessibilityRole="header" style={{ ...section, marginTop: 28 }}>
@@ -190,7 +202,13 @@ export default function YouScreen() {
               return editable ? (
                 <Pressable
                   key={r.key}
-                  onPress={() => open({ kind: 'row', row: r.key as Extract<Edit, { kind: 'row' }>['row'] })}
+                  onPress={() =>
+                    open(
+                      SCHEDULE_FIELDS.includes(r.key)
+                        ? { kind: 'schedule' }
+                        : { kind: 'row', row: r.key as Extract<Edit, { kind: 'row' }>['row'] },
+                    )
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${r.label}`}
                   style={style}
@@ -212,6 +230,7 @@ export default function YouScreen() {
           edit={edit}
           profile={stored.data}
           names={names}
+          week={week}
           saving={save.isPending}
           error={save.error}
           onSave={run}
@@ -253,6 +272,25 @@ function CardButton({ label, accessibilityLabel, onPress }: { label: string; acc
       accessibilityLabel={accessibilityLabel ?? label}
       style={{ height: 44, paddingHorizontal: 14, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
       className="items-center justify-center">
+      <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A button across half the page: 52 tall, on the look's field colour. */
+function WideButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { tokens, color, font } = useLook();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{
+        height: 52,
+        borderRadius: tokens.rBtn,
+        backgroundColor: color(tokens.fieldBg),
+        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+      }}
+      className="flex-1 items-center justify-center">
       <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>{label}</Text>
     </Pressable>
   );
