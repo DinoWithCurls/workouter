@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWeeks } from '@/api/query';
+import { armThrowOnNextScreen } from '@/components/screen-boundary';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
@@ -39,9 +40,7 @@ const MODES: { value: SchemePreference; label: string }[] = [
 
 /**
  * Settings, reached from You: the look, light/dark, the rest timer, units, what is
- * waiting to send, Paste a plan, and the week's log as a file.
- *
- * TODO(redesign phase 8): "Run first-time setup", once first run exists.
+ * waiting to send, Paste a plan, First run, and the week's log as a file.
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
@@ -128,7 +127,15 @@ export default function SettingsScreen() {
           sub="If the coach can't be reached"
           onPress={() => navigation.navigate('PasteAPlan')}
         />
+        <LinkRow title="Run first-time setup" onPress={() => navigation.navigate('FirstRun')} />
         {plan && draft ? <ExportLog plan={plan} draft={draft} /> : null}
+
+        {__DEV__ ? (
+          <>
+            {sectionLabel('Development', 24)}
+            <BreakRow />
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -159,7 +166,7 @@ export function syncLine(
 }
 
 /** A row that leads somewhere: a title, a line under it, and a chevron. */
-function LinkRow({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {
+function LinkRow({ title, sub, onPress }: { title: string; sub?: string; onPress: () => void }) {
   const { tokens, color, font } = useLook();
   return (
     <Pressable
@@ -169,10 +176,25 @@ function LinkRow({ title, sub, onPress }: { title: string; sub: string; onPress:
       className="flex-row items-center justify-between">
       <View style={{ gap: 2 }}>
         <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>{title}</Text>
-        <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{sub}</Text>
+        {sub ? <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{sub}</Text> : null}
       </View>
       <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
     </Pressable>
+  );
+}
+
+/** Breaks the next screen that opens, to see Recovery on a phone. Development builds only. */
+function BreakRow() {
+  const [armed, setArmed] = useState(false);
+  return (
+    <LinkRow
+      title="Throw on next screen"
+      sub={armed ? 'Armed: the next screen you open breaks.' : 'Shows Recovery. Development builds only.'}
+      onPress={() => {
+        armThrowOnNextScreen();
+        setArmed(true);
+      }}
+    />
   );
 }
 

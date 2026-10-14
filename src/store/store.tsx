@@ -59,6 +59,16 @@ async function readWeeks(key: string): Promise<number[]> {
   return Array.isArray(stored) ? stored.filter((w): w is number => typeof w === 'number') : [];
 }
 
+/**
+ * A week's log as it is on the phone's storage, read back: what a restart would find.
+ * Null only when there is none. Unlike launch, a failure to read rejects: the caller
+ * is about to say what is safe, and unreadable is not the same as empty.
+ */
+export async function readStoredDraft(week: number): Promise<WeekDraft | null> {
+  const raw = await AsyncStorage.getItem(K.draft(week));
+  return raw ? normalizeWeekDraft(JSON.parse(raw)) : null;
+}
+
 export type StoreState = {
   ready: boolean;
   /** null until a plan has been imported. */
@@ -107,6 +117,12 @@ export type StoreActions = {
   markCompleted: (week: number, day: number) => void;
   /** The server has a day as it was at `count` edits; a later edit keeps it unsent. */
   markSent: (key: string, count: number) => void;
+  /**
+   * Writes the week's log to storage now, instead of after the auto-save's pause, and
+   * returns what it wrote, or null when there is no log. A failed write rejects: the
+   * caller must not say a log is safe when it could not be written.
+   */
+  flushDraft: () => Promise<WeekDraft | null>;
 };
 
 /**
@@ -134,6 +150,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     planned.current = plan;
   }, [plan]);
+  const current = useRef<WeekDraft | null>(null);
+  useEffect(() => {
+    current.current = draft;
+  }, [draft]);
   // Written the moment a day is completed, so a second press before the next render finds it.
   const finished = useRef<string[]>([]);
 
@@ -321,6 +341,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const { [key]: _, ...rest } = u;
           return rest;
         }),
+
+      flushDraft: async () => {
+        const now = current.current;
+        if (!now) return null;
+        await AsyncStorage.setItem(K.draft(now.week), JSON.stringify(now));
+        return now;
+      },
 
       fillDraft: (w, day, fill) =>
         setDraft((prev) => {

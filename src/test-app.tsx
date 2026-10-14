@@ -8,6 +8,7 @@ import { Client } from '@/api/client';
 import { ClientProvider, makeQueryClient } from '@/api/query';
 import { ReadyBanner } from '@/components/planning/ready-banner';
 import { Navigation } from '@/navigation/tabs';
+import { FirstRunGate } from '@/screens/first-run';
 import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider } from '@/store/store';
 import { PlanningProvider } from '@/sync/planning';
@@ -50,6 +51,7 @@ export async function renderApp(server: Client = emptyServer) {
                   <ServerSync />
                   <NavigationContainer ref={appNavigation}>
                     <Navigation />
+                    <FirstRunGate navigation={appNavigation} />
                     <ReadyBanner navigation={appNavigation} />
                   </NavigationContainer>
                 </PlanningProvider>

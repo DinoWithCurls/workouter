@@ -36,27 +36,100 @@ describe('remapDraftToPlan', () => {
     const next = planOf('seated_calf_raise', 'leg_press', 'leg_extension');
 
     // The set was logged against leg_press, which sat first and now sits second.
-    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+    const { draft, movedOffPlan } = remapDraftToPlan(previous, next, draftAt(0, 8));
 
     expect(setsAt(draft, 1)).toEqual([{ weightKg: 60, reps: 8 }]);
     expect(setsAt(draft, 0)).toBeUndefined();
-    expect(dropped).toBe(0);
+    expect(movedOffPlan).toBe(0);
   });
 
   /**
-   * The case that made this necessary: without the remap, the sets performed on a
-   * leg press are exported as sets on whatever replaced it, carrying that
-   * exercise's targets, and the Log is perfectly well-formed while describing a
-   * lift that never happened.
+   * The case that made the remap necessary: without it, the sets performed on a leg
+   * press are exported as sets on whatever replaced it, carrying that exercise's
+   * targets, and the Log is perfectly well-formed while describing a lift that never
+   * happened. They stay, as what they were: off-plan work on that day.
    */
-  it('drops a log rather than reattaching it to the movement that replaced it', () => {
+  it('keeps a log as off-plan work rather than reattaching it to the movement that replaced it', () => {
     const previous = planOf('leg_press', 'plank');
     const next = planOf('hack_squat', 'plank');
+    const before = draftAt(0, 8);
+    before.exercises[exerciseKey(1, 0)] = {
+      sets: [{ weightKg: 60, reps: 8 }, { weightKg: 65, reps: 6 }],
+      notes: 'felt the knee',
+      difficulty: 'hard',
+      outcome: 'incomplete',
+      implement: 'plate_loaded',
+      firstLoggedAt: 1000,
+    };
 
-    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+    const { draft, movedOffPlan } = remapDraftToPlan(previous, next, before);
 
+    // Not on the hack squat's slot...
     expect(setsAt(draft, 0)).toBeUndefined();
-    expect(dropped).toBe(1);
+    // ...but on the day, off-plan, with everything it had.
+    expect(draft.offPlan).toEqual({ '1': [{ id: 'x1', patternId: 'leg_press', implement: 'plate_loaded', startWeightKg: 65 }] });
+    expect(draft.exercises[exerciseKey(1, 'x1')]).toEqual(before.exercises[exerciseKey(1, 0)]);
+    expect(movedOffPlan).toBe(1);
+  });
+
+  it('gives each carried exercise an id no other off-plan exercise in the week has', () => {
+    const previous: Plan = {
+      ...planOf('leg_press', 'plank'),
+      days: [
+        { dayNumber: 1, label: 'Legs', exercises: [exercise('leg_press'), exercise('plank')] },
+        { dayNumber: 2, label: 'Pull', exercises: [exercise('lat_pulldown')] },
+      ],
+    };
+    const next: Plan = {
+      ...previous,
+      days: [
+        { dayNumber: 1, label: 'Legs', exercises: [exercise('hack_squat')] },
+        { dayNumber: 2, label: 'Pull', exercises: [exercise('seated_row')] },
+      ],
+    };
+    const draft = emptyWeekDraft(5);
+    draft.exercises[exerciseKey(1, 0)] = { sets: [{ weightKg: 60, reps: 8 }], notes: '' };
+    draft.exercises[exerciseKey(1, 1)] = { sets: [{ weightKg: 0, reps: 30 }], notes: '' };
+    draft.exercises[exerciseKey(2, 0)] = { sets: [{ weightKg: 40, reps: 10 }], notes: '' };
+    // Already off-plan work in the week, which holds x1.
+    draft.exercises[exerciseKey(2, 'x1')] = { sets: [{ weightKg: 5, reps: 12 }], notes: '' };
+    draft.offPlan = { '2': [{ id: 'x1', patternId: 'lateral_raise' }] };
+
+    const { draft: remapped, movedOffPlan } = remapDraftToPlan(previous, next, draft);
+
+    const ids = Object.values(remapped.offPlan ?? {}).flatMap((entries) => entries.map((e) => e.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(4);
+    expect(movedOffPlan).toBe(3);
+    // Every set is still somewhere on its day.
+    const total = Object.values(remapped.exercises).reduce((n, d) => n + d.sets.length, 0);
+    expect(total).toBe(4);
+  });
+
+  it('keeps a note on a gone movement even with no sets', () => {
+    const previous = planOf('leg_press', 'plank');
+    const next = planOf('hack_squat', 'plank');
+    const before = emptyWeekDraft(5);
+    before.exercises[exerciseKey(1, 0)] = { sets: [], notes: 'machine was broken' };
+
+    const { draft, movedOffPlan } = remapDraftToPlan(previous, next, before);
+
+    expect(draft.exercises[exerciseKey(1, 'x1')].notes).toBe('machine was broken');
+    expect(movedOffPlan).toBe(1);
+  });
+
+  it('drops an entry with nothing in it, and one that was only skipped', () => {
+    const previous = planOf('leg_press', 'plank', 'calf_raise');
+    const next = planOf('hack_squat');
+    const before = emptyWeekDraft(5);
+    before.exercises[exerciseKey(1, 0)] = { sets: [], notes: '  ' };
+    before.exercises[exerciseKey(1, 1)] = { sets: [], outcome: 'skipped', notes: '' };
+
+    const { draft, movedOffPlan } = remapDraftToPlan(previous, next, before);
+
+    expect(draft.offPlan).toBeUndefined();
+    expect(draft.exercises).toEqual({});
+    expect(movedOffPlan).toBe(0);
   });
 
   it('keeps everything when the plan is corrected without moving anything', () => {
@@ -64,10 +137,10 @@ describe('remapDraftToPlan', () => {
     const next = planOf('leg_press', 'plank');
     next.days[0].exercises[0].targetWeightKg = 85; // the typo'd load, fixed
 
-    const { draft, dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+    const { draft, movedOffPlan } = remapDraftToPlan(previous, next, draftAt(0, 8));
 
     expect(setsAt(draft, 0)).toEqual([{ weightKg: 60, reps: 8 }]);
-    expect(dropped).toBe(0);
+    expect(movedOffPlan).toBe(0);
   });
 
   /**
@@ -90,14 +163,14 @@ describe('remapDraftToPlan', () => {
     expect(setsAt(remapped, 2)).toEqual([{ weightKg: 40, reps: 15 }]);
   });
 
-  it('does not count an untouched slot as a dropped log', () => {
+  it('does not carry a slot nothing was logged against', () => {
     const previous = planOf('leg_press', 'plank');
     const next = planOf('leg_press');
 
     // Nothing was ever logged against the plank, so removing it loses nothing.
-    const { dropped } = remapDraftToPlan(previous, next, draftAt(0, 8));
+    const { movedOffPlan } = remapDraftToPlan(previous, next, draftAt(0, 8));
 
-    expect(dropped).toBe(0);
+    expect(movedOffPlan).toBe(0);
   });
 
   it('leaves week-level fields alone', () => {
@@ -129,7 +202,7 @@ describe('remapDraftToPlan', () => {
         ],
       },
     };
-    const { draft: remapped, dropped } = remapDraftToPlan(previous, next, draft);
+    const { draft: remapped, movedOffPlan } = remapDraftToPlan(previous, next, draft);
     expect(remapped.offPlan).toEqual({
       '1': [
         { id: 'x1', patternId: 'hack_squat', insteadOf: 1 },
@@ -138,6 +211,6 @@ describe('remapDraftToPlan', () => {
     });
     expect(remapped.exercises[exerciseKey(1, 'x1')].sets).toEqual([{ weightKg: 30, reps: 12 }]);
     expect(remapped.exercises[exerciseKey(1, 'x2')].sets).toEqual([{ weightKg: 20, reps: 15 }]);
-    expect(dropped).toBe(0);
+    expect(movedOffPlan).toBe(0);
   });
 });

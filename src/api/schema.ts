@@ -233,6 +233,27 @@ export const ProfileViewSchema = z.object({
  */
 export const StoredProfileSchema = z.custom<Profile>((v) => ProfileSchema.safeParse(v).success);
 
+/**
+ * One thing the server's checks say about a plan. A finding is advice, not a refusal:
+ * a plan with errors is still stored when he says so. Go sends no findings as `null`.
+ */
+export const PlanFindingSchema = z.object({
+  severity: z.enum(['error', 'warn']),
+  /** Which of the server's checks said it. */
+  check: z.string().optional(),
+  where: z.string(),
+  message: z.string(),
+});
+
+/** What `PUT /weeks/{week}/plan` answers, with or without `dryRun`: `stored` is only there when it was kept. */
+export const PlanCheckSchema = z.object({
+  stored: z.boolean().optional(),
+  findings: z
+    .array(PlanFindingSchema)
+    .nullish()
+    .transform((f) => f ?? []),
+});
+
 export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
 
 export type Weeks = z.infer<typeof WeeksSchema>;
@@ -250,5 +271,7 @@ export type Job = z.infer<typeof JobSchema>;
 export type JobStep = z.infer<typeof JobStepSchema>;
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 export type Movements = z.infer<typeof MovementsSchema>;
+export type PlanFinding = z.infer<typeof PlanFindingSchema>;
+export type PlanCheck = z.infer<typeof PlanCheckSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
 export type ProfileView = z.infer<typeof ProfileViewSchema>;

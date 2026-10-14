@@ -201,7 +201,7 @@ export function profileRows(p: Profile | undefined): ProfileRow[] {
 export function saveFailure(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0) return 'Can’t reach the server, so nothing was saved.';
-    if (e.status === 400 || e.status === 413 || e.status === 422) return e.message;
+    if (e.status === 400 || e.status === 409 || e.status === 413 || e.status === 422) return e.message;
     return 'The server had a problem, and nothing was saved. Try again in a moment.';
   }
   return e instanceof Error ? e.message : 'Something went wrong, and nothing was saved.';

@@ -6,9 +6,10 @@ import {
 } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
+import type { Plan } from '@/schema';
 import { mergeDay } from '@/sync/merge';
 import { ApiError, Client, PutDayLogResult } from './client';
-import { DayLog, Job, JobStatus, Phase, Profile } from './schema';
+import { DayLog, Job, JobStatus, PlanCheck, Phase, Profile } from './schema';
 
 /**
  * Every read and write the app makes to the API goes through React Query. Reads
@@ -140,6 +141,18 @@ export function useProfileView() {
   return useQuery({ queryKey: keys.profileView, queryFn: () => client.profileView() });
 }
 
+/** The server has no profile yet: it answers 404 `no_profile`, and the first PUT creates it. */
+export const noProfile = (e: unknown) => e instanceof ApiError && e.status === 404 && e.code === 'no_profile';
+
+/** The profile is now `next`: the cache holds it, and what is drawn from it is read again. */
+async function profileSaved(qc: QueryClient, next: Profile) {
+  qc.setQueryData(keys.profile, next);
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: keys.profile }),
+    qc.invalidateQueries({ queryKey: keys.profileView }),
+  ]);
+}
+
 /** A change to the profile: the stored document in, the document to keep out. */
 export type ProfileEdit = (doc: Profile) => Profile;
 
@@ -158,11 +171,58 @@ export function useSaveProfile() {
       await client.putProfile(next);
       return next;
     },
-    onSuccess: async (next) => {
-      qc.setQueryData(keys.profile, next);
+    onSuccess: (next) => profileSaved(qc, next),
+  });
+}
+
+/**
+ * Saves First run's answers: `useSaveProfile`, except that the server may have no
+ * profile yet, in which case the merge gets `null` and its result creates it.
+ */
+export function useSaveSetup() {
+  const client = useClient();
+  const qc = useQueryClient();
+  return useMutation<Profile, Error, (stored: Profile | null) => Profile>({
+    networkMode: 'always',
+    mutationFn: async (merge) => {
+      const stored = await client.profile().catch((e) => {
+        if (noProfile(e)) return null;
+        throw e;
+      });
+      const next = merge(stored);
+      await client.putProfile(next);
+      return next;
+    },
+    onSuccess: (next) => profileSaved(qc, next),
+  });
+}
+
+/** What the server's checks say about a pasted plan. Needs the server: offline it fails at once. */
+export function useCheckPlan() {
+  const client = useClient();
+  return useMutation<PlanCheck, Error, Plan>({
+    networkMode: 'always',
+    mutationFn: (plan) => client.checkPlan(plan.week, plan),
+  });
+}
+
+/**
+ * Stores a pasted plan on the server, then has everything read from that week read
+ * again, so the phone takes the stored version (which has the server's slot ids).
+ * Resolves once that is done.
+ */
+export function usePutPlan() {
+  const client = useClient();
+  const qc = useQueryClient();
+  return useMutation<PlanCheck, Error, Plan>({
+    networkMode: 'always',
+    mutationFn: (plan) => client.putPlan(plan.week, plan),
+    onSuccess: async (_, plan) => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: keys.profile }),
-        qc.invalidateQueries({ queryKey: keys.profileView }),
+        qc.invalidateQueries({ queryKey: keys.weeks }),
+        qc.invalidateQueries({ queryKey: keys.week(plan.week) }),
+        qc.invalidateQueries({ queryKey: ['dayPlan', plan.week] }),
+        qc.invalidateQueries({ queryKey: ['movements', plan.week] }),
       ]);
     },
   });

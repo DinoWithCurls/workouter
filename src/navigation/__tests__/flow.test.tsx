@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { Client } from '@/api/client';
+import type { Plan } from '@/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation as navigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation as navigation, emptyServer, renderApp, teardownApp } from '@/test-app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**
@@ -10,6 +12,38 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
  * picks a look and pastes a plan, and the plan lands on Week.
  */
 
+/** A server with no week until a plan is pasted, and then that plan as its week. */
+function pastingServer(): Client {
+  let stored: Plan | null = null;
+  const week = () => stored!;
+  return {
+    ...emptyServer,
+    weeks: async () => ({
+      weeks: stored ? [{ week: week().week, plan: 'pasted', planDays: week().days.length, phase: week().phase, trainedDays: 0, sets: 0 }] : [],
+    }),
+    week: async () => ({
+      week: week().week,
+      phase: week().phase,
+      days: week().days.map((d) => ({ day: d.dayNumber, type: 'push', label: d.label, plan: 'ready', log: 'none', offPlanAllowed: true })),
+    }),
+    dayPlan: async (_: number, day: number) => {
+      const d = week().days.find((x) => x.dayNumber === day)!;
+      return {
+        day,
+        label: d.label,
+        source: 'pasted',
+        exercises: d.exercises.map((e, i) => ({ ...e, slotId: `s${day}-${i}` })),
+      };
+    },
+    dayLog: async () => null,
+    checkPlan: async () => ({ findings: [] }),
+    putPlan: async (_: number, plan: Plan) => {
+      stored = plan;
+      return { stored: true, findings: [] };
+    },
+  } as unknown as Client;
+}
+
 afterEach(teardownApp);
 
 beforeEach(async () => {
@@ -17,7 +51,7 @@ beforeEach(async () => {
 });
 
 async function launch() {
-  const view = await renderApp();
+  const view = await renderApp(pastingServer());
   await screen.findByText('No plan yet');
   return view;
 }
@@ -50,15 +84,13 @@ it('picks a look and pastes a plan from You › Settings, and the plan opens on 
   await waitFor(async () => expect(await AsyncStorage.getItem('workouter.look')).toBe('ledger'));
 
   await fireEvent.press(screen.getByRole('button', { name: /Paste a plan/ }));
-  expect(screen.getByText('Import a plan')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'IMPORT PLAN' })).toBeDisabled();
+  expect(screen.getByRole('header', { name: 'Paste a plan' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Check the plan' })).toBeDisabled();
 
-  await fireEvent.changeText(
-    screen.getByPlaceholderText(/"week": 1/),
-    JSON.stringify(validPlanJson),
-  );
-  const importButton = await screen.findByRole('button', { name: `IMPORT WEEK ${validPlanJson.week}` });
-  await fireEvent.press(importButton);
+  await fireEvent.changeText(screen.getByLabelText('The plan, as JSON'), JSON.stringify(validPlanJson));
+  await fireEvent.press(screen.getByRole('button', { name: 'Check the plan' }));
+  await screen.findByText("The server's checks found nothing to flag.");
+  await fireEvent.press(screen.getByRole('button', { name: 'Use this plan' }));
 
   // Back on Week, showing the first day of the pasted plan rather than the empty state.
   await waitFor(() => expect(screen.queryByText('No plan yet')).not.toBeOnTheScreen());

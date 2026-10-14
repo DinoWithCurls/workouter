@@ -1,4 +1,6 @@
 import { example } from '../__fixtures__/examples';
+import { validPlanJson } from '@/schema/__fixtures__/plan';
+import type { Plan } from '@/schema';
 import { ApiError, createClient } from '../client';
 import { DayLog } from '../schema';
 
@@ -143,6 +145,57 @@ describe('the API client', () => {
       await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 422, code: 'planning_request_too_big', message: 'Too big for a day.' });
       await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 413, code: 'http_413', message: 'A string is over 2000 characters.' });
       await expect(c.putProfile(doc)).rejects.toMatchObject({ status: 400, code: 'invalid' });
+    });
+  });
+
+  describe('a pasted plan', () => {
+    const plan = validPlanJson as unknown as Plan;
+    const finding = { severity: 'warn', where: 'day 3 · leg_press', message: 'Up 10 kg in a week.' };
+
+    it('asks for the server’s checks with dryRun, sending the plan', async () => {
+      const { f, calls } = fakeFetch({ status: 200, body: { findings: [finding] } });
+      const got = await createClient({ baseUrl: 'http://api', token: 't', fetch: f }).checkPlan(3, plan);
+      expect(calls[0].url).toBe('http://api/v1/weeks/3/plan?dryRun=true');
+      expect(calls[0].init.method).toBe('PUT');
+      expect(calls[0].init.body).toBe(JSON.stringify(plan));
+      expect(headerOf(calls[0], 'Authorization')).toBe('Bearer t');
+      expect(got).toEqual({ findings: [finding] });
+    });
+
+    it('stores the plan without dryRun, and says it was stored', async () => {
+      const { f, calls } = fakeFetch({ status: 200, body: { stored: true, findings: [] } });
+      const got = await createClient({ baseUrl: 'http://api', fetch: f }).putPlan(3, plan);
+      expect(calls[0].url).toBe('http://api/v1/weeks/3/plan');
+      expect(got).toEqual({ stored: true, findings: [] });
+    });
+
+    it('reads no findings, which Go sends as null, as an empty list', async () => {
+      const { f } = fakeFetch({ status: 200, body: { findings: null } }, { status: 200, body: { stored: true } });
+      const c = createClient({ baseUrl: 'http://api', fetch: f });
+      expect((await c.checkPlan(3, plan)).findings).toEqual([]);
+      expect((await c.putPlan(3, plan)).findings).toEqual([]);
+    });
+
+    it('refuses a finding that is not one', async () => {
+      const { f } = fakeFetch({ status: 200, body: { findings: [{ severity: 'info', where: 'x', message: 'y' }] } });
+      await expect(createClient({ baseUrl: 'http://api', fetch: f }).checkPlan(3, plan)).rejects.toMatchObject({ code: 'bad_response' });
+    });
+
+    it('turns a wrong shape and an open planning job into their code and the server’s words', async () => {
+      const { f } = fakeFetch(
+        { status: 400, body: { error: 'plan.week is 4, the URL says 3.', code: 'invalid' } },
+        { status: 409, body: { error: 'The coach is planning a day. Try again when it is done.', code: 'planning' } },
+      );
+      const c = createClient({ baseUrl: 'http://api', fetch: f });
+      await expect(c.putPlan(3, plan)).rejects.toMatchObject({ status: 400, message: 'plan.week is 4, the URL says 3.' });
+      await expect(c.putPlan(3, plan)).rejects.toMatchObject({ status: 409, code: 'planning' });
+    });
+  });
+
+  describe('a server with no profile', () => {
+    it('answers 404 no_profile, which is its own refusal and not an empty profile', async () => {
+      const { f } = fakeFetch({ status: 404, body: { error: 'No profile yet.', code: 'no_profile' } });
+      await expect(createClient({ baseUrl: 'http://api', fetch: f }).profile()).rejects.toMatchObject({ status: 404, code: 'no_profile' });
     });
   });
 });
