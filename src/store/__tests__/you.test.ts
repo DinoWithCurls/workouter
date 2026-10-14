@@ -67,6 +67,23 @@ describe('rightNowCards and alwaysCards', () => {
     ]);
   });
 
+  it('says an issue the coach has not looked at yet is worked out at the next plan', () => {
+    const fresh: Profile = { openIssues: [{ id: 'knee-pain-2026-10-14', reported: '2026-10-14', week: 7, fromWeek: 7, text: 'Knee, pain.' }] };
+    expect(rightNowCards(fresh)[0].lines).toEqual([
+      { label: 'What', text: 'Knee, pain.' },
+      { label: 'Affects', text: 'worked out at the next plan' },
+    ]);
+    // Once it names movements, or load patterns, that is what it says.
+    expect(rightNowCards({ openIssues: [{ ...fresh.openIssues![0], observedOn: ['seated_chest_press'] }] })[0].lines[1]).toEqual({ label: 'Affects', text: 'Seated Chest Press' });
+    expect(rightNowCards({ openIssues: [{ ...fresh.openIssues![0], loadPatterns: ['squat'] }] })[0].lines.map((l) => l.label)).toEqual(['What']);
+  });
+
+  it('names the movements a hold covers, and says the scope when it names none', () => {
+    const hold = { id: 'hold-x', text: 'Easy.', scope: 'patterns', level: 'light' };
+    expect(rightNowCards({ holds: [{ ...hold, movements: ['deadlift', 'leg_press'] }] })[0].lines[0]).toEqual({ label: 'Affects', text: 'Deadlift, Leg Press' });
+    expect(rightNowCards({ holds: [hold] })[0].lines[0]).toEqual({ label: 'Affects', text: 'patterns' });
+  });
+
   it('says what the coach does with a hold, by its level, and when it ends', () => {
     const [light, plain] = rightNowCards(profile);
     expect(light).toMatchObject({
@@ -162,15 +179,15 @@ describe('awayText and awayNow', () => {
 });
 
 describe('profileRows', () => {
-  it('shows bodyweight, height, training age, goals, then days, split and time per day, which can’t be edited', () => {
+  it('shows bodyweight, height, training age, goals, then days, split and time per day, all of them editable', () => {
     expect(profileRows(profile)).toEqual([
       { key: 'weight', label: 'Bodyweight', value: '80 kg', editable: true },
       { key: 'height', label: 'Height', value: '180 cm', editable: true },
       { key: 'trainingAge', label: 'Training age', value: 'Two years', editable: true },
       { key: 'goals', label: 'Goals', value: 'Build strength\nRun a 10k', editable: true },
-      { key: 'days', label: 'Days per week', value: '3', editable: false },
-      { key: 'split', label: 'Split', value: 'Push, Pull, Legs, Rest', editable: false },
-      { key: 'budget', label: 'Time per day', value: 'Weekday 60 min · Saturday 90 min', editable: false },
+      { key: 'days', label: 'Days per week', value: '3', editable: true },
+      { key: 'split', label: 'Split', value: 'Push, Pull, Legs, Rest', editable: true },
+      { key: 'budget', label: 'Time per day', value: 'Weekday 60 min · Saturday 90 min', editable: true },
     ]);
   });
 

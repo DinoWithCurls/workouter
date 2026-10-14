@@ -198,7 +198,10 @@ export const ProfileSchema = z.looseObject({
         text: z.string(),
         reported: z.string().optional(),
         week: z.number().optional(),
+        /** The week the server applies it from, when that is before the next plan. */
+        fromWeek: z.number().optional(),
         observedOn: z.array(z.string()).optional(),
+        loadPatterns: z.unknown().optional(),
         handling: z.string().optional(),
         clearsWhen: z.string().optional(),
       }),
