@@ -7,6 +7,7 @@ import {
   JobSchema,
   JobStatusSchema,
   MovementsSchema,
+  PlanCheckSchema,
   WeekSchema,
   WeeksSchema,
 } from '../schema';
@@ -26,6 +27,8 @@ const cases = {
   'job.json': JobSchema,
   'job-status.json': JobStatusSchema,
   'movements.json': MovementsSchema,
+  'plan-checked.json': PlanCheckSchema,
+  'plan-pasted.json': PlanCheckSchema,
   'error.json': ErrorSchema,
 } as const;
 

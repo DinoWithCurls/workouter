@@ -143,7 +143,7 @@ function normalizeExerciseDraft(raw: LegacyExerciseDraft): ExerciseDraft {
 
 /* --------------------------------------------------------- draft migration */
 
-export type DraftRemap = { draft: WeekDraft; dropped: number };
+export type DraftRemap = { draft: WeekDraft; movedOffPlan: number };
 
 /**
  * Moves a week's log from the plan it was recorded against onto a replacement.
@@ -159,8 +159,9 @@ export type DraftRemap = { draft: WeekDraft; dropped: number };
  * (a heavy and a light exposure), and the nth occurrence in the old day maps to the
  * nth in the new one.
  *
- * Entries whose movement is gone from that day are dropped, and `dropped` counts
- * them so the caller can say so.
+ * Nothing logged is lost: an entry whose movement is gone from that day stays on the
+ * day as an off-plan exercise, with its sets, notes and how it felt, and
+ * `movedOffPlan` counts them. An entry with nothing in it (or only a skip) is dropped.
  */
 export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): DraftRemap {
   /** Where each (day, patternId, occurrence) sits in a plan. */
@@ -185,7 +186,7 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
   const exercises: WeekDraft['exercises'] = Object.fromEntries(
     Object.entries(draft.exercises).filter(([k]) => offPlanKeys.has(k)),
   );
-  let dropped = 0;
+  const gone: { dayNumber: number; exercise: PlanExercise; entry: ExerciseDraft }[] = [];
 
   for (const day of previous.days) {
     const seen = new Map<string, number>();
@@ -198,7 +199,7 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
 
       const to = destination.get(`${day.dayNumber}:${exercise.patternId}:${n}`);
       if (to == null) {
-        if (hasAnyData(entry)) dropped++;
+        if (wasTrained(entry)) gone.push({ dayNumber: day.dayNumber, exercise, entry });
         return;
       }
       exercises[exerciseKey(day.dayNumber, to)] = entry;
@@ -229,8 +230,24 @@ export function remapDraftToPlan(previous: Plan, next: Plan, draft: WeekDraft): 
       )
     : undefined;
 
-  return { draft: { ...draft, exercises, ...(offPlan ? { offPlan } : {}) }, dropped };
+  let moved: WeekDraft = { ...draft, exercises, ...(offPlan ? { offPlan } : {}) };
+  for (const { dayNumber, exercise, entry } of gone) {
+    const id = nextOffPlanId(moved.offPlan);
+    const implement = entry.implement ?? exercise.implement;
+    const startWeightKg = entry.sets.at(-1)?.weightKg;
+    moved = addOffPlan(moved, dayNumber, {
+      patternId: exercise.patternId,
+      ...(implement ? { implement } : {}),
+      ...(startWeightKg ? { startWeightKg } : {}),
+    });
+    moved.exercises[exerciseKey(dayNumber, id)] = entry;
+  }
+
+  return { draft: moved, movedOffPlan: gone.length };
 }
+
+/** Something was done: sets, a note, how it felt, or an outcome. A bare skip says nothing was. */
+const wasTrained = (d: ExerciseDraft) => hasAnyData(d.outcome === 'skipped' ? { ...d, outcome: undefined } : d);
 
 /* ----------------------------------------------------------- a day's items */
 
@@ -307,16 +324,18 @@ export const canSwap = (item: DayItem, d: ExerciseDraft) =>
 /** An off-plan exercise can be taken off the day until a set of it is in. */
 export const canRemove = (item: DayItem, d: ExerciseDraft) => item.offPlan != null && d.sets.length === 0;
 
-/**
- * Adds an off-plan exercise to the end of a day. Its id is new in the week, so its
- * draft never collides with another's.
- */
-export function addOffPlan(draft: WeekDraft, dayNumber: number, entry: Omit<OffPlanEntry, 'id'>): WeekDraft {
-  const used = Object.values(draft.offPlan ?? {})
+/** An id no off-plan exercise in the week has, so a new one's draft never collides with another's. */
+const nextOffPlanId = (offPlan: WeekDraft['offPlan']) => {
+  const used = Object.values(offPlan ?? {})
     .flat()
     .map((e) => Number(e.id.replace(/^x/, '')))
     .filter((n) => Number.isFinite(n));
-  const id = `x${Math.max(0, ...used) + 1}`;
+  return `x${Math.max(0, ...used) + 1}`;
+};
+
+/** Adds an off-plan exercise to the end of a day. */
+export function addOffPlan(draft: WeekDraft, dayNumber: number, entry: Omit<OffPlanEntry, 'id'>): WeekDraft {
+  const id = nextOffPlanId(draft.offPlan);
   const day = String(dayNumber);
   return { ...draft, offPlan: { ...draft.offPlan, [day]: [...offPlanOf(draft, dayNumber), { ...entry, id }] } };
 }
@@ -405,6 +424,13 @@ export function endDay(day: PlanDay, draft: WeekDraft): WeekDraft {
 
 export const hasAnyData = (d: ExerciseDraft) =>
   d.sets.length > 0 || d.outcome != null || !!d.difficulty || d.notes.trim() !== '';
+
+/** Sets logged in the draft: on one day, or across the week. Off-plan sets count, as they do on Week. */
+export const setsLogged = (draft: WeekDraft, day?: number): number =>
+  Object.entries(draft.exercises).reduce(
+    (n, [key, d]) => (day == null || key.startsWith(`${day}:`) ? n + d.sets.length : n),
+    0,
+  );
 
 export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
 

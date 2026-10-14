@@ -10,6 +10,7 @@ import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ReadyBanner } from '@/components/planning/ready-banner';
 import { Navigation } from '@/navigation/tabs';
+import { FirstRunGate } from '@/screens/first-run';
 import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider, useStore } from '@/store/store';
 import { PlanningProvider } from '@/sync/planning';
@@ -67,6 +68,7 @@ function Shell() {
         <ServerSync />
         <NavigationContainer ref={navigation}>
           <Navigation />
+          <FirstRunGate navigation={navigation} />
           <ReadyBanner navigation={navigation} />
         </NavigationContainer>
       </PlanningProvider>

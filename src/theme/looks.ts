@@ -30,6 +30,12 @@ export type FontFamily = keyof typeof BUNDLED_FONTS;
 /** The weights any bundled family has, as React Native spells them. */
 type FontWeight = '400' | '500' | '600' | '700' | '800';
 
+/** For text that is code, not words: a pasted plan, a path. The same in every look. */
+export const MONO = { fontFamily: 'IBMPlexMono', fontWeight: '400' } as const satisfies {
+  fontFamily: FontFamily;
+  fontWeight: FontWeight;
+};
+
 /** `text` is every word; `num` is every number (loads, reps, times, positions). */
 export type FontRole = 'text' | 'num';
 

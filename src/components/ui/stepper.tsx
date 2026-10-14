@@ -19,6 +19,7 @@ export function Stepper({
   max,
   step = 1,
   unit,
+  large = false,
 }: {
   label: string;
   value: number;
@@ -27,6 +28,8 @@ export function Stepper({
   max: number;
   step?: number;
   unit?: string;
+  /** The taller one, 72 with a 34 value, for a step that is only this number. */
+  large?: boolean;
 }) {
   const { tokens, color, font } = useLook();
   const clamp = (n: number) => settle(Math.min(max, Math.max(min, n)));
@@ -58,7 +61,7 @@ export function Stepper({
       <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{label}</Text>
       <View
         style={{
-          height: 64,
+          height: large ? 72 : 64,
           paddingHorizontal: 6,
           borderRadius: tokens.rL,
           backgroundColor: color(tokens.wheelBg),
@@ -70,7 +73,7 @@ export function Stepper({
         {button(-1)}
         <Text
           accessibilityLabel={`${label} ${value}${unit ? ` ${unit}` : ''}`}
-          style={{ ...font('num', 800, tokens.numW), fontSize: 30, color: color('ink') }}>
+          style={{ ...font('num', 800, tokens.numW), fontSize: large ? 34 : 30, color: color('ink') }}>
           {value}
           {unit ? <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {unit}</Text> : null}
         </Text>

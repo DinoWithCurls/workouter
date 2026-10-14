@@ -1,8 +1,4 @@
-import {
-  DEFAULT_LINE_BOX,
-  ROUND_ICON_SCALE,
-  maxFontScaleIn,
-} from '../ui/type-scale';
+import { DEFAULT_LINE_BOX, maxFontScaleIn } from '../ui/type-scale';
 
 /**
  * The caps are an accessibility cost, so the rules worth testing are: a box that
@@ -32,30 +28,5 @@ describe('maxFontScaleIn', () => {
     // size; without it the same box holds a smaller multiplier.
     expect(maxFontScaleIn(30, 20, 1)).toBe(1.5);
     expect(maxFontScaleIn(30, 20)).toBeLessThan(maxFontScaleIn(30, 20, 1)!);
-  });
-});
-
-describe('the capped controls', () => {
-  const CAPPED = {
-    ROUND_ICON_SCALE,
-  };
-
-  it.each(Object.entries(CAPPED))('%s is actually capped', (_name, cap) => {
-    // If one of these ever derives to `undefined`, the box grew and the
-    // `maxFontSizeMultiplier` on it is dead weight that should come off.
-    expect(cap).toBeDefined();
-  });
-
-  /**
-   * Android's font size slider has four steps above default; 1.3 is where most
-   * people who change it end up. A control that cannot reach that is painted too
-   * small, which is a geometry fix in the box, not a number to lower here.
-   */
-  it.each(Object.entries(CAPPED))('%s still clears the everyday large setting', (_name, cap) => {
-    expect(cap).toBeGreaterThanOrEqual(1.3);
-  });
-
-  it.each(Object.entries(CAPPED))('%s never shrinks text below its design size', (_name, cap) => {
-    expect(cap).toBeGreaterThanOrEqual(1);
   });
 });

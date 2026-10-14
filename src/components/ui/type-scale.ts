@@ -38,9 +38,3 @@ export const maxFontScaleIn = (
   if (cap >= MAX_SYSTEM_FONT_SCALE) return undefined;
   return Math.floor(cap * 100) / 100;
 };
-
-/**
- * The circular `i` on the import screen: 40dp, 3px border, default `text-base`.
- * Derives to 1.7.
- */
-export const ROUND_ICON_SCALE = maxFontScaleIn(40 - 3 * 2, 16);

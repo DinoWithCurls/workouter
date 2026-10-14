@@ -2,6 +2,8 @@ import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ScreenBoundary } from '@/components/screen-boundary';
+import FirstRunScreen from '@/screens/first-run';
 import HistoryScreen from '@/screens/history';
 import HistoryWeekScreen, { type HistoryWeekParams } from '@/screens/history-week';
 import ImportScreen from '@/screens/import';
@@ -17,8 +19,8 @@ import { SlideScene } from './slide-scene';
 
 /**
  * The app's navigation: a stack over the three tabs. Screens without the tab bar
- * (Paste a plan, Logging, Off-plan, Planning, Review, a past week) sit on the root
- * stack; Settings sits inside the You tab, so the bar stays under it.
+ * (Paste a plan, First run, Logging, Off-plan, Planning, Review, a past week) sit on the
+ * root stack; Settings sits inside the You tab, so the bar stays under it.
  *
  * The dynamic API rather than the static config: the tab bar takes its colours from
  * the look, which lives in React context, and a static config is evaluated once at
@@ -39,6 +41,7 @@ type TabParamList = {
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   PasteAPlan: undefined;
+  FirstRun: undefined;
   Logging: LoggingParams;
   OffPlan: OffPlanParams;
   Planning: PlanningParams;
@@ -165,11 +168,16 @@ export function Navigation() {
   const { color } = useLook();
   return (
     <Root.Navigator
-      // Every screen but Tabs, which holds navigators; its screens are wrapped where built.
-      screenLayout={({ route, children }) => (route.name === 'Tabs' ? children : <Relaid>{children}</Relaid>)}
+      // A screen that throws is replaced by Recovery, Tabs and its bar included. Every
+      // screen but Tabs, which holds navigators, is laid out again on a look change;
+      // Tabs' screens are wrapped where built.
+      screenLayout={({ route, children }) => (
+        <ScreenBoundary route={route}>{route.name === 'Tabs' ? children : <Relaid>{children}</Relaid>}</ScreenBoundary>
+      )}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
       <Root.Screen name="Tabs" component={Tabs} />
       <Root.Screen name="PasteAPlan" component={ImportScreen} />
+      <Root.Screen name="FirstRun" component={FirstRunScreen} />
       <Root.Screen name="Logging" component={LoggingScreen} />
       <Root.Screen name="OffPlan" component={OffPlanScreen} />
       <Root.Screen name="Planning" component={PlanningScreen} />

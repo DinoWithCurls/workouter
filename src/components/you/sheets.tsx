@@ -166,7 +166,7 @@ function SaveSheet({
 }
 
 /** A labelled text box. */
-function Field({
+export function Field({
   label,
   value,
   onChange,
@@ -225,13 +225,25 @@ function Note({ children }: { children: React.ReactNode }) {
 const offFill = (tokens: Pick<LookTokens, 'offBg' | 'sheetBg'>) => (tokens.offBg === tokens.sheetBg ? 'ground' : tokens.offBg);
 
 /** The small grey heading over a group of choices. */
-function Label({ children }: { children: React.ReactNode }) {
+export function Label({ children }: { children: React.ReactNode }) {
   const { color, font } = useLook();
   return <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{children}</Text>;
 }
 
 /** One choice among chips: 44 tall, filled when picked. */
-function Chip({ label, selected, role, onPress }: { label: string; selected: boolean; role: 'radio' | 'checkbox'; onPress: () => void }) {
+function Chip({
+  label,
+  selected,
+  role,
+  onPage,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  role: 'radio' | 'checkbox';
+  onPage: boolean;
+  onPress: () => void;
+}) {
   const { tokens, color, font } = useLook();
   return (
     <Pressable
@@ -243,7 +255,7 @@ function Chip({ label, selected, role, onPress }: { label: string; selected: boo
         height: 44,
         paddingHorizontal: 14,
         borderRadius: tokens.rBtn,
-        backgroundColor: color(selected ? tokens.onBg : offFill(tokens)),
+        backgroundColor: color(selected ? tokens.onBg : onPage ? tokens.offBg : offFill(tokens)),
         boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}
       className="items-center justify-center">
@@ -252,24 +264,36 @@ function Chip({ label, selected, role, onPress }: { label: string; selected: boo
   );
 }
 
-/** A row of chips that wraps; `multi` lets several be picked, otherwise exactly one. */
-function Chips({
+/**
+ * A row of chips that wraps; `multi` lets several be picked, otherwise exactly one.
+ * `onPage` is for chips on a screen rather than a sheet, which take the look's own fill.
+ */
+export function Chips({
   label,
   options,
   picked,
   multi = false,
+  onPage = false,
   onPick,
 }: {
   label: string;
   options: readonly { value: string; label: string }[];
   picked: readonly string[];
   multi?: boolean;
+  onPage?: boolean;
   onPick: (value: string) => void;
 }) {
   return (
     <View accessibilityRole={multi ? 'none' : 'radiogroup'} accessibilityLabel={label} className="flex-row flex-wrap" style={{ gap: 6 }}>
       {options.map((o) => (
-        <Chip key={o.value} label={o.label} role={multi ? 'checkbox' : 'radio'} selected={picked.includes(o.value)} onPress={() => onPick(o.value)} />
+        <Chip
+          key={o.value}
+          label={o.label}
+          role={multi ? 'checkbox' : 'radio'}
+          selected={picked.includes(o.value)}
+          onPage={onPage}
+          onPress={() => onPick(o.value)}
+        />
       ))}
     </View>
   );

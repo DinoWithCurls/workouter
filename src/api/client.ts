@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { Plan } from '@/schema';
 import {
   DayLog,
   DayLogSchema,
@@ -15,6 +16,8 @@ import {
   Movements,
   MovementsSchema,
   Phase,
+  PlanCheck,
+  PlanCheckSchema,
   Profile,
   ProfileView,
   ProfileViewSchema,
@@ -66,7 +69,11 @@ export type Client = {
   planDays(week: number, days: number[], idempotencyKey: string, phase?: Phase): Promise<Job>;
   job(id: string): Promise<JobStatus>;
   movements(week: number, day: number): Promise<Movements>;
-  /** The stored document, as the server keeps it: what an edit starts from. */
+  /** What the server's checks say about a pasted plan; stores nothing. */
+  checkPlan(week: number, plan: Plan): Promise<PlanCheck>;
+  /** Stores a pasted plan as the week's, whatever it replaces. The findings come back with it. */
+  putPlan(week: number, plan: Plan): Promise<PlanCheck>;
+  /** The stored document, as the server keeps it: what an edit starts from. Refused 404 `no_profile` when there is none yet. */
   profile(): Promise<Profile>;
   /** The profile for showing: movement ids in prose become names. */
   profileView(): Promise<ProfileView>;
@@ -151,6 +158,10 @@ export function createClient(config: ClientConfig): Client {
       ),
 
     job: (id) => value(call('GET', `/jobs/${encodeURIComponent(id)}`, JobStatusSchema)),
+
+    checkPlan: (week, plan) => value(call('PUT', `/weeks/${week}/plan?dryRun=true`, PlanCheckSchema, { body: plan })),
+
+    putPlan: (week, plan) => value(call('PUT', `/weeks/${week}/plan`, PlanCheckSchema, { body: plan })),
 
     movements: (week, day) => value(call('GET', `/weeks/${week}/days/${day}/movements`, MovementsSchema)),
 
