@@ -12,7 +12,7 @@ import ReviewScreen, { type ReviewParams } from '@/screens/review';
 import SettingsScreen from '@/screens/settings';
 import WeekScreen from '@/screens/week';
 import YouScreen from '@/screens/you';
-import { useLook } from '@/theme/look';
+import { Relaid, useLook } from '@/theme/look';
 import { SlideScene } from './slide-scene';
 
 /**
@@ -82,6 +82,7 @@ function YouTab() {
   const { color } = useLook();
   return (
     <YouStack.Navigator
+      screenLayout={({ children }) => <Relaid>{children}</Relaid>}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
       <YouStack.Screen name="YouHome" component={YouScreen} />
       <YouStack.Screen name="Settings" component={SettingsScreen} />
@@ -99,12 +100,16 @@ function YouTab() {
 const Scenes = {
   Week: () => (
     <SlideScene index={0}>
-      <WeekScreen />
+      <Relaid>
+        <WeekScreen />
+      </Relaid>
     </SlideScene>
   ),
   History: () => (
     <SlideScene index={1}>
-      <HistoryScreen />
+      <Relaid>
+        <HistoryScreen />
+      </Relaid>
     </SlideScene>
   ),
   You: () => (
@@ -160,6 +165,8 @@ export function Navigation() {
   const { color } = useLook();
   return (
     <Root.Navigator
+      // Every screen but Tabs, which holds navigators; its screens are wrapped where built.
+      screenLayout={({ route, children }) => (route.name === 'Tabs' ? children : <Relaid>{children}</Relaid>)}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
       <Root.Screen name="Tabs" component={Tabs} />
       <Root.Screen name="PasteAPlan" component={ImportScreen} />

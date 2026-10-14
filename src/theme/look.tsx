@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { vars } from 'nativewind';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, View, useColorScheme, useWindowDimensions } from 'react-native';
 
 import {
@@ -135,6 +135,18 @@ export function LookProvider({ children }: { children: React.ReactNode }) {
       </View>
     </Ctx.Provider>
   );
+}
+
+/**
+ * Its children, mounted afresh when the look changes. Android keeps a text's line
+ * breaks from the font it was first laid out in: after a switch the box is sized in
+ * the new font and the old breaks push a last letter onto a hidden line ("Issu").
+ * Remounting lays every text out again. Wrap screens, never a navigator: remounting
+ * one would throw away where he is in it.
+ */
+export function Relaid({ children }: { children: React.ReactNode }) {
+  const { look } = useLook();
+  return <Fragment key={look}>{children}</Fragment>;
 }
 
 /**

@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect } from 'react';
 import { Appearance, Pressable, Text } from 'react-native';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { LookProvider, TintScope, useLook } from '../look';
+import { LookProvider, Relaid, TintScope, useLook } from '../look';
 
 const mockPhoneScheme = jest.fn<'light' | 'dark', []>(() => 'light');
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
@@ -105,4 +106,32 @@ it('re-colours Day colour inside a day’s scope, and nothing outside it', async
   // Outside the scope the app stays neutral.
   expect(screen.getByTestId('state').props.children).toBe('day system light neutral');
   expect(screen.getByTestId('action').props.children).not.toBe('rgb(29, 125, 62)');
+});
+
+// Android keeps a text's line breaks from its first font, so a look change must lay
+// every text out again; light and dark only recolour, and keep what is mounted.
+it('Relaid mounts its children afresh when the look changes, not when light or dark does', async () => {
+  let mounts = 0;
+  function Counted() {
+    useEffect(() => {
+      mounts += 1;
+    }, []);
+    return null;
+  }
+  await render(
+    <LookProvider>
+      <Probe />
+      <Relaid>
+        <Counted />
+      </Relaid>
+    </LookProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
+  const before = mounts;
+  await fireEvent.press(screen.getByText('dark'));
+  expect(mounts).toBe(before);
+  await fireEvent.press(screen.getByText('ledger'));
+  expect(mounts).toBe(before + 1);
+  await fireEvent.press(screen.getByText('day'));
+  expect(mounts).toBe(before + 2);
 });
