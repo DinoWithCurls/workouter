@@ -8,6 +8,7 @@ import { noProfile, useClient, useProfile, useSaveSetup, useWeeks } from '@/api/
 import type { Profile } from '@/api/schema';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
+import { Chips, Field, Label } from '@/components/you/sheets';
 import {
   type Answers,
   answersFrom,
@@ -15,20 +16,22 @@ import {
   experienceOptions,
   goalOptions,
   mergeAnswers,
+  type NewIssue,
   splitForDays,
   splitOptions,
   summary,
   toggleGoal,
 } from '@/store/first-run';
-import { LIMITS } from '@/store/profile-edit';
+import { ISSUE_AREAS, ISSUE_KINDS, LIMITS, localDate } from '@/store/profile-edit';
 import { saveFailure } from '@/store/you';
+import { newestPlanned } from '@/sync/server-sync';
 import { useStartPlanning } from '@/sync/planning';
 import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /** Welcome, four questions, then Ready. */
-const LAST_STEP = 5;
-const NEXT_LABELS = ['Start', 'Next', 'Next', 'Next', 'Next'];
+const LAST_STEP = 6;
+const NEXT_LABELS = ['Start', 'Next', 'Next', 'Next', 'Next', 'Next'];
 
 /**
  * Opens First run, once, when the server answers that it has no profile yet. Any other
@@ -132,7 +135,7 @@ function Steps({ stored }: { stored: Profile | null }) {
 
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = reduceMotion ? step / 5 : withTiming(step / 5, { duration: 240, easing: Easing.out(Easing.cubic) });
+    progress.value = reduceMotion ? step / LAST_STEP : withTiming(step / LAST_STEP, { duration: 240, easing: Easing.out(Easing.cubic) });
   }, [step, reduceMotion, progress]);
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
@@ -148,7 +151,9 @@ function Steps({ stored }: { stored: Profile | null }) {
 
   const finish = async () => {
     try {
-      await save.mutateAsync((current) => mergeAnswers(current, initial, a));
+      // What hurts is dated to the week it is told in, as the You screen dates it.
+      const when = { today: localDate(new Date()), week: newestPlanned(weeks.data) ?? 1 };
+      await save.mutateAsync((current) => mergeAnswers(current, initial, a, when));
     } catch {
       // Stays on Ready with why, from `save.error`; every answer is kept.
       return;
@@ -306,6 +311,29 @@ function Steps({ stored }: { stored: Profile | null }) {
 
         {step === 5 ? (
           <>
+            {title('Anything hurting?')}
+            {note('The coach plans around it from the first day. Skip this if nothing hurts.')}
+            {a.issues.map((issue, i) => (
+              <View key={i} style={{ minHeight: 48, gap: 12, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
+                <Text style={{ ...font('text', 600), flexShrink: 1, fontSize: 16, color: color('ink') }}>
+                  {issue.area}, {issue.kind.toLowerCase()}
+                  {issue.note ? <Text style={{ ...font('text', 400), color: color('inkMuted') }}> · {issue.note}</Text> : null}
+                </Text>
+                <Pressable
+                  onPress={() => set({ issues: a.issues.filter((_, j) => j !== i) })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${issue.area}, ${issue.kind.toLowerCase()}`}
+                  style={{ minHeight: 44, justifyContent: 'center' }}>
+                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>Remove</Text>
+                </Pressable>
+              </View>
+            ))}
+            <HurtForm onAdd={(issue) => set({ issues: [...a.issues, issue] })} />
+          </>
+        ) : null}
+
+        {step === 6 ? (
+          <>
             {title(planFirstDay ? 'Ready to plan Day 1' : 'Ready to save')}
             {note(
               planFirstDay
@@ -364,6 +392,40 @@ function Steps({ stored }: { stored: Profile | null }) {
       </View>
       {starter.dialog}
     </SafeAreaView>
+  );
+}
+
+/** Where it hurts and what it is, as Something hurts asks; added to the list, then cleared for another. */
+function HurtForm({ onAdd }: { onAdd: (issue: NewIssue) => void }) {
+  const { tokens, color, font } = useLook();
+  const [area, setArea] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const ready = !!area && !!kind;
+  const plain = (values: readonly string[]) => values.map((v) => ({ value: v, label: v }));
+  return (
+    <View style={{ gap: 10 }}>
+      <Label>Where</Label>
+      <Chips label="Where" options={plain(ISSUE_AREAS)} picked={area ? [area] : []} onPage onPick={setArea} />
+      <Label>What</Label>
+      <Chips label="What" options={plain(ISSUE_KINDS)} picked={kind ? [kind] : []} onPage onPick={setKind} />
+      <Field label="Note (optional)" value={text} onChange={setText} />
+      <Pressable
+        onPress={() => {
+          if (!area || !kind) return;
+          onAdd({ area, kind, note: text.trim() });
+          setArea(null);
+          setKind(null);
+          setText('');
+        }}
+        disabled={!ready}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !ready }}
+        style={{ height: 52, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}`, opacity: ready ? 1 : 0.5 }}
+        className="items-center justify-center">
+        <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Tell the coach</Text>
+      </Pressable>
+    </View>
   );
 }
 

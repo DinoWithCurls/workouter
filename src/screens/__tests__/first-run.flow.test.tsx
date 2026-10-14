@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ApiError, type Client } from '@/api/client';
 import type { JobStatus, Profile } from '@/api/schema';
+import { localDate } from '@/store/profile-edit';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
@@ -81,7 +82,7 @@ describe('when it opens by itself', () => {
     expect(await screen.findByRole('header', { name: 'workouter' })).toBeOnTheScreen();
     expect(route()?.name).toBe('FirstRun');
     expect(screen.getByText(/A logbook with a coach attached/)).toBeOnTheScreen();
-    expect(screen.getByRole('progressbar', { name: 'Step 1 of 6' })).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Step 1 of 7' })).toBeOnTheScreen();
 
     await press('Cancel');
 
@@ -170,6 +171,8 @@ describe('from Settings, on a stored profile', () => {
     expect(screen.getByLabelText('Bodyweight 84 kg')).toBeOnTheScreen();
 
     await next();
+    expect(screen.getByRole('header', { name: 'Anything hurting?' })).toBeOnTheScreen();
+    await next();
     // The server has a week, so this saves and plans nothing.
     expect(screen.getByRole('header', { name: 'Ready to save' })).toBeOnTheScreen();
     expect(screen.getByText('build strength, Muscle')).toBeOnTheScreen();
@@ -191,18 +194,39 @@ describe('from Settings, on a stored profile', () => {
     await next();
     await next();
     await fireEvent.press(screen.getByRole('radio', { name: '4 days' }));
-    expect(screen.getByRole('radio', { name: 'Upper, Lower ×2' })).toBeChecked();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Push, Pull, Legs, Upper' }));
+    expect(screen.getByRole('radio', { name: 'Push, Pull, Legs, Push' })).toBeChecked();
     await next();
     await next();
-    expect(screen.getByText('4 days · Push, Pull, Legs, Upper')).toBeOnTheScreen();
+    await next();
+    expect(screen.getByText('4 days · Push, Pull, Legs, Push')).toBeOnTheScreen();
     await press('Save');
 
     await waitFor(() => expect(putProfile).toHaveBeenCalledTimes(1));
     const expected = stored();
     expected.schedule!.daysPerWeek = 4;
-    expected.schedule!.split = ['push', 'pull', 'legs', 'upper', 'rest', 'rest', 'rest'];
+    expected.schedule!.split = ['push', 'pull', 'legs', 'push', 'rest', 'rest', 'rest'];
     expect(JSON.stringify(putProfile.mock.calls[0][0])).toBe(JSON.stringify(expected));
+  });
+
+  it('dates what hurts to the newest planned week, and adds it after the issues already there', async () => {
+    const { client, putProfile } = makeServer({ profile: async () => stored(), weeks: [8] });
+    // Week 8 has planned days, which is what makes it the week now.
+    client.weeks = async () => ({ weeks: [{ week: 8, plan: 'generated', planDays: 3, phase: 'build', trainedDays: 0, sets: 0 }] });
+    await renderApp(client);
+    await openFromSettings();
+
+    await start();
+    for (let i = 0; i < 4; i++) await next();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Elbow' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pain' }));
+    await press('Tell the coach');
+    await next();
+    await press('Save');
+
+    await waitFor(() => expect(putProfile).toHaveBeenCalledTimes(1));
+    const issues = putProfile.mock.calls[0][0].openIssues as { id: string; week: number; fromWeek: number }[];
+    expect(issues.map((i) => i.id)).toEqual(['knee-pain', `elbow-pain-${localDate(new Date())}`]);
+    expect(issues[1]).toMatchObject({ week: 8, fromWeek: 8 });
   });
 
   it('Back goes a step back on every step with the answers kept, and Cancel on the first leaves, writing nothing', async () => {
@@ -219,7 +243,7 @@ describe('from Settings, on a stored profile', () => {
     expect(screen.getByRole('header', { name: 'What are you training for?' })).toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: 'Strength' })).toBeChecked();
     await press('Back');
-    expect(screen.getByRole('progressbar', { name: 'Step 1 of 6' })).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Step 1 of 7' })).toBeOnTheScreen();
 
     await press('Cancel');
     await waitFor(() => expect(route()?.name).toBe('Settings'));
@@ -241,6 +265,7 @@ describe('from Settings, on a stored profile', () => {
     await fireEvent.press(screen.getByRole('radio', { name: '5 days' }));
     await next();
     await next();
+    await next();
     expect(screen.getByRole('header', { name: 'Ready to save' })).toBeOnTheScreen();
 
     await press('Save');
@@ -250,7 +275,7 @@ describe('from Settings, on a stored profile', () => {
     await press('Save');
     expect(await screen.findByText(/The server had a problem/)).toBeOnTheScreen();
     expect(route()?.name).toBe('FirstRun');
-    expect(screen.getByText('5 days · Push, Pull, Legs, Upper, Lower')).toBeOnTheScreen();
+    expect(screen.getByText('5 days · Push, Pull, Legs, Push, Pull')).toBeOnTheScreen();
 
     await press('Save');
     await waitFor(() => expect(route()?.name).toBe('Settings'));
@@ -260,7 +285,8 @@ describe('from Settings, on a stored profile', () => {
 });
 
 describe('with no profile and no week', () => {
-  it('saves a profile of just the answers and starts planning Week 1, Day 1', async () => {
+  it('saves a profile of just the answers, what hurts included, and starts planning Week 1, Day 1', async () => {
+    const today = localDate(new Date());
     const { client, putProfile, planDays } = makeServer({ profile: () => Promise.reject(NO_PROFILE) });
     await renderApp(client);
     await screen.findByRole('header', { name: 'workouter' });
@@ -275,8 +301,22 @@ describe('with no profile and no week', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Push, Pull, Legs' }));
     await next();
     await next();
+    // What hurts is told before Day 1 is planned, so the plan already knows it.
+    expect(screen.getByRole('header', { name: 'Anything hurting?' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tell the coach' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pain' }));
+    expect(screen.getByRole('button', { name: 'Tell the coach' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Knee' }));
+    await press('Tell the coach');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Shoulder' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tight' }));
+    await press('Tell the coach');
+    await press('Remove Shoulder, tight');
+    expect(screen.getByText('Knee, pain')).toBeOnTheScreen();
+    await next();
     expect(screen.getByRole('header', { name: 'Ready to plan Day 1' })).toBeOnTheScreen();
     expect(screen.getByText('Strength, Fat loss')).toBeOnTheScreen();
+    expect(screen.getByText('Knee, pain')).toBeOnTheScreen();
     expect(screen.getByText('3 days · Push, Pull, Legs')).toBeOnTheScreen();
     await press('Plan Day 1');
 
@@ -289,6 +329,7 @@ describe('with no profile and no week', () => {
         split: ['push', 'pull', 'legs', 'rest', 'rest', 'rest', 'rest'],
         sessionBudget: { weekday: { minutes: 60, exercises: 5, sets: 3 }, saturday: { minutes: 60, exercises: 5, sets: 3 } },
       },
+      openIssues: [{ id: `knee-pain-${today}`, reported: today, week: 1, fromWeek: 1, text: 'Knee, pain.' }],
     });
     await waitFor(() => expect(planDays).toHaveBeenCalledTimes(1));
     expect(planDays.mock.calls[0].slice(0, 2)).toEqual([1, [1]]);
@@ -301,7 +342,7 @@ describe('with no profile and no week', () => {
     await renderApp(client);
     await screen.findByRole('header', { name: 'workouter' });
     await start();
-    for (let i = 0; i < 4; i++) await next();
+    for (let i = 0; i < 5; i++) await next();
 
     await press('Plan Day 1');
 

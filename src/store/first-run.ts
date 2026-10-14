@@ -1,6 +1,6 @@
 import type { Profile } from '@/api/schema';
 
-import { exercisesFor, LONG_DAY_EXTRA } from './profile-edit';
+import { addIssue, exercisesFor, localDate, LONG_DAY_EXTRA, splitFor } from './profile-edit';
 
 /**
  * The rules of First run, as pure functions: what each step offers, how a stored
@@ -17,28 +17,19 @@ export const DAY_COUNTS = [3, 4, 5, 6] as const;
 
 type SplitOption = { label: string; days: string[] };
 
-/** The splits offered for a number of training days, the first being the default. */
-const SPLITS: Record<number, SplitOption[]> = {
-  3: [
-    { label: 'Full body ×3', days: ['full', 'full', 'full'] },
-    { label: 'Push, Pull, Legs', days: ['push', 'pull', 'legs'] },
-  ],
-  4: [
-    { label: 'Upper, Lower ×2', days: ['upper', 'lower', 'upper', 'lower'] },
-    { label: 'Push, Pull, Legs, Upper', days: ['push', 'pull', 'legs', 'upper'] },
-  ],
-  5: [
-    { label: 'Push, Pull, Legs, Upper, Lower', days: ['push', 'pull', 'legs', 'upper', 'lower'] },
-    { label: 'Upper, Lower, Push, Pull, Legs', days: ['upper', 'lower', 'push', 'pull', 'legs'] },
-  ],
-  6: [
-    { label: 'Push, Pull, Legs ×2', days: ['push', 'pull', 'legs', 'push', 'pull', 'legs'] },
-    { label: 'Upper, Lower ×3', days: ['upper', 'lower', 'upper', 'lower', 'upper', 'lower'] },
-  ],
-};
+/**
+ * The split offered for a number of training days: push, pull, legs, round again,
+ * as the You screen sets it. Those are the only day types the planner narrows the
+ * movements by; an "upper" day would be planned from the whole library.
+ */
+const SPLITS: Record<number, SplitOption[]> = Object.fromEntries(
+  DAY_COUNTS.map((d) => [d, [{ label: d === 6 ? 'Push, Pull, Legs ×2' : spoken(splitFor(d)), days: splitFor(d) }]]),
+);
 
 /** A split's days as he reads them: "Push, Pull, Legs, Full". */
-const spoken = (days: string[]) => days.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(', ');
+function spoken(days: string[]): string {
+  return days.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(', ');
+}
 
 export type Answers = {
   goals: string[];
@@ -53,7 +44,12 @@ export type Answers = {
   lastMinutes: number;
   heightCm: number;
   weightKg: number;
+  /** What hurts, told before the first plan; added to the open issues, never replacing one. */
+  issues: NewIssue[];
 };
+
+/** One thing that hurts, as the You screen's Something hurts takes it. */
+export type NewIssue = { area: string; kind: string; note: string };
 
 const stringsIn = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
@@ -79,6 +75,7 @@ export function answersFrom(profile: Profile | null): Answers {
     lastMinutes: last != null && last > minutes ? last : minutes + LONG_DAY_EXTRA,
     heightCm: profile?.body?.heightCm ?? 170,
     weightKg: profile?.body?.weightKg ?? 70,
+    issues: [],
   };
 }
 
@@ -129,6 +126,7 @@ export function summary(a: Answers): { k: string; v: string }[] {
     { k: 'Schedule', v: `${a.days} days · ${splitLabel(a.days, a.split)}` },
     { k: 'Time', v: `${a.minutes} min a day${a.longDay ? `, last day ${a.lastMinutes}` : ''}` },
     { k: 'Body', v: `${a.heightCm} cm · ${a.weightKg} kg` },
+    { k: 'Hurting', v: a.issues.map((i) => `${i.area}, ${i.kind.toLowerCase()}`).join('; ') || 'nothing' },
   ];
 }
 
@@ -156,9 +154,15 @@ function setBudget(schedule: Doc, which: 'weekday' | 'saturday', minutes: number
  * copy of it, and nothing else touched: open issues, holds, notes, keys this app has
  * no schema for and the order of all of them come back as they were. With no taps the
  * result is the stored document, byte for byte. With no stored document (`null`) there
- * is nothing to keep, so every answer is written.
+ * is nothing to keep, so every answer is written. What hurts is added after the open
+ * issues already there, dated `when`.
  */
-export function mergeAnswers(stored: Profile | null, initial: Answers, now: Answers): Profile {
+export function mergeAnswers(
+  stored: Profile | null,
+  initial: Answers,
+  now: Answers,
+  when: { today: string; week: number } = { today: localDate(new Date()), week: 1 },
+): Profile {
   const doc = JSON.parse(JSON.stringify(stored ?? {})) as Doc;
   const fresh = stored == null;
 
@@ -181,5 +185,6 @@ export function mergeAnswers(stored: Profile | null, initial: Answers, now: Answ
   if (fresh || now.heightCm !== initial.heightCm) child(doc, 'body').heightCm = now.heightCm;
   if (fresh || now.weightKg !== initial.weightKg) child(doc, 'body').weightKg = now.weightKg;
 
-  return doc as Profile;
+  // Each one as the You screen adds it, dated to the week it applies from.
+  return now.issues.reduce((p, issue) => addIssue(p, issue, when.today, when.week), doc as Profile);
 }

@@ -44,6 +44,7 @@ describe('answers from a stored profile', () => {
       lastMinutes: 90,
       heightCm: 178,
       weightKg: 84,
+      issues: [],
     });
   });
 
@@ -68,10 +69,14 @@ describe('answers from a stored profile', () => {
 
   it('offers the splits for the days chosen, and keeps a stored split of his own as an option', () => {
     const mine = answersFrom({ ...stored(), schedule: { daysPerWeek: 4, split: ['push', 'pull', 'legs', 'full', 'rest', 'rest', 'rest'] } });
-    expect(splitOptions(4, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Full', 'Upper, Lower ×2', 'Push, Pull, Legs, Upper']);
+    expect(splitOptions(4, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Full', 'Push, Pull, Legs, Push']);
     // Another day count shows its own, and coming back to the stored count restores the stored split.
-    expect(splitOptions(5, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Upper, Lower', 'Upper, Lower, Push, Pull, Legs']);
-    expect(splitForDays(5, mine)).toEqual(['push', 'pull', 'legs', 'upper', 'lower']);
+    expect(splitOptions(5, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Push, Pull']);
+    expect(splitForDays(5, mine)).toEqual(['push', 'pull', 'legs', 'push', 'pull']);
+    // Only the day types the planner narrows by: no upper, lower or full body.
+    for (const d of [3, 4, 5, 6]) {
+      expect(splitOptions(d, answersFrom(null)).flatMap((o) => o.days).every((t) => ['push', 'pull', 'legs'].includes(t))).toBe(true);
+    }
     expect(splitForDays(4, mine)).toEqual(['push', 'pull', 'legs', 'full']);
   });
 
@@ -87,6 +92,7 @@ describe('answers from a stored profile', () => {
       { k: 'Schedule', v: '6 days · Push, Pull, Legs ×2' },
       { k: 'Time', v: '60 min a day, last day 90' },
       { k: 'Body', v: '178 cm · 84 kg' },
+      { k: 'Hurting', v: 'nothing' },
     ]);
     expect(summary(answersFrom(null))[0]).toEqual({ k: 'Goals', v: 'none picked' });
   });
@@ -113,7 +119,7 @@ describe('merging the answers into the stored profile', () => {
 
     const expected = stored();
     expected.schedule!.daysPerWeek = 4;
-    expected.schedule!.split = ['upper', 'lower', 'upper', 'lower', 'rest', 'rest', 'rest'];
+    expected.schedule!.split = ['push', 'pull', 'legs', 'push', 'rest', 'rest', 'rest'];
     expect(ids(merged)).toBe(ids(expected));
   });
 
@@ -168,6 +174,20 @@ describe('merging the answers into the stored profile', () => {
     expect(ids(doc)).toBe(ids(stored()));
   });
 
+  it('adds what hurts after the open issues already there, dated to the week told, and changes nothing else', () => {
+    const doc = stored();
+    const initial = answersFrom(doc);
+    const now = { ...initial, issues: [{ area: 'Elbow', kind: 'Pain', note: 'on curls' }] };
+    const merged = mergeAnswers(doc, initial, now, { today: '2026-10-14', week: 9 });
+
+    const expected = stored();
+    expected.openIssues = [
+      ...(expected.openIssues ?? []),
+      { id: 'elbow-pain-2026-10-14', reported: '2026-10-14', week: 9, fromWeek: 9, text: 'Elbow, pain. on curls' },
+    ];
+    expect(JSON.stringify(merged)).toBe(JSON.stringify(expected));
+  });
+
   it('with no stored profile, writes every answer and nothing else', () => {
     const initial = answersFrom(null);
     const now = { ...initial, goals: ['Strength'], experience: 'Under a year' };
@@ -176,7 +196,7 @@ describe('merging the answers into the stored profile', () => {
       body: { trainingAge: 'Under a year', heightCm: 170, weightKg: 70 },
       schedule: {
         daysPerWeek: 4,
-        split: ['upper', 'lower', 'upper', 'lower', 'rest', 'rest', 'rest'],
+        split: ['push', 'pull', 'legs', 'push', 'rest', 'rest', 'rest'],
         sessionBudget: { weekday: { minutes: 60, exercises: 5, sets: 3 }, saturday: { minutes: 60, exercises: 5, sets: 3 } },
       },
     });
