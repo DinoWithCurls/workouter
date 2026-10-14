@@ -35,6 +35,7 @@ import {
 } from '@/store/profile-edit';
 import { awayNow, dayMonth, nameOf, saveFailure, titleFromId, type Names } from '@/store/you';
 import { useLook } from '@/theme/look';
+import type { LookTokens } from '@/theme/looks';
 
 /** What the You screen is editing, which names the sheet to show. */
 export type Edit =
@@ -217,6 +218,12 @@ function Note({ children }: { children: React.ReactNode }) {
   return <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('ink') }}>{children}</Text>;
 }
 
+/**
+ * An unpicked choice's fill. A look that fills choices with the sheet's own colour
+ * (Floor) would draw them invisible on a sheet, so they take the page's colour there.
+ */
+const offFill = (tokens: Pick<LookTokens, 'offBg' | 'sheetBg'>) => (tokens.offBg === tokens.sheetBg ? 'ground' : tokens.offBg);
+
 /** The small grey heading over a group of choices. */
 function Label({ children }: { children: React.ReactNode }) {
   const { color, font } = useLook();
@@ -236,7 +243,7 @@ function Chip({ label, selected, role, onPress }: { label: string; selected: boo
         height: 44,
         paddingHorizontal: 14,
         borderRadius: tokens.rBtn,
-        backgroundColor: color(selected ? tokens.onBg : tokens.offBg),
+        backgroundColor: color(selected ? tokens.onBg : offFill(tokens)),
         boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}
       className="items-center justify-center">
@@ -520,7 +527,7 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
               style={{
                 height: 56,
                 borderRadius: tokens.rBtn,
-                backgroundColor: color(selected ? tokens.onBg : tokens.offBg),
+                backgroundColor: color(selected ? tokens.onBg : offFill(tokens)),
                 boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
               }}
               className="flex-1 items-center justify-center">
