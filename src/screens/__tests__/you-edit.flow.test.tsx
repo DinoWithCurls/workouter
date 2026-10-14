@@ -662,6 +662,8 @@ describe('Something hurts', () => {
         { week: 8, planDays: 0, phase: 'build', trainedDays: 0, sets: 0 },
       ],
     });
+    // Week 7 is now the server's week, which the app reads; nothing in it is ready.
+    server.client.week = async () => ({ week: 7, phase: 'build', days: [] });
     await start(server);
     await press('Something hurts');
     await pick('Lower back');
