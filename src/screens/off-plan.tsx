@@ -51,7 +51,7 @@ export default function OffPlanScreen({ route }: StaticScreenProps<OffPlanParams
 }
 
 /**
- * The server's list when this week came from it, else the bundled library. Null
+ * The server's list when this week came from it, else the movement library. Null
  * while the server's is on its way.
  */
 function useSource(plan: Plan, dayNumber: number): OffPlanSource | null {

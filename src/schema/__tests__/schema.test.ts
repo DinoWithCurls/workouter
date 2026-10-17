@@ -1,3 +1,6 @@
+import type { Library } from '@/api/schema';
+import { setLibrary } from '@/data';
+import fixture from '@/data/__fixtures__/library.json';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { LogSchema, parsePlan } from '..';
 
@@ -91,7 +94,7 @@ describe('parsePlan — rejecting a bad plan without crashing', () => {
     }
   });
 
-  it('rejects a patternId that has no diagram in the bundled library', () => {
+  it('rejects a patternId that is not in the movement library', () => {
     const bad = clone();
     bad.days[0].exercises[0].patternId = 'barbell_snatch';
 
@@ -164,6 +167,36 @@ describe('parsePlan — rejecting a bad plan without crashing', () => {
     expect(() => parsePlan('null')).not.toThrow();
     expect(() => parsePlan('[]')).not.toThrow();
     expect(parsePlan('null').ok).toBe(false);
+  });
+});
+
+describe('parsePlan — against the library the app holds now', () => {
+  const library = fixture as Library;
+  afterEach(() => setLibrary(library));
+
+  it('rejects a patternId the current library lacks, and accepts it once the library has it', () => {
+    const plan = clone();
+    plan.days[0].exercises[0].patternId = 'barbell_snatch';
+    expect(library.movements.some((m) => m.id === 'barbell_snatch')).toBe(false);
+
+    const before = parsePlan(JSON.stringify(plan));
+    expect(before.ok).toBe(false);
+    if (!before.ok) expect(before.issues[0].path).toBe('days.0.exercises.0.patternId');
+
+    setLibrary({ ...library, movements: [...library.movements, { ...library.movements[0], id: 'barbell_snatch' }] });
+    expect(parsePlan(JSON.stringify(plan)).ok).toBe(true);
+
+    setLibrary(library);
+    expect(parsePlan(JSON.stringify(plan)).ok).toBe(false);
+  });
+
+  it('rejects an implement the current library lacks, and accepts it once the library has it', () => {
+    const plan = clone();
+    plan.days[0].exercises[0].implement = 'cable_stack';
+    expect(parsePlan(JSON.stringify(plan)).ok).toBe(false);
+
+    setLibrary({ ...library, implements: { ...library.implements, cable_stack: library.implements.pin_stack } });
+    expect(parsePlan(JSON.stringify(plan)).ok).toBe(true);
   });
 });
 

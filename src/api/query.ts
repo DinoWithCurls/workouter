@@ -28,6 +28,7 @@ export const keys = {
   job: (id: string) => ['job', id] as const,
   profile: ['profile'] as const,
   profileView: ['profileView'] as const,
+  library: ['library'] as const,
 };
 
 export type DayLogData = { log: DayLog; etag: string } | null;
@@ -139,6 +140,21 @@ export function useProfile() {
 export function useProfileView() {
   const client = useClient();
   return useQuery({ queryKey: keys.profileView, queryFn: () => client.profileView() });
+}
+
+/**
+ * Read once per start, not on focus or reconnect: a changed library redraws the whole
+ * app, so it lands as the app opens, never in the middle of a set.
+ */
+export function useLibrary() {
+  const client = useClient();
+  return useQuery({
+    queryKey: keys.library,
+    queryFn: () => client.library(),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 }
 
 /** The server has no profile yet: it answers 404 `no_profile`, and the first PUT creates it. */

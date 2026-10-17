@@ -8,6 +8,7 @@ import './global.css';
 
 import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { LibraryGate, useLibraryGate } from '@/components/library-gate';
 import { ReadyBanner } from '@/components/planning/ready-banner';
 import { Navigation } from '@/navigation/tabs';
 import { FirstRunGate } from '@/screens/first-run';
@@ -27,7 +28,8 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 /**
  * The app root. Provider order is load-bearing: the store and the look read the
- * API's cache, and every screen reads all three. `src/test-app.tsx` mirrors it.
+ * API's cache, and every screen reads all three. Nothing below `LibraryGate` renders
+ * until the movement library is held. `src/test-app.tsx` mirrors it.
  *
  * `SafeAreaProvider` is explicit because React Navigation does not mount one, and
  * every `useSafeAreaInsets` in the app reads through it.
@@ -53,25 +55,29 @@ export default function App() {
 function Shell() {
   const { ready } = useStore();
   const { scheme, ready: lookReady } = useLook();
+  const library = useLibraryGate();
 
   // Hold the splash until the stored plan and log are back from AsyncStorage, so the
   // app never flashes an empty week. The look is gated the same way, otherwise a
-  // cold start paints the default palette for a frame and then corrects itself.
+  // cold start paints the default palette for a frame and then corrects itself. So is
+  // the library: the cache is restored and a first read has answered, or failed.
   useEffect(() => {
-    if (ready && lookReady) SplashScreen.hideAsync();
-  }, [ready, lookReady]);
+    if (ready && lookReady && library.status !== 'loading') SplashScreen.hideAsync();
+  }, [ready, lookReady, library.status]);
 
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <PlanningProvider>
-        <ServerSync />
-        <NavigationContainer ref={navigation}>
-          <Navigation />
-          <FirstRunGate navigation={navigation} />
-          <ReadyBanner navigation={navigation} />
-        </NavigationContainer>
-      </PlanningProvider>
+      <LibraryGate gate={library}>
+        <PlanningProvider>
+          <ServerSync />
+          <NavigationContainer ref={navigation}>
+            <Navigation />
+            <FirstRunGate navigation={navigation} />
+            <ReadyBanner navigation={navigation} />
+          </NavigationContainer>
+        </PlanningProvider>
+      </LibraryGate>
     </>
   );
 }

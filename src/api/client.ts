@@ -13,6 +13,8 @@ import {
   JobSchema,
   JobStatus,
   JobStatusSchema,
+  Library,
+  LibrarySchema,
   Movements,
   MovementsSchema,
   Phase,
@@ -79,6 +81,8 @@ export type Client = {
   profileView(): Promise<ProfileView>;
   /** Replaces the profile with this whole document; the server keeps the old version. */
   putProfile(doc: Profile): Promise<void>;
+  /** Every movement and every way of loading one: what the screens are drawn from. */
+  library(): Promise<Library>;
 };
 
 export function createClient(config: ClientConfig): Client {
@@ -172,5 +176,7 @@ export function createClient(config: ClientConfig): Client {
     putProfile: async (doc) => {
       await call('PUT', '/profile', z.unknown(), { body: doc });
     },
+
+    library: () => value(call('GET', '/library', LibrarySchema)),
   };
 }

@@ -5,7 +5,7 @@ import { onlineManager } from '@tanstack/react-query';
 
 import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
-import { getPattern, PATTERN_IDS } from '@/data';
+import { getPattern, patternIds } from '@/data';
 import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
@@ -183,7 +183,7 @@ describe('the page', () => {
     expect(within(shoulder).getByText('Affects Machine Chest Press')).toBeOnTheScreen();
     expect(within(shoulder).getByText('The coach Hold Machine Chest Press loads.')).toBeOnTheScreen();
     expect(screen.queryByText(/seated_chest_press/)).toBeNull();
-    // Exact-id references take the name from `names`, not the bundled library's.
+    // Exact-id references take the name from `names`, not the movement library's.
     expect(screen.getByRole('header', { name: 'Conventional Deadlift' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Deadlift' })).toBeNull();
   });
@@ -787,7 +787,7 @@ describe('Add a hold', () => {
     await press('Add the hold');
     await waitFor(() => expect(screen.queryByRole('header', { name: 'Add a hold' })).toBeNull());
 
-    const order = ['deadlift', 'leg_press'].sort((a, b) => PATTERN_IDS.indexOf(a) - PATTERN_IDS.indexOf(b));
+    const order = ['deadlift', 'leg_press'].sort((a, b) => patternIds().indexOf(a) - patternIds().indexOf(b));
     expect(server.state.puts).toHaveLength(1);
     expect(JSON.stringify(server.state.puts[0].holds!.at(-1))).toBe(
       JSON.stringify({

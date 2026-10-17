@@ -1,3 +1,6 @@
+import type { Library } from '@/api/schema';
+import { setLibrary } from '@/data';
+import fixture from '@/data/__fixtures__/library.json';
 import type { PlanExercise } from '@/schema';
 
 import {
@@ -263,6 +266,19 @@ describe('the equipment line', () => {
       text: 'Weight stack (plan: dumbbell) · the number is where the pin is',
       changed: true,
     });
+  });
+
+  it("names an implement newer than this build by the server's label", () => {
+    const lib = fixture as Library;
+    setLibrary({ ...lib, implements: { ...lib.implements, kettlebell: { label: 'KG (BELL)', basis: '', rungs: [8, 12], beyondStep: 4, inverted: false } } });
+    try {
+      expect(equipmentLine('kettlebell', 'pin_stack', lifted).text).toBe('KG (BELL) (plan: weight stack) · ');
+      expect(equipmentLine('pin_stack', 'kettlebell', lifted).text).toBe(
+        'Weight stack (plan: kg (bell)) · the number is where the pin is',
+      );
+    } finally {
+      setLibrary(lib);
+    }
   });
 });
 

@@ -72,9 +72,13 @@ const TIMED: Record<Exclude<RepUnit, 'reps'>, EquipmentCopy> = {
   min: { label: 'Timed', basis: 'measured in minutes', unit: 'min' },
 };
 
+/** An implement newer than this build has no lifter's wording: the server's label stands in. */
+const copyFor = (id: ImplementId): EquipmentCopy =>
+  EQUIPMENT[id] ?? { label: getImplement(id)?.label ?? id, basis: '', unit: 'kg' };
+
 export function equipmentCopy(implement: ImplementId | undefined, measure: Measure): EquipmentCopy {
   if (measure.repUnit !== 'reps') return TIMED[measure.repUnit];
-  return implement ? EQUIPMENT[implement] : { label: '', basis: '', unit: '' };
+  return implement ? copyFor(implement) : { label: '', basis: '', unit: '' };
 }
 
 /**
@@ -89,7 +93,7 @@ export function equipmentLine(
   const e = equipmentCopy(implement, measure);
   const changed = implement != null && planned != null && implement !== planned;
   if (!changed) return { text: e.basis ? `${e.label} · ${e.basis}` : e.label, changed };
-  return { text: `${e.label} (plan: ${EQUIPMENT[planned].label.toLowerCase()}) · ${e.basis}`, changed };
+  return { text: `${e.label} (plan: ${copyFor(planned).label.toLowerCase()}) · ${e.basis}`, changed };
 }
 
 /* ------------------------------------------------------------------ wheels */

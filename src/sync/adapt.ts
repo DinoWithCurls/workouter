@@ -1,5 +1,5 @@
 import { DayLog, DayPlan, LogEntry, Week } from '@/api/schema';
-import { defaultImplementFor, IMPLEMENT_IDS, ImplementId } from '@/data';
+import { defaultImplementFor, implementIds, ImplementId } from '@/data';
 import type { Plan } from '@/schema';
 import {
   ExerciseDraft,
@@ -20,7 +20,7 @@ import {
  */
 
 const implement = (id: string | undefined): { implement?: ImplementId } =>
-  id && (IMPLEMENT_IDS as readonly string[]).includes(id) ? { implement: id as ImplementId } : {};
+  id && implementIds().includes(id) ? { implement: id } : {};
 
 /** The day's type from the week summary, which knows the split. */
 const typeOf = (week: Week, day: number): { type?: string } => {
