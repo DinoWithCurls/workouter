@@ -1,13 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { defaultShouldDehydrateQuery, focusManager, onlineManager, type Query } from '@tanstack/react-query';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { focusManager, onlineManager, type Query } from '@tanstack/react-query';
+import { type AsyncStorage as Storage, type PersistedClient, PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import React, { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { createClient } from './client';
-import { ClientProvider, keys, makeQueryClient } from './query';
+import { ClientProvider, keys, makeQueryClient, transient } from './query';
 
 // React Query learns about the network and the app's foreground from these; on
 // its own it knows neither in React Native. Paused mutations resume when the
@@ -16,14 +16,35 @@ onlineManager.setEventListener((setOnline) =>
   NetInfo.addEventListener((state) => setOnline(state.isConnected !== false)),
 );
 
+/** The server answered that what was read is not there (or not this phone's), as opposed to not answering. */
+const gone = (e: unknown) => e != null && !transient(e);
+
 /**
- * What is kept on the phone: what the default keeps (reads that last succeeded), and
- * the library whenever it holds one. A read that fails offline leaves the library it
- * had in place, and the default would then drop it, so the next start without a
- * server would have none.
+ * What is kept on the phone: every read that holds data, unless the server answered
+ * that it is gone. React Query's default keeps only reads that last succeeded, so a read
+ * that failed with the server down dropped what it had, and the next start without a
+ * server had none: the week's unplanned days showed as Rest. The library is kept
+ * whatever the failure, since nothing can be drawn without one.
  */
 export const shouldKeep = (q: Query) =>
-  defaultShouldDehydrateQuery(q) || (q.queryKey[0] === keys.library[0] && q.state.data !== undefined);
+  q.state.data !== undefined && (q.queryKey[0] === keys.library[0] || !gone(q.state.error));
+
+/**
+ * A kept read whose last attempt failed is saved as the read it last was, so a start
+ * after a failed read sees what a start after a good one sees, and reads it again.
+ */
+export function asLastRead(client: PersistedClient): PersistedClient {
+  const queries = client.clientState.queries.map((q) =>
+    q.state.status === 'error' && q.state.data !== undefined
+      ? { ...q, state: { ...q.state, status: 'success' as const, error: null, fetchFailureCount: 0, fetchFailureReason: null } }
+      : q,
+  );
+  return { ...client, clientState: { ...client.clientState, queries } };
+}
+
+/** The cache's copy on the phone, under one key. */
+export const makePersister = (storage: Storage) =>
+  createAsyncStoragePersister({ storage, key: 'workouter:query', serialize: (c) => JSON.stringify(asLastRead(c)) });
 
 /**
  * The API, for everything inside it. The cache, sends waiting to go included,
@@ -44,7 +65,7 @@ export function ApiProvider({
     return {
       client,
       queryClient: makeQueryClient(client),
-      persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'workouter:query' }),
+      persister: makePersister(AsyncStorage),
     };
   });
 
