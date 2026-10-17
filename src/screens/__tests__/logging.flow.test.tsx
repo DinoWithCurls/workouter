@@ -121,6 +121,28 @@ it('switches equipment, re-snapping the weight, and keeps the plan in view', asy
   await waitFor(async () => expect((await stored()).implement).toBe('pin_stack'));
 });
 
+it('resets the weight between the assisted and the bodyweight pull-up, back to the plan on return', async () => {
+  const day1 = validPlanJson.days[0];
+  const pullUp = { ...day1.exercises[0], patternId: 'pull_up', implement: 'assist_stack', targetWeightKg: 30, targetReps: '6-8' };
+  const plan = { ...validPlanJson, days: [{ ...day1, exercises: [pullUp, ...day1.exercises.slice(1)] }, ...validPlanJson.days.slice(1)] };
+  await AsyncStorage.setItem('workouter:plan:3', JSON.stringify(plan));
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Pull-?[Uu]p, 0 of 3 sets/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '30 kg help' });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Assisted machine/ }));
+  await fireEvent.press(screen.getByRole('radio', { name: /^Bodyweight/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '0 kg added' });
+  await turn('Weight', 'increment');
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '2.5 kg added' });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Bodyweight/ }));
+  await fireEvent.press(screen.getByRole('radio', { name: /^Assisted machine/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '30 kg help' });
+  await fireEvent.press(logButton());
+  await waitFor(async () => expect((await stored()).sets).toEqual([{ weightKg: 30, reps: 8 }]));
+});
+
 it('saves the outcome and a note as you type, and pages to the next exercise', async () => {
   await openLateralRaise();
   await fireEvent.press(

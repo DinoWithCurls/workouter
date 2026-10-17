@@ -126,6 +126,20 @@ describe('the wheels move along what exists', () => {
     expect(onNewEquipment('pin_stack', m, 3)).toBe(5);
     expect(onNewEquipment('dumbbell', m, 7.5)).toBe(7.5);
     expect(onNewEquipment('pin_stack', m, null)).toBeNull();
+    expect(onNewEquipment('pin_stack', m, 12, 'dumbbell')).toBe(10);
+  });
+
+  it('does not carry the number between a stack that helps and one that loads', () => {
+    const m = measureOf(exercise({ patternId: 'pull_up' }), 'assist_stack');
+    const plan = { implement: 'assist_stack' as const, weightKg: 30 };
+    // 30 kg of help is not 30 kg added.
+    expect(onNewEquipment('bodyweight', m, 30, 'assist_stack', plan)).toBe(0);
+    // Back on the planned stack: the plan's help, snapped, whatever the wheel held.
+    expect(onNewEquipment('assist_stack', m, 5, 'bodyweight', plan)).toBe(30);
+    expect(onNewEquipment('assist_stack', m, 5, 'bodyweight', { implement: 'assist_stack', weightKg: 28 })).toBe(30);
+    // Planned on bodyweight: the help is left for the lifter to set.
+    expect(onNewEquipment('assist_stack', m, 5, 'bodyweight', { implement: 'bodyweight', weightKg: 5 })).toBeNull();
+    expect(onNewEquipment('assist_stack', m, 5, 'bodyweight', { implement: 'assist_stack' })).toBeNull();
   });
 });
 

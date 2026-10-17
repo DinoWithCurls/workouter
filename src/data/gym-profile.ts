@@ -111,7 +111,8 @@ export function prevRung(implement: ImplementId, value: number): number {
  * The nearest weight that actually exists, so a plan or log never contains a
  * weight the gym does not own (e.g. a 5.5 kg dumbbell).
  *
- * Ties round down: lighter is never dangerous, heavier can be.
+ * Ties go to the easier side: lighter is never dangerous, heavier can be. On a stack
+ * that helps (`inverted`), easier is the bigger number.
  */
 export function snapToRung(implement: ImplementId, value: number): number {
   const i = getImplement(implement);
@@ -121,7 +122,10 @@ export function snapToRung(implement: ImplementId, value: number): number {
   if (above === value) return value;
 
   const below = prevRung(implement, above);
-  return value - below <= above - value ? below : above;
+  const toBelow = value - below;
+  const toAbove = above - value;
+  if (toBelow !== toAbove) return toBelow < toAbove ? below : above;
+  return i.inverted ? above : below;
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;

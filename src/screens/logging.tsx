@@ -194,7 +194,13 @@ function ExerciseLog({
     setSheet(null);
     if (id === implement) return;
     patch({ implement: id === plannedImplement ? undefined : id });
-    setWorking((w) => ({ ...w, weightKg: onNewEquipment(id, measureOf(exercise, id), w.weightKg) }));
+    setWorking((w) => ({
+      ...w,
+      weightKg: onNewEquipment(id, measureOf(exercise, id), w.weightKg, implement, {
+        implement: plannedImplement,
+        weightKg: exercise.targetWeightKg,
+      }),
+    }));
   };
 
   /* -------------------------------------------------------------- the note */
