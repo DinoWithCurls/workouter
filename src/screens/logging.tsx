@@ -1,6 +1,6 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -149,6 +149,10 @@ function ExerciseLog({
   const romVariant = draft.romVariant ?? plannedRom;
   const measure = measureOf(exercise, implement);
   const copy = equipmentCopy(implement, measure);
+  // The target is the plan's number, so it reads in the plan's unit: 30 kg of help stays
+  // help after a switch to bodyweight, where the same number would mean weight added.
+  const planMeasure = measureOf(exercise, plannedImplement);
+  const planUnit = equipmentCopy(plannedImplement, planMeasure).unit;
   const sets = draft.sets;
   const planned = exercise.targetSets;
 
@@ -219,6 +223,14 @@ function ExerciseLog({
     latest.current = note;
   }, [note]);
   useEffect(() => () => saveNote(latest.current), []);
+  // Leaving the app stops timers, so the note is saved as the app goes, not 400 ms later:
+  // a phone locked mid-note and killed in the background keeps every word.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') saveNote(latest.current);
+    });
+    return () => sub.remove();
+  }, []);
 
   /* ---------------------------------------------------------- rest and keys */
 
@@ -389,10 +401,10 @@ function ExerciseLog({
               <Text style={{ ...font('num', 600), color: color('ink') }}>{offPlan ? 'none' : targetText(exercise)}</Text>
               {offPlan ? '' : ` · rest ${restSecondsOf(exercise)} s`}
             </Text>
-            {measure.weighted && !offPlan ? (
+            {planMeasure.weighted && !offPlan ? (
               <Text numberOfLines={1} style={{ ...font('num', 800, tokens.loadW), fontSize: 30, color: color('ink') }}>
                 {fw(exercise.targetWeightKg)}
-                <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {copy.unit}</Text>
+                <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {planUnit}</Text>
               </Text>
             ) : null}
           </View>
