@@ -142,9 +142,9 @@ function Tabs() {
       activeIndicatorColor={look === 'day' ? color('surfaceStrong') : 'transparent'}
       tabBarActiveTintColor={color('ink')}
       tabBarInactiveTintColor={color('inkMuted')}
-      // The native bar takes one label style for every tab, and only a normal or bold
-      // weight, so labels can't be 700 when active and 500 otherwise.
-      tabLabelStyle={{ ...font('text', 400), fontSize: 13 }}>
+      // 500 here; the active tab's label is 700, set in the native bar
+      // (patches/react-native-bottom-tabs+1.4.0.patch).
+      tabLabelStyle={{ ...font('text', 500), fontSize: 13 }}>
       <Tab.Screen
         name="Week"
         component={Scenes.Week}
