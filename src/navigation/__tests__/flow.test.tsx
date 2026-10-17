@@ -27,6 +27,8 @@ function pastingServer(): Client {
       days: week().days.map((d) => ({ day: d.dayNumber, type: 'push', label: d.label, plan: 'ready', log: 'none', offPlanAllowed: true })),
     }),
     dayPlan: async (_: number, day: number) => {
+      // The server answers after a beat, so Week is seen loading on every run.
+      await new Promise((r) => setTimeout(r, 20));
       const d = week().days.find((x) => x.dayNumber === day)!;
       return {
         day,
@@ -92,10 +94,11 @@ it('picks a look and pastes a plan from You › Settings, and the plan opens on 
   await screen.findByText("The server's checks found nothing to flag.");
   await fireEvent.press(screen.getByRole('button', { name: 'Use this plan' }));
 
-  // Back on Week, showing the first day of the pasted plan rather than the empty state.
-  await waitFor(() => expect(screen.queryByText('No plan yet')).not.toBeOnTheScreen());
+  // Back on Week. Between the empty state and the plan it reads the stored week from the
+  // server (weeks, then the week, then each day), so the plan is waited for, not asserted.
+  expect(await screen.findByRole('header', { name: 'Day 1 · Shoulders & Traps' })).toBeOnTheScreen();
   expect(navigation.getCurrentRoute()?.name).toBe('Week');
-  expect(screen.getByRole('header', { name: 'Day 1 · Shoulders & Traps' })).toBeOnTheScreen();
+  expect(screen.queryByText('No plan yet')).not.toBeOnTheScreen();
 });
 
 it('keeps the chosen look across a restart', async () => {
