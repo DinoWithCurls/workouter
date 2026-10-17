@@ -61,6 +61,7 @@ describe('dayStats and dayStatus', () => {
     const s = dayStats(day(1), emptyWeekDraft(3));
     expect(s).toEqual({ done: 0, total: 2, started: false, progress: 0 });
     expect(dayStatus(s)).toBe('2 exercises');
+    expect(dayStatus({ ...s, total: 1 })).toBe('1 exercise');
   });
 
   it('is started by one set, and says how many are done', () => {

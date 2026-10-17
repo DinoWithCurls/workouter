@@ -143,10 +143,25 @@ export const repsUp = (value: number, step: number) => value + step;
 export const repsDown = (value: number, step: number): number | null =>
   value > step ? value - step : null;
 
-/** The weight on the new equipment's rungs, after a switch. */
-export function onNewEquipment(implement: ImplementId, measure: Measure, w: number | null): number | null {
-  if (!measure.weighted || w == null) return w;
-  return snapToRung(implement, w);
+/**
+ * The weight after a switch to `implement`, snapped onto its rungs. Between a stack
+ * that helps and one that loads (an assisted and a bodyweight pull-up) the number means
+ * the opposite, so it is not carried: back on the planned equipment it is the plan's
+ * weight, on bodyweight 0 (bodyweight alone), and otherwise empty, for the lifter to set.
+ */
+export function onNewEquipment(
+  implement: ImplementId,
+  measure: Measure,
+  w: number | null,
+  from?: ImplementId,
+  plan?: { implement?: ImplementId; weightKg?: number | null },
+): number | null {
+  if (!measure.weighted) return w;
+  if (from && !!getImplement(from).inverted !== !!getImplement(implement).inverted) {
+    if (implement === plan?.implement && plan.weightKg != null) return snapToRung(implement, plan.weightKg);
+    return implement === 'bodyweight' ? 0 : null;
+  }
+  return w == null ? w : snapToRung(implement, w);
 }
 
 /* ------------------------------------------------------------------- beads */

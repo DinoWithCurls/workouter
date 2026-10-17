@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { getPattern } from '@/data';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
  * Logging, end to end: the real app with a week on the phone and the network faked.
@@ -119,6 +119,63 @@ it('switches equipment, re-snapping the weight, and keeps the plan in view', asy
   await turn('Weight', 'increment');
   expect(wheel('Weight')).toHaveAccessibilityValue({ text: '10 kg' });
   await waitFor(async () => expect((await stored()).implement).toBe('pin_stack'));
+});
+
+it('resets the weight between the assisted and the bodyweight pull-up, back to the plan on return', async () => {
+  const day1 = validPlanJson.days[0];
+  const pullUp = { ...day1.exercises[0], patternId: 'pull_up', implement: 'assist_stack', targetWeightKg: 30, targetReps: '6-8' };
+  const plan = { ...validPlanJson, days: [{ ...day1, exercises: [pullUp, ...day1.exercises.slice(1)] }, ...validPlanJson.days.slice(1)] };
+  await AsyncStorage.setItem('workouter:plan:3', JSON.stringify(plan));
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Pull-?[Uu]p, 0 of 3 sets/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '30 kg help' });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Assisted machine/ }));
+  await fireEvent.press(screen.getByRole('radio', { name: /^Bodyweight/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '0 kg added' });
+  // The target is still the plan's help, not weight added.
+  expect(screen.getByText('30 kg help')).toBeOnTheScreen();
+  expect(screen.queryByText('30 kg added')).not.toBeOnTheScreen();
+  await turn('Weight', 'increment');
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '2.5 kg added' });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Bodyweight/ }));
+  await fireEvent.press(screen.getByRole('radio', { name: /^Assisted machine/ }));
+  expect(wheel('Weight')).toHaveAccessibilityValue({ text: '30 kg help' });
+  await fireEvent.press(logButton());
+  await waitFor(async () => expect((await stored()).sets).toEqual([{ weightKg: 30, reps: 8 }]));
+});
+
+/**
+ * The app leaves the screen: Android pauses it, and its timers with it, until it comes back
+ * or is killed. Fake timers that never advance are that pause.
+ */
+async function leaveApp() {
+  await act(async () => {
+    for (const [type, listener] of (AppState.addEventListener as jest.Mock).mock.calls) {
+      if (type === 'change') listener('background');
+    }
+  });
+}
+
+describe('leaving the app straight after a change, with timers stopped as Android stops them', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps a note typed just before the phone was locked', async () => {
+    await openLateralRaise();
+    jest.useFakeTimers();
+    await fireEvent.changeText(screen.getByLabelText('Note'), 'grip slipped on the last rep');
+    await leaveApp();
+    expect((await stored())?.notes).toBe('grip slipped on the last rep');
+  });
+
+  it('keeps a set logged just before the phone was locked', async () => {
+    await openLateralRaise();
+    jest.useFakeTimers();
+    await fireEvent.press(logButton());
+    await leaveApp();
+    expect((await stored())?.sets).toEqual([{ weightKg: 5, reps: 15 }]);
+  });
 });
 
 it('saves the outcome and a note as you type, and pages to the next exercise', async () => {

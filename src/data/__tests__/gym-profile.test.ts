@@ -123,6 +123,12 @@ describe('pin stacks and plates — 5kg rungs everywhere', () => {
     expect(snapToRung('pin_stack', 29)).toBe(30);
   });
 
+  it('breaks a tie on the assist stack toward more help', () => {
+    expect(snapToRung('assist_stack', 11.25)).toBe(15);
+    expect(snapToRung('assist_stack', 11)).toBe(7.5);
+    expect(snapToRung('assist_stack', 12)).toBe(15);
+  });
+
   it('never selects less than the lightest pin setting', () => {
     expect(prevRung('pin_stack', 5)).toBe(5);
     expect(snapToRung('pin_stack', 1)).toBe(5);

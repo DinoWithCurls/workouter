@@ -73,7 +73,8 @@ export function dayStats(day: PlanDay, draft: WeekDraft): DayStats {
 /** Beside the day's title: "done", "2 of 6 done", "6 exercises". */
 export function dayStatus(stats: DayStats): string {
   if (stats.done === stats.total) return 'done';
-  return stats.started ? `${stats.done} of ${stats.total} done` : `${stats.total} exercises`;
+  if (stats.started) return `${stats.done} of ${stats.total} done`;
+  return `${stats.total} ${stats.total === 1 ? 'exercise' : 'exercises'}`;
 }
 
 /* ------------------------------------------------------------- the strip */

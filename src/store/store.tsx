@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { LoggedSet, Plan } from '@/schema';
 import {
@@ -204,14 +205,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, completed]);
 
   // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
-  // short enough that closing the app straight after a set can't lose it.
+  // short enough that closing the app straight after a set can't lose it. Timers stop
+  // while the app is in the background, where Android may kill it: leaving writes the
+  // draft at once, and so does any change made after (a note saved on the way out).
+  const away = useRef(false);
   useEffect(() => {
     if (!draft) return;
-    const timer = setTimeout(() => {
-      AsyncStorage.setItem(K.draft(draft.week), JSON.stringify(draft));
-    }, 250);
+    const write = () => AsyncStorage.setItem(K.draft(draft.week), JSON.stringify(draft));
+    if (away.current) {
+      write();
+      return;
+    }
+    const timer = setTimeout(write, 250);
     return () => clearTimeout(timer);
   }, [draft]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      away.current = s !== 'active';
+      const now = current.current;
+      if (away.current && now) AsyncStorage.setItem(K.draft(now.week), JSON.stringify(now));
+    });
+    return () => sub.remove();
+  }, []);
 
   const actions = useMemo<StoreActions>(() => {
     const touch = (dayNumber: number) => {
