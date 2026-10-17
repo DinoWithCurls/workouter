@@ -144,14 +144,14 @@ export function useProfileView() {
 
 /**
  * Read once per start, not on focus or reconnect: a changed library redraws the whole
- * app, so it lands as the app opens, never in the middle of a set.
+ * app, so it lands as the app opens, never in the middle of a set. A library restored
+ * from the phone is always older than the default staleness, so the start reads it.
  */
 export function useLibrary() {
   const client = useClient();
   return useQuery({
     queryKey: keys.library,
     queryFn: () => client.library(),
-    staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

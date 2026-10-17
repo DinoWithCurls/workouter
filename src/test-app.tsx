@@ -31,6 +31,7 @@ export const emptyServer = {
   profile: async () => ({}),
   profileView: async () => ({ profile: {}, names: {} }),
   putProfile: async () => {},
+  library: async () => library,
 } as unknown as Client;
 
 export const appNavigation = createNavigationContainerRef();
