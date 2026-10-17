@@ -197,9 +197,12 @@ describe('three bars, because one implement could not describe them', () => {
 });
 
 describe('assist stack — the one ladder that runs backwards', () => {
-  it('is a normal 5kg ladder mechanically', () => {
-    expect(nextRung('assist_stack', 30)).toBe(35);
-    expect(prevRung('assist_stack', 30)).toBe(25);
+  it('is the machine\'s 7.5kg ladder, ending at 97.5', () => {
+    expect(nextRung('assist_stack', 60)).toBe(67.5);
+    expect(prevRung('assist_stack', 60)).toBe(52.5);
+    expect(nextRung('assist_stack', 97.5)).toBe(97.5);
+    expect(prevRung('assist_stack', 7.5)).toBe(7.5);
+    expect(snapToRung('assist_stack', 65)).toBe(67.5);
   });
 
   it('is flagged inverted, so progress means going DOWN it', () => {
