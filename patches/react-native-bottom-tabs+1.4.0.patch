@@ -1,0 +1,40 @@
+diff --git a/node_modules/react-native-bottom-tabs/android/src/main/java/com/rcttabview/RCTTabView.kt b/node_modules/react-native-bottom-tabs/android/src/main/java/com/rcttabview/RCTTabView.kt
+index 3c3d4bd..55f7d6f 100644
+--- a/node_modules/react-native-bottom-tabs/android/src/main/java/com/rcttabview/RCTTabView.kt
++++ b/node_modules/react-native-bottom-tabs/android/src/main/java/com/rcttabview/RCTTabView.kt
+@@ -453,13 +453,19 @@ class ReactBottomNavigationView(context: Context) : LinearLayout(context) {
+       return
+     }
+ 
++    // By weight, not normal/bold, so a family registered with several weights draws the one
++    // asked for. The active tab's label (Material's large label) is bold.
+     val typeface = if (fontFamily != null || fontWeight != null) {
+       ReactFontManager.getInstance().getTypeface(
+         fontFamily ?: "",
+-        Utils.getTypefaceStyle(fontWeight),
++        fontWeight ?: 400,
++        false,
+         context.assets
+       )
+     } else null
++    val activeTypeface = if (fontFamily != null || fontWeight != null) {
++      ReactFontManager.getInstance().getTypeface(fontFamily ?: "", 700, false, context.assets)
++    } else null
+     val size = fontSize?.toFloat()?.takeIf { it > 0 }
+ 
+     val menuView = bottomNavigation.getChildAt(0) as? ViewGroup ?: return
+@@ -470,12 +476,12 @@ class ReactBottomNavigationView(context: Context) : LinearLayout(context) {
+       val smallLabel =
+         item.findViewById<TextView>(com.google.android.material.R.id.navigation_bar_item_small_label_view)
+ 
+-      listOf(largeLabel, smallLabel).forEach { label ->
++      listOf(largeLabel to activeTypeface, smallLabel to typeface).forEach { (label, face) ->
+         label?.apply {
+           size?.let { size ->
+             setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+           }
+-          typeface?.let { setTypeface(it) }
++          face?.let { setTypeface(it) }
+         }
+       }
+     }
