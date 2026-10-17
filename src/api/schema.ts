@@ -4,9 +4,9 @@ import { z } from 'zod';
  * What the API sends, as the app reads it. The server is the authority on these
  * shapes: `workouter-api/docs/examples` holds one example of each, its tests
  * check the handlers against them, and `__tests__/schema.test.ts` here parses the
- * same files. Movement and implement ids are plain strings, not the bundled
- * enums: the library only grows, and a movement newer than this build must not
- * make a whole day unreadable.
+ * same files. Movement and implement ids are plain strings: the library only
+ * grows, and a movement newer than the library this phone holds must not make a
+ * whole day unreadable.
  */
 
 export const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
@@ -254,6 +254,58 @@ export const PlanCheckSchema = z.object({
     .transform((f) => f ?? []),
 });
 
+/**
+ * The movements the app can draw and the ways each can be loaded. The server is the
+ * only source: the app holds the last answer, so a phone that has read it once works
+ * with no connection.
+ */
+export const LibrarySchema = z.object({
+  /** In the order the server lists them, which is the order pickers show. */
+  movements: z.array(
+    z.object({
+      id: z.string(),
+      muscle: z.string(),
+      name: z.string(),
+      /** Every way this movement can be loaded here. First is the default. */
+      implements: z.array(z.string()),
+      /** How to identify the machine on the gym floor. */
+      spotIt: z.string().nullable(),
+      youtube: z.string().nullable(),
+      /**
+       * Standing form cues and variant warnings. Static properties of the movement,
+       * so they live here rather than in the plan, unlike an exercise's `notes`,
+       * which is this week's instruction and changes week to week.
+       */
+      cues: z.array(z.string()),
+      /**
+       * A genuine second axis, distinct from implement, e.g. a dip done upright or
+       * leaning. Only present on movements with more than one variant. The key is the
+       * id plans and logs carry; `label` is the chip, and `cues` are added to the
+       * movement's own.
+       */
+      romVariants: z.record(z.string(), z.object({ label: z.string(), cues: z.array(z.string()) })).optional(),
+      defaultRomVariant: z.string().optional(),
+    }),
+  ),
+  /** How each way of loading is weighed. */
+  implements: z.record(
+    z.string(),
+    z.object({
+      /** Column header over the weight stepper. Says what the number *means*. */
+      label: z.string(),
+      basis: z.string(),
+      /**
+       * The weights that exist, lowest first. Above the last one the ladder continues
+       * by `beyondStep`; null is no ladder beyond it. There is no ceiling otherwise.
+       */
+      rungs: z.array(z.number()),
+      beyondStep: z.number().nullable(),
+      /** True when a bigger number makes the movement easier, e.g. an assistance stack. */
+      inverted: z.boolean(),
+    }),
+  ),
+});
+
 export const ErrorSchema = z.object({ error: z.string(), code: z.string().optional() });
 
 export type Weeks = z.infer<typeof WeeksSchema>;
@@ -275,3 +327,4 @@ export type PlanFinding = z.infer<typeof PlanFindingSchema>;
 export type PlanCheck = z.infer<typeof PlanCheckSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
 export type ProfileView = z.infer<typeof ProfileViewSchema>;
+export type Library = z.infer<typeof LibrarySchema>;

@@ -1,4 +1,4 @@
-import raw from './gym-profile.json';
+import type { Library } from '@/api/schema';
 
 /**
  * How a movement can be loaded in this gym.
@@ -14,17 +14,11 @@ import raw from './gym-profile.json';
  * Free Olympic bars are unreliably marked, so they stay uncounted and 0 means the
  * empty bar. The Smith carriage offsets its bar entirely, so plate weight is the
  * load and 0 is a real entry.
+ *
+ * Ids are plain strings: the library only grows, and the server's list is the one
+ * that counts.
  */
-export type ImplementId =
-  | 'dumbbell'
-  | 'pin_stack'
-  | 'plate_loaded'
-  | 'barbell'
-  | 'smith_bar'
-  | 'ez_bar'
-  | 'assist_stack'
-  | 'bodyweight'
-  | 'cardio';
+export type ImplementId = string;
 
 export type Implement = {
   /** Column header over the weight stepper. Says what the number *means*. */
@@ -37,26 +31,35 @@ export type Implement = {
    * deliberately no ceiling: a guessed one would silently cap progression.
    */
   rungs: number[];
+  /** 0 when nothing lies beyond the last rung. */
   beyondStep: number;
   /** True when a bigger number makes the movement easier, e.g. an assistance stack. */
   inverted?: boolean;
 };
 
-const IMPLEMENTS = raw.implements as Record<ImplementId, Implement>;
-const MOVEMENTS = raw.movements as Record<string, ImplementId[]>;
+let implementsById: Record<ImplementId, Implement> = {};
+let loadingOf: Record<string, ImplementId[]> = {};
+
+/** Takes the gym's implements and which movement uses which from a library. */
+export function holdGymProfile(lib: Library) {
+  implementsById = Object.fromEntries(
+    Object.entries(lib.implements).map(([id, i]) => [id, { ...i, beyondStep: i.beyondStep ?? 0 }]),
+  );
+  loadingOf = Object.fromEntries(lib.movements.map((m) => [m.id, m.implements]));
+}
 
 /** Every implement this gym has, for schema validation and pickers. */
-export const IMPLEMENT_IDS = Object.keys(IMPLEMENTS) as ImplementId[];
+export const implementIds = (): ImplementId[] => Object.keys(implementsById);
 
-export const getImplement = (id: ImplementId): Implement => IMPLEMENTS[id];
+export const getImplement = (id: ImplementId): Implement => implementsById[id];
 
 /** Every way this movement can be loaded here. First is the default. */
 export function implementsFor(movementId: string): ImplementId[] {
-  return MOVEMENTS[movementId] ?? [];
+  return loadingOf[movementId] ?? [];
 }
 
 export function defaultImplementFor(movementId: string): ImplementId | undefined {
-  return MOVEMENTS[movementId]?.[0];
+  return loadingOf[movementId]?.[0];
 }
 
 export const isLoaded = (id: ImplementId) => id !== 'cardio';

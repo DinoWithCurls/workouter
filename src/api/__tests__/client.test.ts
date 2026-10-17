@@ -32,6 +32,14 @@ describe('the API client', () => {
     expect(headerOf(calls[0], 'Authorization')).toBe('Bearer t');
   });
 
+  it('reads the movement library', async () => {
+    const { f, calls } = fakeFetch({ status: 200, body: example('library.json') });
+    const library = await createClient({ baseUrl: 'http://api', fetch: f }).library();
+    expect(calls[0].url).toBe('http://api/v1/library');
+    expect(library.movements.map((m) => m.id)).toEqual(['dip', 'lat_pulldown']);
+    expect(library.implements.assist_stack.beyondStep).toBeNull();
+  });
+
   it('reads a missing plan or log as null, not an error', async () => {
     const { f } = fakeFetch({ status: 404, body: { error: 'no', code: 'not_found' } }, { status: 404 });
     const c = createClient({ baseUrl: 'http://api', fetch: f });

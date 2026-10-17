@@ -1,4 +1,7 @@
-import { PATTERN_IDS } from '../movement-library';
+import type { Library } from '@/api/schema';
+import fixture from '../__fixtures__/library.json';
+import { setLibrary } from '..';
+import { patternIds } from '../movement-library';
 import {
   defaultImplementFor,
   getImplement,
@@ -12,7 +15,7 @@ import {
 
 describe('gym profile — every movement can be loaded', () => {
   it('says how every movement in the library is loaded', () => {
-    const missing = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
+    const missing = patternIds().filter((id) => implementsFor(id).length === 0);
     expect(missing).toEqual([]);
   });
 
@@ -41,7 +44,7 @@ describe('gym profile — every movement can be loaded', () => {
     // that says what the number means; without it a set can be logged against the
     // wrong basis. `cardio` is deliberately unlabelled: there is no weight to describe
     // and the card skips the row via `isLoaded`.
-    const unlabelled = PATTERN_IDS.filter((id) =>
+    const unlabelled = patternIds().filter((id) =>
       implementsFor(id)
         .filter(isLoaded)
         .some((imp) => !getImplement(imp).label?.trim()),
@@ -233,3 +236,39 @@ describe('snapToRung — only weights that exist', () => {
   });
 });
 
+
+describe('the library the app holds', () => {
+  const library = fixture as Library;
+  afterEach(() => setLibrary(library));
+
+  it('is where the ladders come from: a changed one changes the steps', () => {
+    expect(nextRung('assist_stack', 60)).toBe(67.5);
+
+    setLibrary({
+      ...library,
+      implements: {
+        ...library.implements,
+        assist_stack: { ...library.implements.assist_stack, rungs: [10, 20, 60, 80], beyondStep: 10 },
+      },
+    });
+
+    expect(nextRung('assist_stack', 60)).toBe(80);
+    expect(nextRung('assist_stack', 80)).toBe(90);
+    expect(prevRung('assist_stack', 60)).toBe(20);
+  });
+
+  it('reads no step beyond the last rung as none', () => {
+    expect(library.implements.assist_stack.beyondStep).toBeNull();
+    expect(nextRung('assist_stack', 97.5)).toBe(97.5);
+  });
+
+  it('is where the ways of loading a movement come from', () => {
+    setLibrary({
+      ...library,
+      movements: library.movements.map((m) => (m.id === 'bicep_curl' ? { ...m, implements: ['pin_stack', 'dumbbell'] } : m)),
+    });
+
+    expect(implementsFor('bicep_curl')).toEqual(['pin_stack', 'dumbbell']);
+    expect(defaultImplementFor('bicep_curl')).toBe('pin_stack');
+  });
+});

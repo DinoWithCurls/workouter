@@ -1,43 +1,19 @@
-import raw from './movement-library.json';
+import type { Library } from '@/api/schema';
 
-export type RomVariant = {
-  /** Chip label — not the plan/log id, which is the map key. */
-  label: string;
-  /** Cues specific to this variant, appended to the movement's shared cues. */
-  cues: string[];
-};
+export type MovementPattern = Library['movements'][number];
 
-export type MovementPattern = {
-  id: string;
-  muscle: string;
-  name: string;
-  /** How to identify the machine on the gym floor. */
-  spotIt: string;
-  /**
-   * Standing form cues and variant warnings. Static properties of the movement,
-   * so they live here rather than in the plan — unlike an exercise's `notes`,
-   * which is this week's instruction and changes week to week.
-   */
-  cues: string[];
-  youtube: string;
-  /**
-   * A genuine second axis, distinct from implement, e.g. a dip done upright or
-   * leaning. Only present on movements with more than one variant; folding this
-   * into implement ids would conflate equipment with movement.
-   */
-  romVariants?: Record<string, RomVariant>;
-  defaultRomVariant?: string;
-};
+export type RomVariant = NonNullable<MovementPattern['romVariants']>[string];
 
-/**
- * The assertion is load-bearing: TypeScript infers the JSON's patterns as a union of
- * literal object types, and once two movements carry different romVariant keys it
- * widens each to include the other's key as `undefined`, which no longer satisfies
- * `Record<string, RomVariant>`. Shape is enforced by the movement-library tests.
- */
-export const MOVEMENT_LIBRARY: MovementPattern[] = raw.patterns as MovementPattern[];
+let patterns: MovementPattern[] = [];
+let byId = new Map<string, MovementPattern>();
 
-const byId = new Map(MOVEMENT_LIBRARY.map((p) => [p.id, p]));
+/** Takes the movements from a library, in the order it lists them. */
+export function holdMovements(lib: Library) {
+  patterns = lib.movements;
+  byId = new Map(patterns.map((p) => [p.id, p]));
+}
+
+export const movementLibrary = (): MovementPattern[] => patterns;
 
 export function getPattern(patternId: string): MovementPattern | undefined {
   return byId.get(patternId);
@@ -56,4 +32,4 @@ export function defaultRomVariantFor(patternId: string): string | undefined {
  * this list. Import validation enforces that, so a bad plan is rejected at the door
  * rather than rendering a blank card.
  */
-export const PATTERN_IDS = MOVEMENT_LIBRARY.map((p) => p.id);
+export const patternIds = (): string[] => patterns.map((p) => p.id);

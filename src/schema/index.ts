@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { IMPLEMENT_IDS, PATTERN_IDS } from '@/data';
+import { implementIds, patternIds } from '@/data';
 
 /**
  * How a set of sets felt, as the exported log spells it. "couldn't complete" is an
@@ -18,8 +18,8 @@ export type Feeling = (typeof FEELINGS)[number];
 export const OUTCOMES = ['completed', 'incomplete', 'skipped'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
-  message: `unknown patternId — must be one of the ${PATTERN_IDS.length} ids in the bundled movement library`,
+const patternId = z.string().refine((id) => patternIds().includes(id), {
+  message: `unknown patternId — must be one of the ${patternIds().length} ids in the movement library`,
 });
 
 /**
@@ -29,7 +29,10 @@ const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
  * unknown pairing would fail on minor planner/library drift, whereas the UI can
  * fall back to the movement's default.
  */
-const implementId = z.enum(IMPLEMENT_IDS).optional();
+const implementId = z
+  .string()
+  .refine((id) => implementIds().includes(id), { message: 'unknown implement — must be one the gym profile lists' })
+  .optional();
 
 /* ---------------------------------------------------------------- Plan JSON */
 

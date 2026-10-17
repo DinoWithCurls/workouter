@@ -6,6 +6,7 @@ import {
   ErrorSchema,
   JobSchema,
   JobStatusSchema,
+  LibrarySchema,
   MovementsSchema,
   PlanCheckSchema,
   WeekSchema,
@@ -30,6 +31,7 @@ const cases = {
   'plan-checked.json': PlanCheckSchema,
   'plan-pasted.json': PlanCheckSchema,
   'error.json': ErrorSchema,
+  'library.json': LibrarySchema,
 } as const;
 
 describe('the API examples', () => {

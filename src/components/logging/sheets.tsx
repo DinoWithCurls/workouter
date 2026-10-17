@@ -20,6 +20,7 @@ export function HowToSheet({
 }) {
   const { tokens, color, font } = useLook();
   const body = { ...font('text', 400), fontSize: 16, lineHeight: 24 };
+  const { youtube } = pattern;
 
   return (
     <Sheet visible={visible} title="How to" onClose={onClose}>
@@ -37,18 +38,20 @@ export function HowToSheet({
           </Text>
         </View>
       ))}
-      <Pressable
-        onPress={() => Linking.openURL(pattern.youtube)}
-        accessibilityRole="link"
-        style={{
-          height: 52,
-          borderRadius: tokens.rBtn,
-          backgroundColor: color(tokens.fieldBg),
-          boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-        }}
-        className="items-center justify-center">
-        <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Watch on YouTube ↗</Text>
-      </Pressable>
+      {youtube != null && (
+        <Pressable
+          onPress={() => Linking.openURL(youtube)}
+          accessibilityRole="link"
+          style={{
+            height: 52,
+            borderRadius: tokens.rBtn,
+            backgroundColor: color(tokens.fieldBg),
+            boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+          }}
+          className="items-center justify-center">
+          <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Watch on YouTube ↗</Text>
+        </Pressable>
+      )}
     </Sheet>
   );
 }
@@ -106,7 +109,7 @@ export function EquipmentSheet({
                 key={c.id}
                 choice={c}
                 selected={c.id === implement}
-                onPress={() => onPickImplement(c.id as ImplementId)}
+                onPress={() => onPickImplement(c.id)}
               />
             ))}
           </>

@@ -169,7 +169,7 @@ it('opens How to with the spotting note, the cues and a video search', async () 
   await openLateralRaise();
   await fireEvent.press(screen.getByRole('button', { name: 'Spot it · cues · video' }));
   expect(screen.getByRole('header', { name: 'How to' })).toBeOnTheScreen();
-  expect(screen.getByText(getPattern('lateral_raise')!.spotIt)).toBeOnTheScreen();
+  expect(screen.getByText(getPattern('lateral_raise')!.spotIt!)).toBeOnTheScreen();
   expect(screen.getByText(getPattern('lateral_raise')!.cues[0])).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('link', { name: 'Watch on YouTube ↗' }));

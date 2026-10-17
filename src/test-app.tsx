@@ -5,7 +5,10 @@ import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Client } from '@/api/client';
-import { ClientProvider, makeQueryClient } from '@/api/query';
+import { ClientProvider, keys, makeQueryClient } from '@/api/query';
+import type { Library } from '@/api/schema';
+import { LibraryGate, useLibraryGate } from '@/components/library-gate';
+import library from '@/data/__fixtures__/library.json';
 import { ReadyBanner } from '@/components/planning/ready-banner';
 import { Navigation } from '@/navigation/tabs';
 import { FirstRunGate } from '@/screens/first-run';
@@ -18,7 +21,8 @@ import { LookProvider } from '@/theme/look';
 /**
  * The whole app for a UI flow test: the real navigator, look, store and sync, in
  * `App.tsx`'s order, with only the network faked. What a flow test starts from is
- * whatever it put in AsyncStorage first.
+ * whatever it put in AsyncStorage first. The phone has read the movement library before
+ * the test starts, unless `cached` says otherwise.
  */
 
 /** A server that answers but has nothing planned, and a profile with nothing in it. */
@@ -27,6 +31,7 @@ export const emptyServer = {
   profile: async () => ({}),
   profileView: async () => ({ profile: {}, names: {} }),
   putProfile: async () => {},
+  library: async () => library,
 } as unknown as Client;
 
 export const appNavigation = createNavigationContainerRef();
@@ -38,8 +43,33 @@ const metrics = {
 
 let qc: QueryClient | null = null;
 
-export async function renderApp(server: Client = emptyServer) {
+/**
+ * What the phone kept of the library: read just now (`fresh`), read long enough ago
+ * that opening the app asks the server again (`stale`), or never read (`none`).
+ */
+export type CachedLibrary = 'fresh' | 'stale' | 'none';
+
+function Root() {
+  const gate = useLibraryGate();
+  return (
+    <LibraryGate gate={gate}>
+      <PlanningProvider>
+        <ServerSync />
+        <NavigationContainer ref={appNavigation}>
+          <Navigation />
+          <FirstRunGate navigation={appNavigation} />
+          <ReadyBanner navigation={appNavigation} />
+        </NavigationContainer>
+      </PlanningProvider>
+    </LibraryGate>
+  );
+}
+
+export async function renderApp(server: Client = emptyServer, cached: CachedLibrary = 'fresh') {
   qc = makeQueryClient(server);
+  if (cached !== 'none') {
+    qc.setQueryData(keys.library, library as Library, { updatedAt: Date.now() - (cached === 'stale' ? 60_000 : 0) });
+  }
   return render(
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={qc}>
@@ -47,14 +77,7 @@ export async function renderApp(server: Client = emptyServer) {
           <LookProvider>
             <PrefsProvider>
               <StoreProvider>
-                <PlanningProvider>
-                  <ServerSync />
-                  <NavigationContainer ref={appNavigation}>
-                    <Navigation />
-                    <FirstRunGate navigation={appNavigation} />
-                    <ReadyBanner navigation={appNavigation} />
-                  </NavigationContainer>
-                </PlanningProvider>
+                <Root />
               </StoreProvider>
             </PrefsProvider>
           </LookProvider>

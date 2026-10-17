@@ -1,20 +1,29 @@
+import type { Library } from '@/api/schema';
+
+import { holdGymProfile } from './gym-profile';
+import { holdMovements } from './movement-library';
+
 /**
  * The one place the app reads its reference data: the gym profile (implements and
  * the load ladder each can express) and the movement library (patterns, ROM
- * variants, cues). Both are bundled JSON. Nothing outside this directory imports
- * `gym-profile` or `movement-library` directly, so the data source can change
- * without touching consumers.
+ * variants, cues). Both come from the server's library, which the app holds in
+ * memory: `setLibrary` is called with it before any screen renders, and again
+ * whenever the server's copy changes. Nothing outside this directory imports
+ * `gym-profile` or `movement-library` directly, so where the data comes from can
+ * change without touching consumers.
  *
- * Caveat if the data ever becomes async: `src/schema/index.ts` uses `PATTERN_IDS`
- * and `IMPLEMENT_IDS` at module scope to build `z.enum(...)` and a `.refine()`, so
- * those two must be available synchronously at load. Everything else here is
- * called during render and could be fed from a cache or a fetch.
+ * Until the first `setLibrary` the library is empty. `src/schema/index.ts` checks
+ * ids against the current library when it parses, not when it loads.
  */
+export function setLibrary(lib: Library) {
+  holdGymProfile(lib);
+  holdMovements(lib);
+}
 
 export {
-  IMPLEMENT_IDS,
   defaultImplementFor,
   getImplement,
+  implementIds,
   implementsFor,
   isLoaded,
   nextRung,
@@ -24,10 +33,10 @@ export {
 } from './gym-profile';
 
 export {
-  MOVEMENT_LIBRARY,
-  PATTERN_IDS,
   defaultRomVariantFor,
   getPattern,
+  movementLibrary,
+  patternIds,
   romVariantsFor,
   type MovementPattern,
 } from './movement-library';

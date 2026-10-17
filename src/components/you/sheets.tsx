@@ -6,7 +6,7 @@ import type { Profile } from '@/api/schema';
 import { Sheet } from '@/components/ui/sheet';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
-import { MOVEMENT_LIBRARY } from '@/data';
+import { movementLibrary } from '@/data';
 import {
   addDays,
   addHold,
@@ -335,12 +335,13 @@ const STRICTNESS: { value: HoldLevel; label: string }[] = [
 ];
 
 /** The library's muscles in the order it lists them, each with its movements. */
-const BY_MUSCLE = MOVEMENT_LIBRARY.reduce<{ muscle: string; movements: { id: string; name: string }[] }[]>((groups, m) => {
-  const group = groups.find((g) => g.muscle === m.muscle);
-  if (group) group.movements.push({ id: m.id, name: m.name });
-  else groups.push({ muscle: m.muscle, movements: [{ id: m.id, name: m.name }] });
-  return groups;
-}, []);
+const byMuscle = () =>
+  movementLibrary().reduce<{ muscle: string; movements: { id: string; name: string }[] }[]>((groups, m) => {
+    const group = groups.find((g) => g.muscle === m.muscle);
+    if (group) group.movements.push({ id: m.id, name: m.name });
+    else groups.push({ muscle: m.muscle, movements: [{ id: m.id, name: m.name }] });
+    return groups;
+  }, []);
 
 function NewHoldSheet({ week, saving, error, onSave, onClose }: Save) {
   const [everything, setEverything] = useState(true);
@@ -349,7 +350,7 @@ function NewHoldSheet({ week, saving, error, onSave, onClose }: Save) {
   const [text, setText] = useState('');
   const [endsWhen, setEndsWhen] = useState('');
   // The library's own order, so the same ticks always make the same hold.
-  const movements = MOVEMENT_LIBRARY.map((m) => m.id).filter((id) => picked.includes(id));
+  const movements = movementLibrary().map((m) => m.id).filter((id) => picked.includes(id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
     <SaveSheet
@@ -378,7 +379,7 @@ function NewHoldSheet({ week, saving, error, onSave, onClose }: Save) {
       />
       {everything
         ? null
-        : BY_MUSCLE.map((g) => (
+        : byMuscle().map((g) => (
             <View key={g.muscle} style={{ gap: 6 }}>
               <Label>{g.muscle.charAt(0).toUpperCase() + g.muscle.slice(1)}</Label>
               <Chips

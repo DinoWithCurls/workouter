@@ -3,7 +3,7 @@ import {
   defaultImplementFor,
   getPattern,
   implementsFor,
-  MOVEMENT_LIBRARY,
+  movementLibrary,
   type ImplementId,
   type MovementPattern,
 } from '@/data';
@@ -73,7 +73,7 @@ export function lastThisWeek(plan: Plan, draft: WeekDraft, patternId: string) {
  * still allows it, else its default.
  */
 const implementOf = (patternId: string, last?: string): ImplementId | undefined =>
-  last && (implementsFor(patternId) as string[]).includes(last) ? (last as ImplementId) : defaultImplementFor(patternId);
+  last && implementsFor(patternId).includes(last) ? last : defaultImplementFor(patternId);
 
 /**
  * Every movement this day offers, by name. From the server, what the coach allows;
@@ -91,7 +91,7 @@ export function offPlanOptions(
   const fromServer =
     source.kind === 'server'
       ? source.movements.movements.map((m) => ({ pattern: known(m.patternId), server: m }))
-      : MOVEMENT_LIBRARY.filter(
+      : movementLibrary().filter(
           (p) => tint === 'neutral' || p.muscle === 'cardio' || DAY_MUSCLES[tint].includes(p.muscle),
         ).map((pattern) => ({ pattern, server: undefined }));
 

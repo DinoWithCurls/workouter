@@ -10,3 +10,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
 );
+
+// The movement library comes from the server in the app. Tests never reach one, so
+// every test starts with a full copy held, as the app is once it has read the server.
+require('@/data').setLibrary(require('@/data/__fixtures__/library.json'));
