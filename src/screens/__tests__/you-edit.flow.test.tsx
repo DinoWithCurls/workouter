@@ -76,19 +76,29 @@ const NAMES: Record<string, string> = {
   goblet_squat: 'Goblet Squat',
 };
 
-/** The view as the server makes it: ids inside prose become names, a string that is an id stays. */
-function viewOf(v: unknown): unknown {
+/** An id key: what is under it is matched against the stored profile, so the view keeps it. */
+const isIdKey = (k: string) => k === 'id' || k.endsWith('Id') || k.endsWith('Ids');
+
+/**
+ * The view as the server makes it: ids inside prose become names, a string that is an
+ * id stays, and so does everything under an id key. `namesInIds` is the server before
+ * it kept id keys, which named the movement inside a hold's id.
+ */
+function viewOf(v: unknown, namesInIds = false): unknown {
   if (typeof v === 'string') {
     if (v in NAMES) return v;
     return Object.entries(NAMES).reduce((s, [id, name]) => s.split(id).join(name), v);
   }
-  if (Array.isArray(v)) return v.map(viewOf);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, viewOf(x)]));
+  if (Array.isArray(v)) return v.map((x) => viewOf(x, namesInIds));
+  if (v && typeof v === 'object')
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, !namesInIds && isIdKey(k) ? x : viewOf(x, namesInIds)]),
+    );
   return v;
 }
 
 /** A server holding one profile: reads give the document as kept, a PUT replaces it. */
-function profileServer(initial: Profile = stored()) {
+function profileServer(initial: Profile = stored(), namesInIds = false) {
   const state = { doc: initial, puts: [] as Profile[], reads: 0, viewReads: 0, failWith: null as Error | null };
   const client = {
     ...emptyServer,
@@ -98,7 +108,7 @@ function profileServer(initial: Profile = stored()) {
     },
     profileView: async () => {
       state.viewReads += 1;
-      return { profile: viewOf(state.doc) as Profile, names: NAMES };
+      return { profile: viewOf(state.doc, namesInIds) as Profile, names: NAMES };
     },
     putProfile: async (doc: Profile) => {
       if (state.failWith) throw state.failWith;
@@ -338,6 +348,28 @@ describe('Edit on a hold', () => {
     );
     expect(screen.getByRole('header', { name: 'No increases until the trip is over.' })).toBeOnTheScreen();
     expect(screen.getByText('Ends when After 20 Oct.')).toBeOnTheScreen();
+  });
+
+  it('opens the hold pressed, after an Edit that found no hold', async () => {
+    const doc = stored();
+    doc.holds!.unshift({
+      id: 'hold-leg_press-2026-10-04',
+      said: '2026-10-04',
+      level: 'hold',
+      scope: 'leg_press',
+      text: 'Keep leg_press where it is.',
+      endsWhen: 'the knee settles',
+    });
+    // The view names the movement inside the first hold's id, so its Edit finds no
+    // hold in the stored profile and shows nothing.
+    await start(profileServer(doc, true));
+    await press('Edit: Keep Sled Leg Press where it is.');
+    expect(screen.queryByRole('header', { name: 'Edit hold' })).toBeNull();
+
+    await press('Edit: No increases for now.');
+    expect(screen.getByRole('header', { name: 'Edit hold' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('What').props.value).toBe('No increases for now.');
+    expect(screen.getByLabelText('Ends when').props.value).toBe('he says so');
   });
 });
 
