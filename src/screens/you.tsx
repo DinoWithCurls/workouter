@@ -225,8 +225,10 @@ export default function YouScreen() {
         ) : null}
       </ScrollView>
 
+      {/* Keyed by the edit: a sheet's fields start from the entry once, so another entry needs a new sheet. */}
       {edit && stored.data ? (
         <YouSheet
+          key={JSON.stringify(edit)}
           edit={edit}
           profile={stored.data}
           names={names}
