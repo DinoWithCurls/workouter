@@ -11,7 +11,11 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
  * day 2 planned and never logged, and day 3 a rest day.
  */
 
-afterEach(teardownApp);
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  teardownApp();
+  jest.useRealTimers();
+});
 
 const pull: DayPlan = {
   day: 1,

@@ -27,8 +27,6 @@ function pastingServer(): Client {
       days: week().days.map((d) => ({ day: d.dayNumber, type: 'push', label: d.label, plan: 'ready', log: 'none', offPlanAllowed: true })),
     }),
     dayPlan: async (_: number, day: number) => {
-      // The server answers after a beat, so Week is seen loading on every run.
-      await new Promise((r) => setTimeout(r, 20));
       const d = week().days.find((x) => x.dayNumber === day)!;
       return {
         day,

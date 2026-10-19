@@ -4,6 +4,7 @@ import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { advance } from '@/test-utils';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
@@ -12,7 +13,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
  * never planned, and two cleared issues.
  */
 
-afterEach(teardownApp);
+afterEach(() => {
+  teardownApp();
+  jest.useRealTimers();
+});
 
 const LONG = 'Hold every pressing load where it is and prefer a machine to free weights. ' + 'Warm-ups are welcome. '.repeat(5);
 
@@ -78,6 +82,7 @@ it('shows what shapes his training, what the coach does with each, what cleared,
 });
 
 it('says when the profile can’t be read, and Try again reads it once it can', async () => {
+  jest.useFakeTimers();
   await AsyncStorage.clear();
   let reachable = false;
   const read = <T,>(value: T) => (reachable ? Promise.resolve(value) : Promise.reject(new ApiError(0, 'offline', 'no')));
@@ -88,7 +93,7 @@ it('says when the profile can’t be read, and Try again reads it once it can', 
   reachable = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByRole('header', { name: 'Sore shoulder' })).toBeOnTheScreen();
-}, 30_000);
+});
 
 /* ---------------------------------------------------------------- Settings */
 
@@ -180,6 +185,7 @@ async function waitingDay(completed: string[], put: jest.Mock) {
 }
 
 it('says a completed day is waiting to send, and Send now sends it', async () => {
+  jest.useFakeTimers();
   // Refused once: a refusal isn't retried on its own until much later, so only Send now sends it again.
   let up = false;
   const putDayLog = jest.fn(async () => {
@@ -192,24 +198,25 @@ it('says a completed day is waiting to send, and Send now sends it', async () =>
   await waitFor(() => expect(putDayLog).toHaveBeenCalled(), { timeout: 5_000 });
   up = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
-  expect(await screen.findByText('Everything is sent.', {}, { timeout: 10_000 })).toBeOnTheScreen();
+  expect(await screen.findByText('Everything is sent.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
-}, 30_000);
+});
 
 it('says a day in progress is sent when completed, and Send now sends it anyway', async () => {
+  jest.useFakeTimers();
   const putDayLog = jest.fn(async () => ({ etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } }));
   await waitingDay([], putDayLog);
 
   expect(
     await screen.findByText("Day 2 is in progress on this phone; it's sent when you complete it."),
   ).toBeOnTheScreen();
-  await new Promise((r) => setTimeout(r, 2_500));
+  await advance(60_000);
   expect(putDayLog).not.toHaveBeenCalled();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
-  expect(await screen.findByText('Everything is sent.', {}, { timeout: 10_000 })).toBeOnTheScreen();
+  expect(await screen.findByText('Everything is sent.')).toBeOnTheScreen();
   expect(putDayLog).toHaveBeenCalledTimes(1);
-}, 30_000);
+});
 
 it('says a pasted week stays on the phone', async () => {
   await seedWeek({ '3:1': 1 });

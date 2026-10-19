@@ -13,7 +13,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
  * faked. The server is the test: what it says of a plan, and whether it takes it.
  */
 
-jest.setTimeout(20_000);
 afterEach(teardownApp);
 
 type Slot = Omit<DayPlan['exercises'][number], 'slotId'>;

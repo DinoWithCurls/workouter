@@ -11,7 +11,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
  * pasted plan, so no server): day 1 is Lateral Raise and Shrug, day 2 Lat Pulldown.
  */
 
-afterEach(teardownApp);
+afterEach(() => {
+  teardownApp();
+  jest.useRealTimers();
+});
 
 async function seed() {
   await AsyncStorage.clear();
@@ -96,10 +99,12 @@ it('adds an exercise from Week, logs it, and Week shows it as off-plan', async (
   // Lat Pulldown still to do; Face Pull, done with its one set.
   expect(screen.getByText('1 of 2 done')).toBeOnTheScreen();
 
-  await waitFor(async () =>
-    expect((await stored()).offPlan).toEqual({ '2': [{ id: 'x1', patternId: 'face_pull', implement: 'pin_stack' }] }),
-  );
-  expect((await stored()).exercises['2:x1'].sets).toEqual([{ weightKg: 5, reps: 10 }]);
+  // The add and the set are saved by separate writes, so both are waited for together.
+  await waitFor(async () => {
+    const { offPlan, exercises } = await stored();
+    expect(offPlan).toEqual({ '2': [{ id: 'x1', patternId: 'face_pull', implement: 'pin_stack' }] });
+    expect(exercises['2:x1']?.sets).toEqual([{ weightKg: 5, reps: 10 }]);
+  });
 
   // A second one goes after the first, and opens on itself.
   await fireEvent.press(button('+ Add off-plan'));
@@ -206,6 +211,7 @@ describe('with the server', () => {
   }
 
   it("lists what the coach allows, starts at the last load, and sends the swap with the slot it replaced", async () => {
+    jest.useFakeTimers();
     await AsyncStorage.clear();
     // The day was completed before, so what is logged now is sent as it goes.
     await AsyncStorage.setItem('workouter:completed', JSON.stringify(['6:2']));
