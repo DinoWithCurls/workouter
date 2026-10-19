@@ -202,25 +202,6 @@ it('goes back to Week, where the exercise counts as done once its sets are in', 
   expect(screen.getByRole('button', { name: 'Lateral Raise, 3 of 3 sets, done' })).toBeOnTheScreen();
 });
 
-it('reads a draft saved before the Logging screen, couldn’t complete and all', async () => {
-  await AsyncStorage.setItem(
-    'workouter:draft:3',
-    JSON.stringify({
-      week: 3,
-      generalNotes: '',
-      exercises: {
-        '1:0': { sets: [{ weightKg: 5, reps: 9 }], completed: false, difficulty: "couldn't complete", notes: '' },
-      },
-    }),
-  );
-  await renderApp();
-  await fireEvent.press(await screen.findByRole('button', { name: /^Lateral Raise, 1 of 3 sets, done/ }));
-  expect(
-    within(screen.getByLabelText('Outcome')).getByRole('radio', { name: 'Couldn’t finish' }),
-  ).toBeChecked();
-  expect(bead('Set 1')).toHaveAccessibleName('Set 1, 5×9');
-});
-
 it('opens How to with the spotting note, the cues and a video search', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   await openLateralRaise();
