@@ -108,7 +108,8 @@ export function dayTypeLabel(day: Pick<PlanDay, 'label' | 'type'>): string {
 
 /**
  * One tile per day of the week: the plan's days, the days the server lists with no
- * plan yet, then rest to make seven. `server` is absent for a pasted plan.
+ * plan yet, then rest to make seven. `server` is absent until the server is read,
+ * and while it can't be.
  */
 export function strip(plan: Plan, draft: WeekDraft, server?: ServerDay[]): Tile[] {
   const count = Math.max(WEEK_LENGTH, plan.days.length);

@@ -72,7 +72,7 @@ function useServerWeek() {
 
 /**
  * Every day of `week` as the server lists it, planned or not, when that week is the
- * one the server sent this phone. Undefined for a pasted plan, and until it is read.
+ * one the server sent this phone. Undefined until it is read, and while it can't be.
  */
 export function useServerDays(week: number): ServerDay[] | undefined {
   const client = useClient();
@@ -258,9 +258,8 @@ type Send = { status: 'idle' | 'pending' | 'success' | 'error'; error: unknown; 
 /**
  * Why a day is still unsent, once its latest send has given up: `offline` when
  * nothing answered, or the send is waiting for signal; `failed` when the server did
- * and refused. Null while it sends, once it is sent, and for a day this phone never
- * sends (a pasted plan). `sends` is oldest first; one in flight doesn't hide why the
- * one before it ended.
+ * and refused. Null while it sends, once it is sent, and before its first send.
+ * `sends` is oldest first; one in flight doesn't hide why the one before it ended.
  */
 export function sendFailure(unsent: boolean, sends: Send[]): 'offline' | 'failed' | null {
   const last = sends.filter((m) => m.status === 'success' || m.status === 'error' || m.paused).at(-1);
@@ -283,9 +282,9 @@ export function useSendFailure(week: number, day: number) {
 /**
  * The lock over a day while Complete sends it: from `start` until the day is confirmed
  * sent, or its send has given up or is waiting for signal (the sync line says which),
- * and never past `LOCK_MAX_MS`. A pasted week is never sent, so it is never locked.
- * `sending` is whether a send is still under way, locked or not: retries can outlast
- * the lock, and the sync line says so meanwhile.
+ * and never past `LOCK_MAX_MS`. Nothing sends while the server can't be read, so a day
+ * isn't locked then. `sending` is whether a send is still under way, locked or not:
+ * retries can outlast the lock, and the sync line says so meanwhile.
  */
 export function useSendLock(week: number, day: number) {
   const { unsent } = useStore();

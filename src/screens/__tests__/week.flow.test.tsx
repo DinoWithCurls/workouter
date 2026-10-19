@@ -304,7 +304,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 const complete = () => screen.queryByRole('button', { name: /^Complete Day/ });
 const endHere = () => screen.queryByRole('button', { name: /^End Day \d+ here/ });
 
-describe('on a pasted week', () => {
+describe("on a week the server doesn't list", () => {
   it('shows neither button until a set is logged, then End Day while exercises are left', async () => {
     await seed();
     await renderApp();

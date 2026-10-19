@@ -46,7 +46,7 @@ export type OffPlanOption = {
 export type OffPlanSource =
   /** The server's list: what the coach allows on this day, and what it left out. */
   | { kind: 'server'; movements: Movements }
-  /** No server for this week (a pasted plan, or it can't be reached): the bundled library. */
+  /** The server can't be read for this week: the bundled library. */
   | { kind: 'library' };
 
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);

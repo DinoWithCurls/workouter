@@ -423,7 +423,7 @@ describe('weekDone', () => {
     expect(weekDone(7, [...week, d(4, plan, 'legs')], ['7:1', '7:2', '7:4'])).toBe(false);
   });
 
-  it('is false for a pasted week and for a week with no training day', () => {
+  it("is false while the server's days can't be read, and for a week with no training day", () => {
     expect(weekDone(7, undefined, ['7:1'])).toBe(false);
     expect(weekDone(7, [d(1, 'none', 'rest')], [])).toBe(false);
   });
