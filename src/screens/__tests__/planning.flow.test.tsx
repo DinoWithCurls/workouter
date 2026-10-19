@@ -504,7 +504,7 @@ describe('a lighter week cut short', () => {
   });
 });
 
-describe('on a pasted week', () => {
+describe("on a week the server doesn't list", () => {
   it('shows no planning at all', async () => {
     await AsyncStorage.clear();
     await AsyncStorage.multiSet([

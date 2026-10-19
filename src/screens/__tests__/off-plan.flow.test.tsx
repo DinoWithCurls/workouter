@@ -7,8 +7,8 @@ import { appNavigation, finishTransition, renderApp, teardownApp } from '@/test-
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
- * Off-plan and swap, end to end: the real app with the network faked. Week 3 (a
- * pasted plan, so no server): day 1 is Lateral Raise and Shrug, day 2 Lat Pulldown.
+ * Off-plan and swap, end to end: the real app with the network faked. Week 3 (one
+ * the server doesn't list): day 1 is Lateral Raise and Shrug, day 2 Lat Pulldown.
  */
 
 afterEach(() => {
@@ -52,7 +52,7 @@ it('adds an exercise from Week, logs it, and Week shows it as off-plan', async (
   expect(
     screen.getByText('Something extra, or a machine was busy. It’s marked off-plan everywhere, so it’s never mistaken for the coach’s plan.'),
   ).toBeOnTheScreen();
-  // A pasted plan has no server: the library's pull movements, and it says so.
+  // No server list for this week: the library's pull movements, and it says so.
   expect(
     screen.getByText("Showing every movement for a pull day. Without the server, the coach's limits aren't checked here."),
   ).toBeOnTheScreen();

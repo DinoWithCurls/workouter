@@ -97,13 +97,12 @@ it('says when the profile can’t be read, and Try again reads it once it can', 
 
 /* ---------------------------------------------------------------- Settings */
 
-async function seedWeek(unsent: Record<string, number> = {}) {
+async function seedWeek() {
   await AsyncStorage.clear();
   await AsyncStorage.multiSet([
     ['workouter:plan:3', JSON.stringify(validPlanJson)],
     ['workouter:weeks', JSON.stringify([3])],
     ['workouter:currentWeek', '3'],
-    ['workouter:unsent', JSON.stringify(unsent)],
   ]);
 }
 
@@ -157,29 +156,42 @@ it('starts with the rest timer off when it was turned off before', async () => {
   await waitFor(() => expect(screen.getByRole('switch', { name: 'Rest timer' })).not.toBeChecked());
 });
 
+/** The server's week 6, with day 2 planned and nothing of it logged there. */
+const weekSix = (putDayLog: jest.Mock, weeks: Client['weeks'] = async () => ({ weeks: [listed(6)] })) =>
+  server({
+    weeks,
+    week: async () => ({ week: 6, phase: 'build', days: [{ day: 2, type: 'pull', label: 'Pull', plan: 'ready', log: 'none', offPlanAllowed: true }] }),
+    dayPlan: async () => ({
+      day: 2,
+      label: 'Pull',
+      source: 'generated',
+      exercises: [{ slotId: 's1', patternId: 'lat_pulldown', targetSets: 3, targetReps: '10-12', targetWeightKg: 30 }],
+    }),
+    dayLog: async () => null,
+    putDayLog,
+  });
+
+const listed = (week: number) => ({ week, plan: 'generated' as const, planDays: 1, phase: 'build', trainedDays: 0, sets: 0 });
+
 /** Week 6 from the server, with a set logged here on day 2 that hasn't reached it. */
 async function waitingDay(completed: string[], put: jest.Mock) {
   await AsyncStorage.clear();
   await AsyncStorage.multiSet([
-    // A day of an old pasted week is never sent, so it isn't counted.
+    // Only the phone's week is counted: a day of an older one isn't.
     ['workouter:unsent', JSON.stringify({ '6:2': 1, '3:1': 4 })],
     ['workouter:completed', JSON.stringify(completed)],
     ['workouter:draft:6', JSON.stringify({ week: 6, generalNotes: '', exercises: { '2:0': { sets: [{ weightKg: 30, reps: 10 }], completed: false, notes: '' } } })],
   ]);
-  await renderApp(
-    server({
-      weeks: async () => ({ weeks: [{ week: 6, plan: 'generated', planDays: 1, phase: 'build', trainedDays: 0, sets: 0 }] }),
-      week: async () => ({ week: 6, phase: 'build', days: [{ day: 2, type: 'pull', label: 'Pull', plan: 'ready', log: 'none', offPlanAllowed: true }] }),
-      dayPlan: async () => ({
-        day: 2,
-        label: 'Pull',
-        source: 'generated',
-        exercises: [{ slotId: 's1', patternId: 'lat_pulldown', targetSets: 3, targetReps: '10-12', targetWeightKg: 30 }],
-      }),
-      dayLog: async () => null,
-      putDayLog: put,
-    }),
-  );
+  await renderApp(weekSix(put));
+  expect(await screen.findByRole('header', { name: 'Week 6' })).toBeOnTheScreen();
+  await openSettings();
+}
+
+/** The app started again on what the last launch left on the phone, with no weeks list kept. */
+async function relaunch(next: Client) {
+  await screen.unmount();
+  teardownApp();
+  await renderApp(next);
   expect(await screen.findByRole('header', { name: 'Week 6' })).toBeOnTheScreen();
   await openSettings();
 }
@@ -198,7 +210,7 @@ it('says a completed day is waiting to send, and Send now sends it', async () =>
   await waitFor(() => expect(putDayLog).toHaveBeenCalled(), { timeout: 5_000 });
   up = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
-  expect(await screen.findByText('Everything is sent.')).toBeOnTheScreen();
+  expect(await screen.findByText('Everything is sent.', {}, { timeout: 5_000 })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
 });
 
@@ -218,10 +230,70 @@ it('says a day in progress is sent when completed, and Send now sends it anyway'
   expect(putDayLog).toHaveBeenCalledTimes(1);
 });
 
-it('says a pasted week stays on the phone', async () => {
-  await seedWeek({ '3:1': 1 });
-  await renderApp(server());
+it('says everything is sent when the phone and the server are in step', async () => {
+  await AsyncStorage.clear();
+  await renderApp(weekSix(jest.fn()));
+  expect(await screen.findByRole('header', { name: 'Week 6' })).toBeOnTheScreen();
   await openSettings();
-  expect(screen.getByText('Week 3 was pasted, so its log stays on this phone. Export it below.')).toBeOnTheScreen();
+  expect(await screen.findByText('Everything is sent.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
+});
+
+it("says it can't reach the server when the server refuses the phone, and keeps Send now", async () => {
+  jest.useFakeTimers();
+  await waitingDay(['6:2'], jest.fn(() => new Promise(() => {})));
+  // A refusal isn't kept, so this launch has no weeks list at all.
+  const weeks = jest.fn(async () => {
+    throw new ApiError(401, 'unauthorized', 'missing or wrong bearer token');
+  });
+  await relaunch(weekSix(jest.fn(), weeks));
+
+  expect(await screen.findByText("Can't reach the server. Day 2 is waiting to send.")).toBeOnTheScreen();
+  const reads = weeks.mock.calls.length;
+  await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
+  await waitFor(() => expect(weeks.mock.calls.length).toBeGreaterThan(reads));
+  expect(screen.getByText("Can't reach the server. Day 2 is waiting to send.")).toBeOnTheScreen();
+});
+
+it("says it can't reach the server when it is down and nothing was kept, and Send now sends once it is back", async () => {
+  jest.useFakeTimers();
+  await waitingDay(['6:2'], jest.fn(() => new Promise(() => {})));
+  let up = false;
+  const weeks = async () => {
+    if (!up) throw new ApiError(0, 'offline', 'Network request failed');
+    return { weeks: [listed(6)] };
+  };
+  const putDayLog = jest.fn(async () => ({ etag: '"1"', stored: { stored: true, week: 6, day: 2, changed: true } }));
+  await relaunch(weekSix(putDayLog, weeks));
+
+  // The read is tried a few times before it counts as failed.
+  await advance(10_000);
+  expect(screen.getByText("Can't reach the server. Day 2 is waiting to send.")).toBeOnTheScreen();
+  expect(putDayLog).not.toHaveBeenCalled();
+
+  up = true;
+  await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
+  expect(await screen.findByText('Everything is sent.', {}, { timeout: 5_000 })).toBeOnTheScreen();
+  expect(putDayLog).toHaveBeenCalledTimes(1);
+});
+
+it("counts the phone's week while a newer one is listed and not yet brought in", async () => {
+  jest.useFakeTimers();
+  await waitingDay([], jest.fn());
+  const next = weekSix(jest.fn(), async () => ({ weeks: [listed(6), listed(7)] }));
+  const six = next.week;
+  // Week 7 is still being read, so the phone stays on week 6.
+  let read = () => {};
+  const seven = new Promise<void>((r) => (read = r));
+  const week = async (w: number) => {
+    if (w === 7) await seven;
+    return six(w);
+  };
+  await relaunch({ ...next, week } as Client);
+
+  expect(await screen.findByText("Day 2 is in progress on this phone; it's sent when you complete it.")).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Send now' })).toBeOnTheScreen();
+  // A read left hanging keeps Jest from exiting.
+  read();
+  await advance(5_000);
 });

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useWeeks } from '@/api/query';
 import { armThrowOnNextScreen } from '@/components/screen-boundary';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
@@ -15,7 +14,7 @@ import type { Plan } from '@/schema';
 import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log';
 import { usePrefs } from '@/store/prefs';
 import { useStore } from '@/store/store';
-import { newestPlanned, retrySends, useWaitingDays } from '@/sync/server-sync';
+import { retrySends, useServerStatus, useWaitingDays } from '@/sync/server-sync';
 import { font as lookFont, lookTokens, paint, sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import {
@@ -48,8 +47,13 @@ export default function SettingsScreen() {
     useLook();
   const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
-  const sentWeek = newestPlanned(useWeeks().data);
-  const waiting = useWaitingDays(sentWeek);
+  const server = useServerStatus();
+  const waiting = useWaitingDays(plan?.week);
+  // Send now reads the server again too: nothing sends while it can't be read.
+  const sendNow = () => {
+    server.retry();
+    retrySends(true);
+  };
 
   const sectionLabel = (text: string, marginTop: number) => (
     <Text style={{ ...font('text', 700), fontSize: 14, marginTop, color: color('inkMuted') }}>
@@ -112,10 +116,10 @@ export default function SettingsScreen() {
         {sectionLabel('Sync', 24)}
         <View style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
           <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }} className="flex-shrink">
-            {syncLine(waiting, sentWeek, plan?.week)}
+            {syncLine(waiting, server.status === 'error')}
           </Text>
-          {plan?.week === sentWeek && waiting.completed.length + waiting.inProgress.length > 0 ? (
-            <Pressable onPress={() => retrySends(true)} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
+          {waiting.completed.length + waiting.inProgress.length > 0 ? (
+            <Pressable onPress={sendNow} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
               <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Send now</Text>
             </Pressable>
           ) : null}
@@ -142,20 +146,16 @@ export default function SettingsScreen() {
 }
 
 /**
- * What is still to reach the server: completed days, which send on their own, and days
- * in progress, which wait for Complete or Send now. Only the server's own week is ever
- * sent; a pasted week stays on the phone and leaves by Export.
+ * What of the phone's week is still to reach the server: completed days, which send on
+ * their own, and days in progress, which wait for Complete or Send now. `unreachable`
+ * when the server can't be read, so nothing sends until it can.
  */
-export function syncLine(
-  waiting: { completed: number[]; inProgress: number[] },
-  sentWeek: number | undefined,
-  planWeek: number | undefined,
-): string {
-  if (planWeek != null && planWeek !== sentWeek) return `Week ${planWeek} was pasted, so its log stays on this phone. Export it below.`;
+export function syncLine(waiting: { completed: number[]; inProgress: number[] }, unreachable: boolean): string {
   const { completed, inProgress } = waiting;
-  if (completed.length + inProgress.length === 0) return 'Everything is sent.';
+  if (completed.length + inProgress.length === 0) return unreachable ? "Can't reach the server, but everything is sent." : 'Everything is sent.';
   const days = (list: number[]) => (list.length > 1 ? `Days ${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `Day ${list[0]}`);
   return [
+    unreachable ? "Can't reach the server." : '',
     completed.length > 0 ? `${days(completed)} ${completed.length > 1 ? 'are' : 'is'} waiting to send.` : '',
     inProgress.length > 0
       ? `${days(inProgress)} ${inProgress.length > 1 ? 'are' : 'is'} in progress on this phone; ${inProgress.length > 1 ? "they're" : "it's"} sent when you complete ${inProgress.length > 1 ? 'them' : 'it'}.`
