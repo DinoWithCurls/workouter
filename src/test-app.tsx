@@ -1,7 +1,6 @@
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react-native';
-import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Client } from '@/api/client';
@@ -47,7 +46,7 @@ let qc: QueryClient | null = null;
  * What the phone kept of the library: read just now (`fresh`), read long enough ago
  * that opening the app asks the server again (`stale`), or never read (`none`).
  */
-export type CachedLibrary = 'fresh' | 'stale' | 'none';
+type CachedLibrary = 'fresh' | 'stale' | 'none';
 
 function Root() {
   const gate = useLibraryGate();

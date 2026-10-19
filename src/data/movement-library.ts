@@ -2,7 +2,7 @@ import type { Library } from '@/api/schema';
 
 export type MovementPattern = Library['movements'][number];
 
-export type RomVariant = NonNullable<MovementPattern['romVariants']>[string];
+type RomVariant = NonNullable<MovementPattern['romVariants']>[string];
 
 let patterns: MovementPattern[] = [];
 let byId = new Map<string, MovementPattern>();

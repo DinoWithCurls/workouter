@@ -159,8 +159,8 @@ export function awayText(p: Profile | undefined, today: string): string {
 
 /* ----------------------------------------------------------------- profile */
 
-export type ProfileField = 'weight' | 'height' | 'trainingAge' | 'goals' | 'days' | 'split' | 'budget';
-export type ProfileRow = { key: ProfileField; label: string; value: string; editable: boolean };
+type ProfileField = 'weight' | 'height' | 'trainingAge' | 'goals' | 'days' | 'split' | 'budget';
+type ProfileRow = { key: ProfileField; label: string; value: string; editable: boolean };
 
 /** The rows that are edited together, in one sheet. */
 export const SCHEDULE_FIELDS: ProfileField[] = ['days', 'split', 'budget'];

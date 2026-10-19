@@ -25,7 +25,7 @@ export const BUNDLED_FONTS = {
   IBMPlexSans: [400, 500, 600, 700],
   IBMPlexMono: [400, 500, 600, 700],
 } as const satisfies Record<string, readonly number[]>;
-export type FontFamily = keyof typeof BUNDLED_FONTS;
+type FontFamily = keyof typeof BUNDLED_FONTS;
 
 /** The weights any bundled family has, as React Native spells them. */
 type FontWeight = '400' | '500' | '600' | '700' | '800';
@@ -327,7 +327,7 @@ export function paint(p: Paint, look: Look, scheme: Scheme, tint: DayTint = 'neu
 }
 
 /** Below this window height the Logging controls shrink so the reading area keeps room. */
-export const COMPACT_HEIGHT = 760;
+const COMPACT_HEIGHT = 760;
 /** Screen side padding, both sides together. */
 const GUTTERS = 32;
 

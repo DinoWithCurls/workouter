@@ -77,7 +77,7 @@ export const emptyExerciseDraft = (): ExerciseDraft => ({
  * frozen value rather than a fresh object per render, which would change the card's
  * props every render and defeat its memo.
  */
-export const NO_DRAFT: ExerciseDraft = Object.freeze({
+const NO_DRAFT: ExerciseDraft = Object.freeze({
   sets: Object.freeze([] as LoggedSet[]) as LoggedSet[],
   notes: '',
 });
@@ -144,7 +144,7 @@ function normalizeExerciseDraft(raw: GymTrackerExerciseDraft): ExerciseDraft {
 
 /* --------------------------------------------------------- draft migration */
 
-export type DraftRemap = { draft: WeekDraft; movedOffPlan: number };
+type DraftRemap = { draft: WeekDraft; movedOffPlan: number };
 
 /**
  * Moves a week's log from the plan it was recorded against onto a replacement.
@@ -393,7 +393,7 @@ export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): 
  * "couldn't finish", or is skipped when it has none. An off-plan one with no set is
  * only left out: it was added and never started.
  */
-export type Unfinished = { incomplete: DayItem[]; skipped: DayItem[]; unstarted: DayItem[] };
+type Unfinished = { incomplete: DayItem[]; skipped: DayItem[]; unstarted: DayItem[] };
 
 export function unfinished(day: PlanDay, draft: WeekDraft): Unfinished {
   const open = dayItems(day, draft).filter((item) => !isItemDone(day.dayNumber, item, draft));
@@ -433,7 +433,7 @@ export const setsLogged = (draft: WeekDraft, day?: number): number =>
     0,
   );
 
-export type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
+type MissingDifficulty = { dayNumber: number; exerciseIndex: number; patternId: string };
 
 /**
  * Any exercise with at least one logged set but no "how did it feel" rating.

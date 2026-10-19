@@ -20,7 +20,7 @@ import type { Library } from '@/api/schema';
  */
 export type ImplementId = string;
 
-export type Implement = {
+type Implement = {
   /** Column header over the weight stepper. Says what the number *means*. */
   label: string;
   basis: string;

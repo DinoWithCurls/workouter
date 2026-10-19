@@ -25,7 +25,7 @@ function shownInTabs(route: RecoveryRoute): string {
 }
 
 /** What is on the screen that broke, as he would name it. */
-export function brokenScreen(route: RecoveryRoute): string {
+function brokenScreen(route: RecoveryRoute): string {
   const day = dayOf(route);
   switch (route.name) {
     case 'Tabs':

@@ -33,7 +33,7 @@ export const shouldKeep = (q: Query) =>
  * A kept read whose last attempt failed is saved as the read it last was, so a start
  * after a failed read sees what a start after a good one sees, and reads it again.
  */
-export function asLastRead(client: PersistedClient): PersistedClient {
+function asLastRead(client: PersistedClient): PersistedClient {
   const queries = client.clientState.queries.map((q) =>
     q.state.status === 'error' && q.state.data !== undefined
       ? { ...q, state: { ...q.state, status: 'success' as const, error: null, fetchFailureCount: 0, fetchFailureReason: null } }

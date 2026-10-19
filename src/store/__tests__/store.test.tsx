@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render } from '@testing-library/react-native';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 
 import type { Plan, PlanExercise } from '@/schema';
 import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';

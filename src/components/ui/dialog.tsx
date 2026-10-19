@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
 
-export type DialogAction = {
+type DialogAction = {
   label: string;
   onPress: () => void;
   /** `action` paints the label in the look's accent for text (`sigText`): the one action the dialog is for. */

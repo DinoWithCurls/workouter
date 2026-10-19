@@ -48,7 +48,7 @@ export class ApiError extends Error {
   }
 }
 
-export type ClientConfig = {
+type ClientConfig = {
   /** The API's origin, no trailing slash: `http://localhost:8080`. */
   baseUrl: string;
   token?: string;

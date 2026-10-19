@@ -14,7 +14,7 @@ import { useLook } from '@/theme/look';
  * first answer. `loading` is the wait for either, and `unreachable` is a phone that
  * has neither and cannot get one.
  */
-export type LibraryState = {
+type LibraryState = {
   status: 'loading' | 'unreachable' | 'ready';
   retry: () => void;
   /** A read is under way, so a second tap does nothing and the button says so. */

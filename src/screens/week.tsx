@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,7 +78,6 @@ export default function WeekScreen() {
   return <Week key={plan.week} plan={plan} draft={draft} />;
 }
 
-// TODO(redesign phase 8): first run replaces these.
 function Empty({
   title,
   body,
