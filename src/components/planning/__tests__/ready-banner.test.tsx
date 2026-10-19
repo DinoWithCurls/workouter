@@ -1,5 +1,4 @@
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
-import React from 'react';
 
 import type { Arrival } from '@/sync/planning';
 import { act, fireEvent, renderWithProviders, screen } from '@/test-utils';

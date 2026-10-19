@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type { Plan } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
 import WeekScreen from '@/screens/week';
@@ -48,7 +46,7 @@ jest.mock('@react-navigation/native', () => ({
 function partlyTrained(): WeekDraft {
   const draft = emptyWeekDraft(validPlan.week);
   for (const day of validPlan.days.slice(0, 2)) {
-    day.exercises.forEach((exercise, i) => {
+    day.exercises.forEach((_, i) => {
       draft.exercises[exerciseKey(day.dayNumber, i)] = {
         sets: [],
         outcome: 'completed',

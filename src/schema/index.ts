@@ -7,10 +7,9 @@ import { implementIds, patternIds } from '@/data';
  * outcome, not a feeling; it is here because the exported log has always carried it
  * as a difficulty, and the planner reads that format.
  */
-export const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
+const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
 
-/** How it felt, as the app asks it. */
+/** How it felt, as the app asks it and the server stores it. */
 export const FEELINGS = ['easy', 'moderate', 'hard'] as const;
 export type Feeling = (typeof FEELINGS)[number];
 
@@ -168,9 +167,9 @@ export type ValidationIssue = { path: string; message: string };
  * - `schema`: it parsed as JSON but the plan is wrong. The planner fixes this, so
  *   the app offers to hand the errors back.
  */
-export type ParseFailure = 'malformed' | 'schema';
+type ParseFailure = 'malformed' | 'schema';
 
-export type ParseResult<T> =
+type ParseResult<T> =
   | { ok: true; value: T }
   | { ok: false; reason: ParseFailure; issues: ValidationIssue[] };
 

@@ -66,8 +66,9 @@ export async function sendDayLog(client: Client, qc: QueryClient, { week, day, l
 }
 
 /**
- * How often to read a planning job while it runs (D4): every 2 s for the first
- * 20 s, then every 5 s, and not at all once it ends.
+ * How often to read a planning job while it runs: every 2 s for the first 20 s,
+ * then every 5 s, and not at all once it ends. Polled, not streamed, so there is
+ * no long-lived connection to keep alive on a phone or through a load balancer.
  */
 export function jobPollInterval(status: JobStatus | undefined, since: number, now = Date.now()): number | false {
   if (status && status.job.status !== 'queued' && status.job.status !== 'running') return false;

@@ -34,7 +34,7 @@ const STORAGE_KEY = 'workouter:planning';
 export type Arrival = { week: number; day: number };
 
 /** What starting a day came to: the server has it, it was already starting, or it said no. */
-export type Started = { status: 'started' } | { status: 'busy' } | { status: 'refused'; text: string };
+type Started = { status: 'started' } | { status: 'busy' } | { status: 'refused'; text: string };
 
 type Planning = {
   entries: Entries;

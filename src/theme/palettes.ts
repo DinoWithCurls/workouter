@@ -247,19 +247,6 @@ export function palette(look: Look, scheme: Scheme, tint: DayTint = 'neutral'): 
   return DAY[scheme][tint];
 }
 
-/**
- * A slot as a colour string React Native can parse, for the places a class name
- * cannot reach (`react-native-svg` strokes, the native tab bar, `placeholderTextColor`).
- * The commas matter: triplets are stored space-separated for Tailwind, which RN's
- * parser rejects. Use a semantic class name wherever one works.
- */
-export const paletteColor = (
-  look: Look,
-  scheme: Scheme,
-  slot: keyof PaletteSlots,
-  tint: DayTint = 'neutral',
-) => `rgb(${palette(look, scheme, tint)[slot].split(' ').join(', ')})`;
-
 /** CSS variable name for a slot, e.g. `actionInk` → `--action-ink`. */
 export const cssVarName = (slot: keyof PaletteSlots): string =>
   `--${slot.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { FEELINGS, OUTCOMES } from '@/schema';
+
 /**
  * What the API sends, as the app reads it. The server is the authority on these
  * shapes: `workouter-api/docs/examples` holds one example of each, its tests
@@ -9,8 +11,8 @@ import { z } from 'zod';
  * whole day unreadable.
  */
 
-export const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
-export const LogStateSchema = z.enum(['none', 'partial', 'done']);
+const PlanStateSchema = z.enum(['none', 'planning', 'ready', 'failed']);
+const LogStateSchema = z.enum(['none', 'partial', 'done']);
 
 /**
  * Every week the server holds. `plan` and `log` are where each came from, absent when
@@ -65,8 +67,6 @@ export const DayPlanSchema = z.object({
   exercises: z.array(SlotSchema),
 });
 
-export const OutcomeSchema = z.enum(['completed', 'incomplete', 'skipped']);
-
 export const LogEntrySchema = z.object({
   /** null is off-plan: done without a plan slot asking for it. */
   slotId: z.string().nullable(),
@@ -75,8 +75,8 @@ export const LogEntrySchema = z.object({
   patternId: z.string(),
   implement: z.string().optional(),
   sets: z.array(z.object({ weightKg: z.number().nonnegative().nullable(), reps: z.number().int().nonnegative() })),
-  outcome: OutcomeSchema,
-  difficulty: z.enum(['easy', 'moderate', 'hard']).optional(),
+  outcome: z.enum(OUTCOMES),
+  difficulty: z.enum(FEELINGS).optional(),
   notes: z.string().optional(),
   performedOrder: z.number().int().nonnegative().optional(),
 });
@@ -99,7 +99,7 @@ export const DayLogStoredSchema = z.object({
   ingest: z.string().optional(),
 });
 
-export const ReasonSchema = z.object({
+const ReasonSchema = z.object({
   code: z.string(),
   text: z.string(),
   retryAt: z.string().optional(),
@@ -312,11 +312,9 @@ export type Weeks = z.infer<typeof WeeksSchema>;
 export type Week = z.infer<typeof WeekSchema>;
 export type Slot = z.infer<typeof SlotSchema>;
 export type DayPlan = z.infer<typeof DayPlanSchema>;
-export type Outcome = z.infer<typeof OutcomeSchema>;
 export type LogEntry = z.infer<typeof LogEntrySchema>;
 export type DayLog = z.infer<typeof DayLogSchema>;
 export type DayLogStored = z.infer<typeof DayLogStoredSchema>;
-export type Reason = z.infer<typeof ReasonSchema>;
 /** What a week asks of him: a normal one, or the lighter one he picks for pain or soreness. */
 export type Phase = 'build' | 'ease';
 export type Job = z.infer<typeof JobSchema>;

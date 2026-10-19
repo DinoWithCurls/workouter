@@ -49,7 +49,7 @@ export function measureOf(exercise: PlanExercise, implement: ImplementId | undef
 
 /* --------------------------------------------------------------- equipment */
 
-export type EquipmentCopy = { label: string; basis: string; unit: string };
+type EquipmentCopy = { label: string; basis: string; unit: string };
 
 /**
  * What each way of loading is called on screen, and what its number means. The
@@ -212,7 +212,7 @@ export function beads(
 
 /* ---------------------------------------------------------------- Log set */
 
-export type LogButton = {
+type LogButton = {
   label: string;
   /** Past the plan the button drops to a quiet fill: still there, no longer the next step. */
   quiet: boolean;
@@ -300,7 +300,7 @@ export const restSecondsOf = (exercise: PlanExercise) => exercise.restSeconds ||
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export type Rest = { text: string; fraction: number; done: boolean };
+type Rest = { text: string; fraction: number; done: boolean };
 
 /**
  * How long the rest has run, from when the last set was logged. Computed from the

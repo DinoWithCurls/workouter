@@ -37,8 +37,8 @@ export function historyWeeks(weeks: Weeks | undefined, current: number | undefin
 /** `changed` is off-plan, `faint` is nothing there yet, `muted` a planned one not done. */
 export type Tone = 'ink' | 'changed' | 'muted' | 'faint';
 /** `note` is his note on an entry with no sets: then it is the only record of what happened. */
-export type HistoryRow = { name: string; plan: string; done: string; tone: Tone; note?: string };
-export type HistoryDay = { kind: 'rows'; rows: HistoryRow[] } | { kind: 'empty'; text: string };
+type HistoryRow = { name: string; plan: string; done: string; tone: Tone; note?: string };
+type HistoryDay = { kind: 'rows'; rows: HistoryRow[] } | { kind: 'empty'; text: string };
 
 /** The library's name, or an id it doesn't know (week 1 has some) in plain words. */
 const nameOf = (patternId: string) => {

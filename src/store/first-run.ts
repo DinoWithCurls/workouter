@@ -8,12 +8,12 @@ import { addIssue, exercisesFor, localDate, LONG_DAY_EXTRA, splitFor } from './p
  * screen draws these and decides nothing.
  */
 
-export const GOALS = ['Strength', 'Muscle', 'Fat loss'] as const;
-export const EXPERIENCE = ['New to lifting', 'Under a year', 'About a year', 'Several years'] as const;
-export const MAX_GOALS = 3;
+const GOALS = ['Strength', 'Muscle', 'Fat loss'] as const;
+const EXPERIENCE = ['New to lifting', 'Under a year', 'About a year', 'Several years'] as const;
+const MAX_GOALS = 3;
 
 /** The days a week the picker offers. A stored number outside them is shown too. */
-export const DAY_COUNTS = [3, 4, 5, 6] as const;
+const DAY_COUNTS = [3, 4, 5, 6] as const;
 
 type SplitOption = { label: string; days: string[] };
 

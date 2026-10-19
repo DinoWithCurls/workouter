@@ -57,7 +57,7 @@ import {
 } from '@/store/logging';
 import { usePrefs } from '@/store/prefs';
 import { useStore, useStoreActions } from '@/store/store';
-import { edgeShadow } from '@/theme/looks';
+import { edgeShadow, sepLineStyle } from '@/theme/looks';
 import { TintScope, useLook } from '@/theme/look';
 
 export type LoggingParams = { day: number; exerciseIndex: number };
@@ -285,9 +285,9 @@ function ExerciseLog({
   };
   const below = measure.weighted && implement ? weightDown(implement, working.weightKg) : null;
   const repsBelow = repsDown(working.reps, measure.repStep);
-  const sep = tokens.sepLine
-    ? { borderTopWidth: tokens.sepLine.width, borderBottomWidth: tokens.sepLine.width, borderColor: color('rule'), borderStyle: tokens.sepLine.style }
-    : {};
+  // The target is a band: ruled above as well as below.
+  const rule = sepLineStyle(tokens, color('rule'));
+  const band = { ...rule, borderTopWidth: rule.borderBottomWidth, borderTopColor: rule.borderBottomColor };
   const field = {
     borderRadius: tokens.r,
     backgroundColor: color(tokens.fieldBg),
@@ -395,7 +395,7 @@ function ExerciseLog({
             ) : null}
           </Pressable>
 
-          <View style={{ marginTop: 4, paddingVertical: 10, gap: 12, ...sep }} className="flex-row items-baseline justify-between">
+          <View style={{ marginTop: 4, paddingVertical: 10, gap: 12, ...band }} className="flex-row items-baseline justify-between">
             <Text numberOfLines={1} style={{ ...font('text', 400), fontSize: 17, color: color('inkMuted') }} className="flex-shrink">
               Target{' '}
               <Text style={{ ...font('num', 600), color: color('ink') }}>{offPlan ? 'none' : targetText(exercise)}</Text>

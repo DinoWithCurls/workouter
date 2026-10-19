@@ -101,7 +101,7 @@ export function dayNames(week: number, day: number, shownWeek: number, label?: s
 
 /* ------------------------------------------------------------- planning line */
 
-export type Line = {
+type Line = {
   head: string;
   text: string;
   /** Pulsing dot while it runs; a ring once it has ended. */
