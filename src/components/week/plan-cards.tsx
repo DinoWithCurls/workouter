@@ -1,24 +1,12 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 
 /** A full-width button inside a card: the one thing to press, or the quieter way in. */
 function CardButton({ label, onPress, primary = true }: { label: string; onPress: () => void; primary?: boolean }) {
-  const { tokens, color, font } = useLook();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{
-        height: 56,
-        borderRadius: tokens.rBtn,
-        backgroundColor: primary ? color('action') : undefined,
-        boxShadow: primary ? undefined : `inset 0 0 0 1.5px ${color('rule')}`,
-      }}
-      className="items-center justify-center">
-      <Text style={{ ...font('text', 700), fontSize: 18, color: color(primary ? 'actionInk' : 'ink') }}>{label}</Text>
-    </Pressable>
-  );
+  return <Button variant={primary ? 'primary' : 'outline'} label={label} weight={700} size={18} height={56} onPress={onPress} />;
 }
 
 /**
@@ -45,7 +33,7 @@ export function PlanAction({
 
 /** Under the strip once the week has no day left to train. Never started by itself. */
 export function StartWeekCard({ week, onStart }: { week: number; onStart: () => void }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   return (
     <View
       style={{
@@ -57,9 +45,9 @@ export function StartWeekCard({ week, onStart }: { week: number; onStart: () => 
         backgroundColor: color(tokens.planBg),
         boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}>
-      <Text style={{ ...font('text', 400), fontSize: 16, lineHeight: 24, color: color('ink') }}>
+      <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>
         {`Week ${week} is done. Start Week ${week + 1} when you're ready.`}
-      </Text>
+      </Txt>
       <CardButton label={`Start Week ${week + 1}`} onPress={onStart} />
     </View>
   );

@@ -4,7 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Phase } from '@/api/schema';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
+import { Txt } from '@/components/ui/txt';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
@@ -136,7 +138,7 @@ function WeekDay({
   onSelect: (dayNumber: number) => void;
 }) {
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const failure = useSendFailure(plan.week, selected);
   const completed = useDayCompleted(plan.week, selected);
   const lock = useSendLock(plan.week, selected);
@@ -198,30 +200,30 @@ function WeekDay({
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
         <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center justify-between">
           <View style={{ gap: 10 }} className="flex-row items-baseline">
-            <Text
+            <Txt
               accessibilityRole="header"
-              style={{
-                ...font('text', tokens.titleFw, tokens.titleW),
-                fontSize: tokens.titleFs,
-                lineHeight: tokens.titleFs * 1.1,
-                letterSpacing: -0.01 * tokens.titleFs,
-                color: color('ink'),
-              }}>
+              weight={tokens.titleFw}
+              width={tokens.titleW}
+              size={tokens.titleFs}
+              tone="ink"
+              style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
               Week {plan.week}
-            </Text>
+            </Txt>
             {weekKind(plan.phase) ? (
-              <Text style={{ ...font('text', 600), fontSize: 17, color: color(tokens.phaseCol) }}>{weekKind(plan.phase)}</Text>
+              <Txt weight={600} size={17} tone={tokens.phaseCol}>{weekKind(plan.phase)}</Txt>
             ) : null}
           </View>
           {menuItems.length > 0 ? (
-            <Pressable
+            <Button
+              label="⋯"
+              weight={400}
+              size={22}
+              tone="inkMuted"
               onPress={() => setMenu(true)}
-              accessibilityRole="button"
               accessibilityLabel="More"
-              style={{ width: 48, height: 48 }}
-              className="items-center justify-center">
-              <Text style={{ ...font('text', 400), fontSize: 22, color: color('inkMuted') }}>⋯</Text>
-            </Pressable>
+              height={48}
+              style={{ width: 48, alignItems: 'center' }}
+            />
           ) : null}
         </View>
 
@@ -236,15 +238,18 @@ function WeekDay({
         ) : null}
 
         <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
-          <Text
+          <Txt
             accessibilityRole="header"
-            style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 24, color: color(tokens.dayCol) }}
+            weight={tokens.titleFw}
+            width={tokens.headW}
+            size={24}
+            tone={tokens.dayCol}
             className="flex-shrink">
             {day ? dayTitle(day) : unplanned?.title}
-          </Text>
-          <Text numberOfLines={1} style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>
+          </Txt>
+          <Txt size={15} tone="inkMuted" numberOfLines={1}>
             {day ? dayStatus(dayStats(day, draft)) : unplanned?.status}
-          </Text>
+          </Txt>
         </View>
 
         {missing ? (
@@ -252,8 +257,8 @@ function WeekDay({
             onPress={() => open(missing.exerciseIndex)}
             accessibilityRole="button"
             style={{ ...card, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4, backgroundColor: color('surface') }}>
-            <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }}>{missing.text}</Text>
-            <Text style={{ ...font('text', 700), fontSize: 15, color: color(tokens.sigText) }}>{missing.cta} ›</Text>
+            <Txt size={15} tone="ink" style={{ lineHeight: 21 }}>{missing.text}</Txt>
+            <Txt weight={700} size={15} tone={tokens.sigText}>{missing.cta} ›</Txt>
           </Pressable>
         ) : null}
 
@@ -282,9 +287,7 @@ function WeekDay({
           </View>
         ) : (
           <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
-            <Text style={{ ...font('text', 400), fontSize: 16, lineHeight: 24, color: color('ink') }}>
-              {unplanned?.text}
-            </Text>
+            <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>{unplanned?.text}</Txt>
             {serverWeek && unplanned ? (
               <PlanAction
                 state={unplanned.state}
@@ -297,13 +300,13 @@ function WeekDay({
         )}
 
         {day ? (
-          <Pressable
+          <Button
+            label="+ Add off-plan"
             onPress={() => navigation.navigate('OffPlan', { day: selected })}
-            accessibilityRole="button"
-            style={{ height: 48, marginTop: 8, paddingHorizontal: 4 }}
-            className="self-start justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>+ Add off-plan</Text>
-          </Pressable>
+            height={48}
+            style={{ marginTop: 8, paddingHorizontal: 4 }}
+            className="self-start"
+          />
         ) : null}
 
         {day && completed && (failure || (lock.sending && !lock.locked)) ? (
@@ -317,75 +320,71 @@ function WeekDay({
                 boxShadow: `inset 0 0 0 1.5px ${color(failure === 'failed' ? 'changed' : 'inkMuted')}`,
               }}
             />
-            <Text
-              style={{ ...font('text', 400), fontSize: 14, lineHeight: 20, color: color(failure === 'failed' ? 'changed' : 'inkMuted') }}
-              className="flex-1">
+            <Txt size={14} tone={failure === 'failed' ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
               {failure === 'failed'
                 ? `Couldn't send Day ${selected}'s sets. Trying again on its own.`
                 : failure === 'offline'
                   ? `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`
                   : `Sending Day ${selected}'s sets…`}
-            </Text>
+            </Txt>
             {failure === 'failed' ? (
-              <Pressable
+              <Button
+                label="Retry"
+                weight={700}
+                size={14}
                 onPress={() => retrySends()}
-                accessibilityRole="button"
-                style={{ height: 32, marginTop: -6, paddingHorizontal: 4 }}
-                className="justify-center">
-                <Text style={{ ...font('text', 700), fontSize: 14, color: color('ink') }}>Retry</Text>
-              </Pressable>
+                height={32}
+                style={{ marginTop: -6, paddingHorizontal: 4 }}
+              />
             ) : null}
           </View>
         ) : null}
 
         {canComplete && resume ? (
-          <Pressable
+          <Button
+            label={`End Day ${selected} here`}
+            tone="inkMuted"
             onPress={() => setAsking(true)}
-            accessibilityRole="button"
-            style={{ height: 48, marginTop: 6, paddingHorizontal: 4 }}
-            className="self-start justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>{`End Day ${selected} here`}</Text>
-          </Pressable>
+            height={48}
+            style={{ marginTop: 6, paddingHorizontal: 4 }}
+            className="self-start"
+          />
         ) : null}
 
         {plan.coachNotes ? (
-          <Text style={{ ...font('text', 400), marginTop: 14, fontSize: 15, lineHeight: 22, color: color('note') }}>
-            <Text style={font('text', 700)}>Coach: </Text>
+          <Txt size={15} tone="note" style={{ marginTop: 14, lineHeight: 22 }}>
+            <Txt weight={700}>Coach: </Txt>
             {plan.coachNotes}
-          </Text>
+          </Txt>
         ) : null}
       </ScrollView>
 
       {canComplete && !resume ? (
         <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Pressable
+          <Button
+            variant="primary"
+            label={`Complete Day ${selected}`}
+            weight={tokens.logFw}
+            width={tokens.logW}
+            size={19}
             onPress={complete}
-            accessibilityRole="button"
-            style={{ height: 64, borderRadius: tokens.rBtn, paddingHorizontal: 20, backgroundColor: color('action') }}
-            className="items-center justify-center">
-            <Text style={{ ...font('text', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}>
-              {`Complete Day ${selected}`}
-            </Text>
-          </Pressable>
+            height={64}
+            style={{ paddingHorizontal: 20 }}
+          />
         </View>
       ) : resume ? (
         <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Pressable
+          <Button
+            variant="primary"
             onPress={() => open(resume.exerciseIndex)}
-            accessibilityRole="button"
             accessibilityLabel={`Resume ${resume.name}, set ${resume.set}`}
-            style={{ height: 64, borderRadius: tokens.rBtn, paddingHorizontal: 20, gap: 12, backgroundColor: color('action') }}
-            className="flex-row items-center justify-between">
-            <Text
-              numberOfLines={1}
-              style={{ ...font('text', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}
-              className="flex-shrink">
+            height={64}
+            style={{ paddingHorizontal: 20, gap: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt weight={tokens.logFw} width={tokens.logW} size={19} tone="actionInk" numberOfLines={1} className="flex-shrink">
               {resume.name}
-            </Text>
-            <Text style={{ ...font('num', tokens.logFw, tokens.logW), fontSize: 19, color: color('actionInk') }}>
-              set {resume.set} ›
-            </Text>
-          </Pressable>
+            </Txt>
+            <Txt num weight={tokens.logFw} width={tokens.logW} size={19} tone="actionInk">set {resume.set} ›</Txt>
+          </Button>
         </View>
       ) : null}
 
@@ -439,7 +438,7 @@ function WeekDay({
           style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
           className="items-center justify-center">
           <View style={{ borderRadius: tokens.r, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
-            <Text style={{ ...font('text', 600), fontSize: 17, color: color('ink') }}>{`Sending Day ${selected}…`}</Text>
+            <Txt weight={600} size={17} tone="ink">{`Sending Day ${selected}…`}</Txt>
           </View>
         </View>
       ) : null}

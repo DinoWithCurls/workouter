@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
 
+import { Txt } from '@/components/ui/txt';
 import type { Bead } from '@/store/logging';
 import { useLook } from '@/theme/look';
 
@@ -35,7 +36,7 @@ export function Beads({
   onPick: (index: number) => void;
   reduceMotion: boolean;
 }) {
-  const { look, tokens, color, font } = useLook();
+  const { look, tokens, color } = useLook();
   // The row spans the screen less its 16 dp gutters (SPEC §7), known on the first
   // frame; measuring it instead drew the beads squeezed for a frame on every page.
   const width = useWindowDimensions().width - GUTTERS;
@@ -63,13 +64,7 @@ export function Beads({
             const tap = b.kind === 'logged' || b.kind === 'editing';
             const bg = b.kind === 'logged' ? 'surfaceStrong' : b.kind === 'editing' ? 'action' : 'transparent';
             const fg =
-              b.kind === 'logged'
-                ? color('ink')
-                : b.kind === 'editing'
-                  ? color('actionInk')
-                  : b.kind === 'now'
-                    ? color(tokens.sigText)
-                    : color('inkFaint');
+              b.kind === 'logged' ? 'ink' : b.kind === 'editing' ? 'actionInk' : b.kind === 'now' ? tokens.sigText : 'inkFaint';
             const ring =
               b.kind === 'now'
                 ? `inset 0 0 0 2px ${color(look === 'ledger' ? 'ink' : tokens.sigText)}`
@@ -96,16 +91,19 @@ export function Beads({
                     boxShadow: ring,
                   }}
                   className="items-center justify-center">
-                  <Text style={{ ...font('text', 600), fontSize: 12, lineHeight: 13, opacity: 0.85, color: fg }}>
-                    {b.label}
-                  </Text>
-                  <Text
+                  <Txt weight={600} size={12} tone={fg} style={{ lineHeight: 13, opacity: 0.85 }}>{b.label}</Txt>
+                  <Txt
+                    num
+                    weight={700}
+                    width={tokens.loadW}
+                    size={19}
+                    tone={fg}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.7}
-                    style={{ ...font('num', 700, tokens.loadW), fontSize: 19, lineHeight: 21, color: fg }}>
+                    style={{ lineHeight: 21 }}>
                     {b.value}
-                  </Text>
+                  </Txt>
                 </Pressable>
               </Animated.View>
             );

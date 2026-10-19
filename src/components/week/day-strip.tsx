@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Txt } from '@/components/ui/txt';
 import type { Tile, TileState } from '@/store/week';
 import { useLook } from '@/theme/look';
 import { paint } from '@/theme/looks';
@@ -30,7 +31,7 @@ export function DayStrip({
   selected: number;
   onSelect: (dayNumber: number) => void;
 }) {
-  const { look, scheme, tokens, size, color, font } = useLook();
+  const { look, scheme, tokens, size, color } = useLook();
 
   return (
     <View accessibilityRole="tablist" style={{ marginTop: 14, gap: size.stripGap }} className="flex-row">
@@ -74,7 +75,7 @@ export function DayStrip({
                   : {}),
               }}
               className="items-center justify-center overflow-hidden">
-              <Text style={{ ...font('num', 800, tokens.titleW), fontSize: 22, color: fg }}>{t.dayNumber}</Text>
+              <Txt num weight={800} width={tokens.titleW} size={22} style={{ color: fg }}>{t.dayNumber}</Txt>
               {t.state === 'started' ? (
                 <View
                   style={{ height: 5, width: `${t.progress * 100}%`, backgroundColor: tc }}
@@ -82,15 +83,9 @@ export function DayStrip({
                 />
               ) : null}
             </View>
-            <Text
-              numberOfLines={1}
-              style={{
-                ...font('text', isSelected ? 700 : 500),
-                fontSize: 12,
-                color: color(isSelected ? 'ink' : 'inkMuted'),
-              }}>
+            <Txt weight={isSelected ? 700 : 500} size={12} tone={isSelected ? 'ink' : 'inkMuted'} numberOfLines={1}>
               {t.label}
-            </Text>
+            </Txt>
             <View
               style={{
                 width: 20,

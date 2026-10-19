@@ -1,7 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PulseDot } from '@/components/ui/pulse-dot';
+import { Txt } from '@/components/ui/txt';
 import { lineShown, planningLine } from '@/store/planning';
 import { useDayInfo, useJobOutcome } from '@/sync/planning';
 import { useLook } from '@/theme/look';
@@ -14,7 +15,7 @@ import { paint } from '@/theme/looks';
  */
 export function PlanningLine({ week, day }: { week: number; day: number }) {
   const navigation = useNavigation();
-  const { look, scheme, tokens, color, font } = useLook();
+  const { look, scheme, tokens, color } = useLook();
   const { entry, status, outcome } = useJobOutcome(week, day);
   const info = useDayInfo(week, day, status);
 
@@ -46,12 +47,10 @@ export function PlanningLine({ week, day }: { week: number; day: number }) {
         <View style={{ width: 10, height: 10, borderRadius: 5, boxShadow: `inset 0 0 0 2px ${hue}` }} />
       )}
       <View style={{ gap: 2 }} className="min-w-0 flex-1">
-        <Text style={{ ...font('text', 700), fontSize: 14, color: hue }}>{line.head}</Text>
-        <Text numberOfLines={2} style={{ ...font('text', 400), fontSize: 15, lineHeight: 20, color: color('ink') }}>
-          {line.text}
-        </Text>
+        <Txt weight={700} size={14} style={{ color: hue }}>{line.head}</Txt>
+        <Txt size={15} tone="ink" numberOfLines={2} style={{ lineHeight: 20 }}>{line.text}</Txt>
       </View>
-      <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
+      <Txt size={20} tone="inkMuted">›</Txt>
     </Pressable>
   );
 }

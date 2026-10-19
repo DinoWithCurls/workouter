@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Diagram } from '@/components/diagrams';
+import { Txt } from '@/components/ui/txt';
 import type { Row } from '@/store/week';
 import { useLook } from '@/theme/look';
 import { sepLineStyle } from '@/theme/looks';
@@ -12,8 +13,8 @@ import { sepLineStyle } from '@/theme/looks';
  * exercise swapped out is struck through.
  */
 export function ExerciseRow({ patternId, row, onPress }: { patternId: string; row: Row; onPress: () => void }) {
-  const { tokens, color, font } = useLook();
-  const quiet = row.done ? color('inkMuted') : color('ink');
+  const { tokens, color } = useLook();
+  const quiet = row.done ? 'inkMuted' : 'ink';
   const offPlan = row.kind === 'offPlan';
   const swapped = row.kind === 'swapped';
   const sets = `${row.setsDone} ${row.setsDone === 1 ? 'set' : 'sets'}`;
@@ -42,35 +43,32 @@ export function ExerciseRow({ patternId, row, onPress }: { patternId: string; ro
       </View>
 
       <View style={{ gap: 3 }} className="min-w-0 flex-1">
-        <Text
-          style={{
-            ...font('text', row.live ? 700 : 600, tokens.headW),
-            fontSize: 17,
-            color: quiet,
-            textDecorationLine: swapped ? 'line-through' : 'none',
-          }}>
+        <Txt
+          weight={row.live ? 700 : 600}
+          width={tokens.headW}
+          size={17}
+          tone={quiet}
+          style={{ textDecorationLine: swapped ? 'line-through' : 'none' }}>
           {row.name}
-        </Text>
-        <Text numberOfLines={1} style={{ ...font('num', 400), fontSize: 14, color: color(offPlan ? 'changed' : 'inkMuted') }}>
-          {row.sub}
-        </Text>
+        </Txt>
+        <Txt num size={14} tone={offPlan ? 'changed' : 'inkMuted'} numberOfLines={1}>{row.sub}</Txt>
       </View>
 
       <View style={{ gap: 4 }} className="items-end">
         {row.load ? (
-          <Text
+          <Txt
+            num
+            weight={800}
+            width={tokens.loadW}
+            size={tokens.loadFs}
+            tone={offPlan && !row.done ? 'changed' : quiet}
             numberOfLines={1}
-            style={{
-              ...font('num', 800, tokens.loadW),
-              fontSize: tokens.loadFs,
-              lineHeight: tokens.loadFs,
-              color: offPlan && !row.done ? color('changed') : quiet,
-            }}>
+            style={{ lineHeight: tokens.loadFs }}>
             {row.load.value}
             {row.load.unit ? (
-              <Text style={{ ...font('num', 500), fontSize: 13, color: color('inkMuted') }}> {row.load.unit}</Text>
+              <Txt num weight={500} size={13} tone="inkMuted"> {row.load.unit}</Txt>
             ) : null}
-          </Text>
+          </Txt>
         ) : null}
         <View style={{ gap: 3 }} className="flex-row">
           {row.beads.map((logged, i) => (

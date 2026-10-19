@@ -1,7 +1,10 @@
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Diagram } from '@/components/diagrams';
+import { Button } from '@/components/ui/button';
+import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
+import { Txt } from '@/components/ui/txt';
 import { type ImplementId, type MovementPattern } from '@/data';
 import { equipmentCopy, type Measure } from '@/store/logging';
 import { useLook } from '@/theme/look';
@@ -18,45 +21,35 @@ export function HowToSheet({
   pattern: MovementPattern;
   romCues: readonly string[];
 }) {
-  const { tokens, color, font } = useLook();
-  const body = { ...font('text', 400), fontSize: 16, lineHeight: 24 };
+  const { color } = useLook();
+  const body = { size: 16, style: { lineHeight: 24 } };
   const { youtube } = pattern;
 
   return (
     <Sheet visible={visible} title="How to" onClose={onClose}>
       <View style={{ gap: 14 }} className="flex-row items-start">
         <Diagram patternId={pattern.id} stroke={color('ink')} accent={color('diagramGear')} size={64} />
-        <Text style={{ ...body, color: color('ink') }} className="flex-1">
-          {pattern.spotIt}
-        </Text>
+        <Txt {...body} tone="ink" className="flex-1">{pattern.spotIt}</Txt>
       </View>
       {[...romCues, ...pattern.cues].map((cue, i) => (
         <View key={i} className="flex-row">
-          <Text style={{ ...body, width: 20, color: color('inkMuted') }}>–</Text>
-          <Text style={{ ...body, color: color('note') }} className="flex-1">
-            {cue}
-          </Text>
+          <Txt size={16} tone="inkMuted" style={{ lineHeight: 24, width: 20 }}>–</Txt>
+          <Txt {...body} tone="note" className="flex-1">{cue}</Txt>
         </View>
       ))}
       {youtube != null && (
-        <Pressable
+        <Button
+          variant="field"
+          label="Watch on YouTube ↗"
+          size={16}
+          height={52}
           onPress={() => Linking.openURL(youtube)}
           accessibilityRole="link"
-          style={{
-            height: 52,
-            borderRadius: tokens.rBtn,
-            backgroundColor: color(tokens.fieldBg),
-            boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-          }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Watch on YouTube ↗</Text>
-        </Pressable>
+        />
       )}
     </Sheet>
   );
 }
-
-type Choice = { id: string; label: string; detail?: string; planned: boolean };
 
 /**
  * Equipment: the ways this movement can be loaded here, and its range of motion
@@ -88,77 +81,35 @@ export function EquipmentSheet({
   plannedRom: string | undefined;
   onPickRom: (id: string) => void;
 }) {
-  const { color, font } = useLook();
-
-  const implementChoices: Choice[] = options.map((id) => {
+  const mark = (label: string, isPlanned: boolean) => (isPlanned ? `${label} · planned` : label);
+  const implementChoices = options.map((id) => {
     const copy = equipmentCopy(id, measure);
-    return { id, label: copy.label, detail: copy.basis, planned: id === planned };
+    return { id, label: mark(copy.label, id === planned), detail: copy.basis };
   });
-  const romChoices: Choice[] = romVariants.map((v) => ({ ...v, planned: v.id === plannedRom }));
+  const romChoices = romVariants.map((v) => ({ id: v.id, label: mark(v.label, v.id === plannedRom) }));
 
   return (
     <Sheet visible={visible} title="Equipment" onClose={onClose}>
       <View style={{ gap: 6 }}>
         {options.length > 1 ? (
           <>
-            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>
-              Switching is recorded. The weights on offer change with it.
-            </Text>
+            <Txt size={14} tone="inkMuted">Switching is recorded. The weights on offer change with it.</Txt>
             {implementChoices.map((c) => (
-              <ChoiceRow
-                key={c.id}
-                choice={c}
-                selected={c.id === implement}
-                onPress={() => onPickImplement(c.id)}
-              />
+              <Choice key={c.id} {...c} selected={c.id === implement} onPress={() => onPickImplement(c.id)} />
             ))}
           </>
         ) : null}
         {romChoices.length > 1 ? (
           <>
-            <Text
-              style={{
-                ...font('text', 600),
-                fontSize: 14,
-                marginTop: options.length > 1 ? 12 : 0,
-                color: color('inkMuted'),
-              }}>
+            <Txt weight={600} size={14} tone="inkMuted" style={{ marginTop: options.length > 1 ? 12 : 0 }}>
               Range of motion
-            </Text>
+            </Txt>
             {romChoices.map((c) => (
-              <ChoiceRow key={c.id} choice={c} selected={c.id === romVariant} onPress={() => onPickRom(c.id)} />
+              <Choice key={c.id} {...c} selected={c.id === romVariant} onPress={() => onPickRom(c.id)} />
             ))}
           </>
         ) : null}
       </View>
     </Sheet>
-  );
-}
-
-function ChoiceRow({ choice, selected, onPress }: { choice: Choice; selected: boolean; onPress: () => void }) {
-  const { tokens, color, font } = useLook();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      style={{
-        minHeight: 60,
-        paddingVertical: 10,
-        paddingHorizontal: 14,
-        gap: 2,
-        borderRadius: tokens.r,
-        backgroundColor: selected ? color('surfaceStrong') : 'transparent',
-        boxShadow: selected ? undefined : `inset 0 0 0 1px ${color('rule')}`,
-      }}
-      className="justify-center">
-      <Text style={{ ...font('text', 700), fontSize: 16, color: color('ink') }}>
-        {choice.label}
-        {choice.planned ? ' · planned' : ''}
-      </Text>
-      {choice.detail ? (
-        <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{choice.detail}</Text>
-      ) : null}
-    </Pressable>
   );
 }

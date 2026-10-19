@@ -247,3 +247,52 @@ it('drops the rest timer once the last set is removed', async () => {
   expect(logButton()).toHaveAccessibleName('Log set 1, 5 × 15');
 });
 
+
+it('marks the planned equipment and picks the one in use, before and after a switch', async () => {
+  await openLateralRaise();
+  const radio = (name: RegExp) => screen.getByRole('radio', { name });
+  await fireEvent.press(screen.getByRole('button', { name: /^Dumbbell/ }));
+  expect(radio(/^Dumbbell · planned/)).toBeChecked();
+  expect(within(radio(/^Weight stack/)).getByText('Weight stack')).toBeOnTheScreen();
+  expect(radio(/^Weight stack/)).not.toBeChecked();
+
+  await fireEvent.press(radio(/^Weight stack/));
+  await fireEvent.press(screen.getByRole('button', { name: /^Weight stack/ }));
+  expect(radio(/^Weight stack/)).toBeChecked();
+  expect(radio(/^Dumbbell · planned/)).not.toBeChecked();
+});
+
+it('shows the muscle, and marks only the planned range of motion', async () => {
+  const plan = structuredClone(validPlanJson);
+  plan.days[0].exercises[0] = { ...plan.days[0].exercises[0], patternId: 'dip', targetWeightKg: 40 };
+  await AsyncStorage.setItem('workouter:plan:3', JSON.stringify(plan));
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Dip, 0 of 3 sets/ }));
+  expect(screen.getByText('Arms')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: /Assisted machine/ }));
+  const leaning = screen.getByRole('radio', { name: /^Leaning \(chest\)/ });
+  expect(within(leaning).getByText('Leaning (chest)')).toBeOnTheScreen();
+  expect(leaning).not.toBeChecked();
+});
+
+it('pages between exercises, with Previous off on the first', async () => {
+  await openLateralRaise();
+  expect(screen.getByText('How it felt')).toBeOnTheScreen();
+  expect(screen.getByText('Outcome')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Previous exercise' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next exercise' }));
+  expect(screen.getByRole('header', { name: 'Shrug' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Previous exercise' }));
+  expect(screen.getByRole('header', { name: 'Lateral Raise' })).toBeOnTheScreen();
+});
+
+it('+ Add a set leaves a correction and goes to the next set', async () => {
+  await openLateralRaise();
+  await fireEvent.press(logButton());
+  await fireEvent.press(bead('Set 1'));
+  expect(logButton()).toHaveAccessibleName('Update set 1, 5 × 15');
+  await fireEvent.press(screen.getByRole('button', { name: '+ Add a set' }));
+  expect(logButton()).toHaveAccessibleName('Log set 2, 5 × 15');
+  expect(bead('Set 2')).toHaveAccessibleName('Set 2, now');
+});
