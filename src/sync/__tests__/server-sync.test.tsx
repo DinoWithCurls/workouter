@@ -9,6 +9,7 @@ import { ClientProvider, makeQueryClient } from '@/api/query';
 import { DayLog, DayPlan } from '@/api/schema';
 import { exerciseKey } from '@/store/log';
 import { StoreActions, StoreProvider, StoreState, useStore, useStoreActions } from '@/store/store';
+import { advance } from '@/test-utils';
 import { retrySends, sendFailure, ServerSync, useSendFailure, useSendLock } from '../server-sync';
 
 /**
@@ -71,6 +72,7 @@ afterEach(async () => {
     qc.getMutationCache().getAll().forEach((m) => m.destroy());
     qc.clear();
   }
+  jest.useRealTimers();
 });
 
 async function mount(client: Client) {
@@ -104,6 +106,7 @@ beforeEach(() => AsyncStorage.clear());
 
 describe('ServerSync on a fresh install', () => {
   it('brings in the newest planned week and its log, and sends nothing back', async () => {
+    jest.useFakeTimers();
     const { client, putDayLog } = fakeServer();
     const { sink } = await mount(client);
 
@@ -112,11 +115,12 @@ describe('ServerSync on a fresh install', () => {
     expect(sink.state.plan?.days.map((d) => d.dayNumber)).toEqual([2]);
     expect(sink.state.draft?.exercises[exerciseKey(2, 1)].sets).toEqual([{ weightKg: 25, reps: 12 }]);
 
-    await new Promise((r) => setTimeout(r, 1800));
+    await advance(60_000);
     expect(putDayLog).not.toHaveBeenCalled();
   });
 
   it('sends a day once it is logged here, keeping what only the server had', async () => {
+    jest.useFakeTimers();
     const { client, putDayLog } = fakeServer();
     const { sink } = await mount(client);
     await waitFor(() => expect(sink.state.draft?.exercises[exerciseKey(2, 1)]).toBeDefined());
@@ -153,6 +157,7 @@ describe('ServerSync with a day the server never got', () => {
   }
 
   it('sends it on the next launch, and then counts it sent', async () => {
+    jest.useFakeTimers();
     await leftUnsent();
     const { client, putDayLog } = fakeServer();
     const { sink } = await mount(client);
@@ -164,6 +169,7 @@ describe('ServerSync with a day the server never got', () => {
   });
 
   it('keeps it unsent when the send fails', async () => {
+    jest.useFakeTimers();
     await leftUnsent();
     const { client, putDayLog } = fakeServer(async () => {
       throw new ApiError(400, 'bad_request', 'no');
@@ -171,7 +177,7 @@ describe('ServerSync with a day the server never got', () => {
     const { sink } = await mount(client);
 
     await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 3000 });
-    await new Promise((r) => setTimeout(r, 200));
+    await advance(1_000);
     expect(sink.state.unsent).toEqual({ '6:2': 1 });
   });
 });
@@ -213,6 +219,7 @@ describe('sendFailure', () => {
 
 describe('useSendFailure', () => {
   it("reads only its own day's sends", async () => {
+    jest.useFakeTimers();
     // Days 1 and 2 both unsent: day 1's send never comes back, day 2's is refused.
     const day = (n: number): DayPlan => ({ ...plan, day: n, label: n === 1 ? 'Push' : 'Pull' });
     const putDayLog = jest.fn((_w: number, d: number) =>
@@ -279,7 +286,6 @@ describe('a day in progress and a day completed', () => {
     jest.useFakeTimers();
     (AppState.addEventListener as jest.Mock).mockClear();
   });
-  afterEach(() => jest.useRealTimers());
 
   const background = () =>
     act(async () => {
@@ -287,11 +293,6 @@ describe('a day in progress and a day completed', () => {
         if (type === 'change') listener('background');
       }
     });
-  // In steps, so the screen renders between them as it does on a phone: a timer set by an effect
-  // can only start once that render is done.
-  const wait = async (ms: number) => {
-    for (let t = 0; t < ms; t += 250) await act(async () => jest.advanceTimersByTimeAsync(250));
-  };
 
   /** A phone with the week in, and one set on day 2 that the server has no log for. */
   async function inProgress(put = jest.fn(async () => sent)) {
@@ -305,10 +306,10 @@ describe('a day in progress and a day completed', () => {
   it('is never sent while in progress: not after the pause, not on the retry, not on leaving the app', async () => {
     const { sink, put } = await inProgress();
 
-    await wait(2_000);
-    await wait(60_000);
+    await advance(2_000);
+    await advance(60_000);
     await background();
-    await wait(1_000);
+    await advance(1_000);
 
     expect(put).not.toHaveBeenCalled();
     expect(sink.state.unsent).toEqual({ '6:2': 1 });
@@ -318,11 +319,11 @@ describe('a day in progress and a day completed', () => {
     const { sink, put } = await inProgress();
 
     await act(async () => retrySends());
-    await wait(100);
+    await advance(100);
     expect(put).not.toHaveBeenCalled();
 
     await act(async () => retrySends(true));
-    await wait(100);
+    await advance(100);
     expect(put).toHaveBeenCalledTimes(1);
     expect(sink.state.unsent).toEqual({});
   });
@@ -331,7 +332,7 @@ describe('a day in progress and a day completed', () => {
     const { sink, put } = await inProgress();
 
     await act(async () => sink.actions.completeDay(2));
-    await wait(100);
+    await advance(100);
 
     expect(put).toHaveBeenCalledTimes(1);
     expect(body(put, 0).entries.map((e) => [e.slotId, e.outcome, e.sets.length])).toEqual([
@@ -344,19 +345,19 @@ describe('a day in progress and a day completed', () => {
   it('sends an edit after Complete after the pause, and a later one on leaving the app', async () => {
     const { sink, put } = await inProgress();
     await act(async () => sink.actions.completeDay(2));
-    await wait(100);
+    await advance(100);
     expect(put).toHaveBeenCalledTimes(1);
 
     await act(async () => sink.actions.updateExercise(2, 0, { difficulty: 'hard' }));
-    await wait(1_000);
+    await advance(1_000);
     expect(put).toHaveBeenCalledTimes(1);
-    await wait(600);
+    await advance(600);
     expect(put).toHaveBeenCalledTimes(2);
     expect(body(put, 1).entries[0]).toMatchObject({ slotId: 's1', difficulty: 'hard' });
 
     await act(async () => sink.actions.updateExercise(2, 1, { difficulty: 'easy' }));
     await background();
-    await wait(100);
+    await advance(100);
     expect(put).toHaveBeenCalledTimes(3);
     expect(body(put, 2).entries[1]).toMatchObject({ slotId: 's2', difficulty: 'easy' });
   });
@@ -369,13 +370,13 @@ describe('a day in progress and a day completed', () => {
     const { sink } = await inProgress(put);
 
     await act(async () => sink.actions.completeDay(2));
-    await wait(100);
+    await advance(100);
     expect(put).toHaveBeenCalledTimes(1);
     expect(sink.state.unsent).toEqual({ '6:2': 2 });
 
-    await wait(29_000);
+    await advance(29_000);
     expect(put).toHaveBeenCalledTimes(1);
-    await wait(3_000);
+    await advance(3_000);
     expect(put).toHaveBeenCalledTimes(2);
     expect(sink.state.unsent).toEqual({});
   });
@@ -384,14 +385,14 @@ describe('a day in progress and a day completed', () => {
     const { sink, put } = await inProgress();
 
     await act(async () => retrySends(true));
-    await wait(100);
+    await advance(100);
     expect(put).toHaveBeenCalledTimes(1);
     expect(sink.state.completed).toEqual([]);
 
     await act(async () => sink.actions.logSet(2, 0, { weightKg: 30, reps: 10 }));
-    await wait(2_000);
+    await advance(2_000);
     await background();
-    await wait(1_000);
+    await advance(1_000);
 
     expect(put).toHaveBeenCalledTimes(1);
     expect(sink.state.unsent).toEqual({ '6:2': 1 });
@@ -407,9 +408,9 @@ describe('a day in progress and a day completed', () => {
     expect(sink.state.unsent).toEqual({});
 
     await act(async () => sink.actions.updateExercise(2, 1, { difficulty: 'easy' }));
-    await wait(1_000);
+    await advance(1_000);
     expect(put).not.toHaveBeenCalled();
-    await wait(600);
+    await advance(600);
     expect(put).toHaveBeenCalledTimes(1);
   });
 
@@ -428,7 +429,7 @@ describe('a day in progress and a day completed', () => {
 
     expect(sink.state.completed).toEqual([]);
     await act(async () => sink.actions.updateExercise(2, 0, { difficulty: 'easy' }));
-    await wait(5_000);
+    await advance(5_000);
     expect(put).not.toHaveBeenCalled();
   });
 
@@ -446,7 +447,7 @@ describe('a day in progress and a day completed', () => {
     const put = jest.fn(async () => sent);
     const { client } = fakeServer(put as () => Promise<unknown>, null);
     await mount(client);
-    await wait(5_000);
+    await advance(5_000);
     return put;
   }
 
@@ -456,7 +457,7 @@ describe('a day in progress and a day completed', () => {
 
   it('leaves a day in progress unsent when the app restarts', async () => {
     const put = await restart([]);
-    await wait(60_000);
+    await advance(60_000);
     expect(put).not.toHaveBeenCalled();
   });
 });

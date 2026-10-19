@@ -7,6 +7,7 @@ import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { exerciseKey } from '@/store/log';
 import { retrySends } from '@/sync/server-sync';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { advance } from '@/test-utils';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
@@ -15,7 +16,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
  * day 3 Leg Press and Plank; day 4 Seated Chest Press; day 5 a treadmill walk.
  */
 
-afterEach(teardownApp);
+afterEach(() => {
+  teardownApp();
+  jest.useRealTimers();
+});
 
 const set = (weightKg: number, reps: number) => ({ weightKg, reps });
 const three = [set(5, 15), set(5, 15), set(5, 15)];
@@ -251,6 +255,7 @@ function server(putDayLog: jest.Mock) {
 }
 
 it("shows the server's unplanned days, and says when a completed day's sets couldn't be sent", async () => {
+  jest.useFakeTimers();
   await AsyncStorage.clear();
   await AsyncStorage.setItem('workouter:completed', JSON.stringify(['6:2']));
   const putDayLog = jest
@@ -403,10 +408,11 @@ describe('on the server week', () => {
   }
 
   it('sends a day in progress to no one, however long it waits', async () => {
+    jest.useFakeTimers();
     const putDayLog = jest.fn(async () => ok);
-    await open({ '2:0': lat(2) }, putDayLog);
+    await open({ '2:0': lat(2) }, putDayLog, { '6:2': 2 });
 
-    await new Promise((r) => setTimeout(r, 2500));
+    await advance(60_000);
     expect(putDayLog).not.toHaveBeenCalled();
     expect(screen.queryByText(/sets are saved on this phone/)).toBeNull();
   });
@@ -438,19 +444,15 @@ describe('on the server week', () => {
 
   it('a send still retrying when the lock ends says it is sending', async () => {
     jest.useFakeTimers();
-    try {
-      const putDayLog = jest.fn(() => new Promise(() => {}));
-      await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3, { difficulty: 'easy' }) }, putDayLog);
-      await act(async () => fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 2' })));
-      expect(await screen.findByText('Sending Day 2…')).toBeOnTheScreen();
-      expect(screen.queryByText("Sending Day 2's sets…")).toBeNull();
+    const putDayLog = jest.fn(() => new Promise(() => {}));
+    await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3, { difficulty: 'easy' }) }, putDayLog);
+    await act(async () => fireEvent.press(await screen.findByRole('button', { name: 'Complete Day 2' })));
+    expect(await screen.findByText('Sending Day 2…')).toBeOnTheScreen();
+    expect(screen.queryByText("Sending Day 2's sets…")).toBeNull();
 
-      await act(async () => jest.advanceTimersByTimeAsync(20_100));
-      expect(screen.queryByText('Sending Day 2…')).toBeNull();
-      expect(screen.getByText("Sending Day 2's sets…")).toBeOnTheScreen();
-    } finally {
-      jest.useRealTimers();
-    }
+    await act(async () => jest.advanceTimersByTimeAsync(20_100));
+    expect(screen.queryByText('Sending Day 2…')).toBeNull();
+    expect(screen.getByText("Sending Day 2's sets…")).toBeOnTheScreen();
   });
 
   it('End day and send marks what is left skipped or couldn\'t finish, and sends it', async () => {
@@ -479,6 +481,7 @@ describe('on the server week', () => {
   });
 
   it('after Complete, an edit on Logging is sent after the pause', async () => {
+    jest.useFakeTimers();
     const putDayLog = jest.fn(async () => ok);
     await open({ '2:0': lat(3, { difficulty: 'hard' }), '2:1': lat(3, { difficulty: 'easy' }), '2:2': lat(3) }, putDayLog);
 
@@ -488,13 +491,15 @@ describe('on the server week', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: /^Hammer Curl/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'It felt Moderate' }));
-    await new Promise((r) => setTimeout(r, 300));
+    await advance(1_250);
     expect(putDayLog).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    await advance(500);
+    expect(putDayLog).toHaveBeenCalledTimes(2);
     expect(sent(putDayLog, 1).entries[2]).toMatchObject({ slotId: 's3', difficulty: 'moderate' });
   });
 
   it('Send now leaves a day in progress: End Day stays, and a later edit is not sent', async () => {
+    jest.useFakeTimers();
     const putDayLog = jest.fn(async () => ok);
     await open({ '2:0': lat(3) }, putDayLog, { '6:2': 1 });
 
@@ -504,7 +509,7 @@ describe('on the server week', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: /^Lat Pulldown/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'It felt Moderate' }));
-    await new Promise((r) => setTimeout(r, 2500));
+    await advance(60_000);
     expect(putDayLog).toHaveBeenCalledTimes(1);
     await back();
     expect(endHere()).toBeOnTheScreen();

@@ -11,7 +11,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
  * whether it has a profile and weeks, and whether it takes the profile back.
  */
 
-jest.setTimeout(20_000);
 afterEach(teardownApp);
 beforeEach(async () => {
   await AsyncStorage.clear();

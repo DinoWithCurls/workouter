@@ -75,9 +75,9 @@ it('logs the planned sets in one tap each, asks how it felt, then offers an extr
         { weightKg: 7.5, reps: 15 },
       ],
       difficulty: 'hard',
+      restStartedAt: expect.any(Number),
     }),
   );
-  expect((await stored()).restStartedAt).toEqual(expect.any(Number));
 });
 
 it('corrects a logged set, removes one, and the wheels go back to the next set', async () => {

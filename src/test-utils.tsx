@@ -1,4 +1,4 @@
-import { render, type RenderOptions } from '@testing-library/react-native';
+import { act, render, type RenderOptions } from '@testing-library/react-native';
 import React from 'react';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 
@@ -38,6 +38,14 @@ export function renderWithProviders(
     ),
     ...options,
   });
+}
+
+/**
+ * Moves Jest's fake clock on by `ms` in steps, so the app renders between them as it
+ * does on a phone: a timer set by an effect can only start once that render is done.
+ */
+export async function advance(ms: number) {
+  for (let t = 0; t < ms; t += 250) await act(async () => jest.advanceTimersByTimeAsync(Math.min(250, ms - t)));
 }
 
 export * from '@testing-library/react-native';
