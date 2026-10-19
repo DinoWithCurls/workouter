@@ -11,7 +11,7 @@ import { fireEvent, renderWithProviders } from '@/test-utils';
  * which day it lands on when the plan underneath it changes, and that is a
  * question about the screen's own state, not about persistence.
  */
-let mockStoreState: { ready: boolean; plan: Plan | null; draft: WeekDraft | null; weeks: number[] };
+let mockStoreState: { ready: boolean; plan: Plan | null; draft: WeekDraft | null };
 
 jest.mock('@/store/store', () => ({
   useStore: () => mockStoreState,
@@ -64,7 +64,7 @@ const nextWeek: Plan = { ...validPlan, week: validPlan.week + 1 };
 
 describe('WeekScreen day selection', () => {
   it('opens on the first day that is not finished', async () => {
-    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained(), weeks: [validPlan.week] };
+    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained() };
     const { getByRole } = await renderWithProviders(<WeekScreen />);
 
     expect(getByRole('header', { name: 'Day 3 · Legs & Core' })).toBeTruthy(); // the first unfinished
@@ -76,18 +76,13 @@ describe('WeekScreen day selection', () => {
    * must remount `Week` (it is keyed on the week) or the old day stays selected.
    */
   it('lands on day 1 of a freshly imported week', async () => {
-    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained(), weeks: [validPlan.week] };
+    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained() };
     const { rerender, getByRole } = await renderWithProviders(<WeekScreen />);
 
     expect(getByRole('header', { name: 'Day 3 · Legs & Core' })).toBeTruthy();
 
     // What `importPlan` does: swap the plan and hand back an empty draft.
-    mockStoreState = {
-      ready: true,
-      plan: nextWeek,
-      draft: emptyWeekDraft(nextWeek.week),
-      weeks: [validPlan.week, nextWeek.week],
-    };
+    mockStoreState = { ready: true, plan: nextWeek, draft: emptyWeekDraft(nextWeek.week) };
     await rerender(<WeekScreen />);
 
     expect(getByRole('header', { name: `Week ${nextWeek.week}` })).toBeTruthy();
@@ -103,7 +98,7 @@ describe('WeekScreen day selection', () => {
  */
 describe('WeekScreen with nothing on the phone', () => {
   beforeEach(() => {
-    mockStoreState = { ready: true, plan: null, draft: null, weeks: [] };
+    mockStoreState = { ready: true, plan: null, draft: null };
   });
 
   it('waits for the server while it is being read', async () => {

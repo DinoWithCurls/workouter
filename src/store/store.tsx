@@ -50,10 +50,10 @@ async function readDraft(key: string): Promise<WeekDraft | null> {
 }
 
 /**
- * The list of weeks that exist, read from storage rather than React state. Storage
- * is the canonical copy and reading it back cannot lag: two imports in the same tick
- * would otherwise read the same stale list and the second would overwrite the first,
- * orphaning a plan on disk. Shape-checked because callers index and sort this list.
+ * The weeks on the phone, a list GymTracker kept; this app installs over it and starts
+ * on its storage. Read at launch only when there is no current week. Read back from
+ * storage, not state: two imports in the same tick would otherwise read the same list
+ * and the second would drop the first's week. Shape-checked because callers index it.
  */
 async function readWeeks(key: string): Promise<number[]> {
   const stored = await readJson<number[]>(key);
@@ -75,7 +75,6 @@ export type StoreState = {
   /** null until a plan has been imported. */
   plan: Plan | null;
   draft: WeekDraft | null;
-  weeks: number[];
   /**
    * Days edited here that the server has not confirmed yet, by `${week}:${day}`,
    * with a count that moves on every edit. Kept on disk, so a day the server never
@@ -138,7 +137,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [draft, setDraft] = useState<WeekDraft | null>(null);
-  const [weeks, setWeeks] = useState<number[]>([]);
   const [unsent, setUnsent] = useState<Record<string, number>>({});
   const [completed, setCompleted] = useState<string[]>([]);
 
@@ -172,7 +170,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           readJson<string[]>(K.completed),
         ]);
 
-        setWeeks(knownWeeks);
         if (storedUnsent && typeof storedUnsent === 'object') setUnsent(storedUnsent);
         if (Array.isArray(storedCompleted)) {
           finished.current = storedCompleted.filter((k): k is string => typeof k === 'string');
@@ -271,8 +268,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const carried =
           existing && previous ? remapDraftToPlan(previous, next, existing).draft : existing;
 
-        // Computed and persisted here, not inside a setWeeks updater: updaters must be
-        // pure, and React may invoke them twice.
+        // Kept in step with the current week, for the launch fallback (see `readWeeks`).
         const merged = Array.from(new Set([...(await readWeeks(K.weeks)), next.week])).sort(
           (a, b) => a - b,
         );
@@ -288,7 +284,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           [K.draft(next.week), JSON.stringify(draft)],
         ]);
 
-        setWeeks(merged);
         setPlan(next);
         // Re-importing a logged week keeps the log.
         setDraft(draft);
@@ -384,8 +379,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const state = useMemo<StoreState>(
-    () => ({ ready, plan, draft, weeks, unsent, completed }),
-    [ready, plan, draft, weeks, unsent, completed],
+    () => ({ ready, plan, draft, unsent, completed }),
+    [ready, plan, draft, unsent, completed],
   );
 
   return (

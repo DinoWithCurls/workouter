@@ -89,14 +89,15 @@ export const emptyWeekDraft = (week: number): WeekDraft => ({
 });
 
 /**
- * A stored draft in the current shape. Drafts saved before the Logging screen said
- * "done" with `completed: true` and "couldn't complete" as a difficulty; both are
- * outcomes now. Anything else unknown is dropped rather than trusted.
+ * A stored draft in the current shape. GymTracker, the app this one installs over,
+ * saved a week with `completed: true` for done and "couldn't complete" as a
+ * difficulty; both are outcomes here. That conversion reads GymTracker's storage and
+ * can go once no phone starts on it. Anything else unknown is dropped rather than trusted.
  */
 export function normalizeWeekDraft(raw: WeekDraft): WeekDraft {
   const exercises: WeekDraft['exercises'] = {};
   for (const [key, value] of Object.entries(raw.exercises ?? {})) {
-    exercises[key] = normalizeExerciseDraft(value as LegacyExerciseDraft);
+    exercises[key] = normalizeExerciseDraft(value as GymTrackerExerciseDraft);
   }
   const offPlan: NonNullable<WeekDraft['offPlan']> = {};
   for (const [day, entries] of Object.entries(raw.offPlan ?? {})) {
@@ -114,13 +115,13 @@ export function normalizeWeekDraft(raw: WeekDraft): WeekDraft {
   };
 }
 
-type LegacyExerciseDraft = Omit<ExerciseDraft, 'difficulty' | 'outcome'> & {
+type GymTrackerExerciseDraft = Omit<ExerciseDraft, 'difficulty' | 'outcome'> & {
   difficulty?: string;
   outcome?: string;
   completed?: boolean;
 };
 
-function normalizeExerciseDraft(raw: LegacyExerciseDraft): ExerciseDraft {
+function normalizeExerciseDraft(raw: GymTrackerExerciseDraft): ExerciseDraft {
   const { completed, difficulty, outcome, ...rest } = raw;
   const feeling = (FEELINGS as readonly string[]).includes(difficulty ?? '')
     ? (difficulty as Feeling)

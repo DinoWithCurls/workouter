@@ -105,7 +105,18 @@ describe('hydration', () => {
 
     expect(store.state.ready).toBe(true);
     expect(store.state.plan?.week).toBe(3);
-    expect(store.state.weeks).toEqual([3]);
+  });
+
+  it('opens the newest listed week when no week is current, as GymTracker storage can be', async () => {
+    await AsyncStorage.multiSet([
+      [K.weeks, '[3,5,null]'],
+      [K.plan(5), JSON.stringify(planOf(5, 'leg_press'))],
+    ]);
+
+    const store = await mountStore();
+
+    expect(store.state.plan?.week).toBe(5);
+    expect(store.state.draft?.week).toBe(5);
   });
 });
 
@@ -162,15 +173,17 @@ describe('importPlan', () => {
   });
 
   it('registers a new week and makes it current', async () => {
+    await AsyncStorage.setItem(K.weeks, '[7,3]');
     const store = await mountStore();
 
     await act(async () => {
       await store.actions.importPlan(planOf(6, 'leg_press'));
     });
 
-    expect(store.state.weeks).toEqual([6]);
     expect(store.state.plan?.week).toBe(6);
     expect(await AsyncStorage.getItem(K.currentWeek)).toBe('6');
+    // In order, so the launch fallback's newest is the last.
+    expect(await AsyncStorage.getItem(K.weeks)).toBe('[3,6,7]');
   });
 });
 
