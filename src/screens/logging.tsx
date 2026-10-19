@@ -1,13 +1,15 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Diagram } from '@/components/diagrams';
 import { Beads } from '@/components/logging/beads';
 import { EquipmentSheet, HowToSheet } from '@/components/logging/sheets';
+import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
+import { Txt } from '@/components/ui/txt';
 import { Wheel, type WheelDirection } from '@/components/ui/wheel';
 import {
   defaultImplementFor,
@@ -293,9 +295,7 @@ function ExerciseLog({
     backgroundColor: color(tokens.fieldBg),
     boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
   };
-  const label = (text: string) => (
-    <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{text}</Text>
-  );
+  const label = (text: string) => <Txt weight={600} size={14} tone="inkMuted">{text}</Txt>;
 
   return (
     // The top inset comes from context, not a native SafeAreaView: paging remounts
@@ -303,38 +303,18 @@ function ExerciseLog({
     // whole page jumped up under the status bar and back.
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <View style={{ height: 56, paddingHorizontal: 4 }} className="flex-row items-center justify-between">
-        <Pressable
+        <Button
           onPress={onBack}
-          accessibilityRole="button"
           accessibilityLabel={`Back to ${dayTitle(day)}`}
-          style={{ height: 48, paddingHorizontal: 12 }}
-          className="flex-shrink justify-center">
-          <Text numberOfLines={1} style={{ ...font('text', 600), fontSize: 16, color: color(tokens.dayCol) }}>
-            ← {dayTitle(day)}
-          </Text>
-        </Pressable>
+          height={48}
+          style={{ paddingHorizontal: 12 }}
+          className="flex-shrink">
+          <Txt weight={600} size={16} tone={tokens.dayCol} numberOfLines={1}>← {dayTitle(day)}</Txt>
+        </Button>
         <View className="flex-row items-center">
-          <Pressable
-            onPress={() => onPage(real[pos - 1].index)}
-            disabled={pos <= 0}
-            accessibilityRole="button"
-            accessibilityLabel="Previous exercise"
-            style={{ width: 48, height: 48, opacity: pos <= 0 ? 0.3 : 1 }}
-            className="items-center justify-center">
-            <Text style={{ fontSize: 22, color: color('ink') }}>‹</Text>
-          </Pressable>
-          <Text style={{ ...font('num', 400), fontSize: 15, color: color('inkMuted') }}>
-            {pos + 1} / {count}
-          </Text>
-          <Pressable
-            onPress={() => onPage(real[pos + 1].index)}
-            disabled={pos >= count - 1}
-            accessibilityRole="button"
-            accessibilityLabel="Next exercise"
-            style={{ width: 48, height: 48, opacity: pos >= count - 1 ? 0.3 : 1 }}
-            className="items-center justify-center">
-            <Text style={{ fontSize: 22, color: color('ink') }}>›</Text>
-          </Pressable>
+          <PageButton label="Previous exercise" glyph="‹" disabled={pos <= 0} onPress={() => onPage(real[pos - 1].index)} />
+          <Txt num size={15} tone="inkMuted">{pos + 1} / {count}</Txt>
+          <PageButton label="Next exercise" glyph="›" disabled={pos >= count - 1} onPress={() => onPage(real[pos + 1].index)} />
         </View>
       </View>
 
@@ -351,79 +331,60 @@ function ExerciseLog({
             </View>
             <View style={{ gap: 4 }} className="flex-1">
               {offPlan ? (
-                <Text style={{ ...font('text', 700), fontSize: 13, color: color('changed') }}>
+                <Txt weight={700} size={13} tone="changed">
                   {offPlanLabel(insteadOf ? (getPattern(insteadOf.exercise.patternId)?.name ?? insteadOf.exercise.patternId) : undefined)}
-                </Text>
+                </Txt>
               ) : null}
-              <Text
+              <Txt
                 accessibilityRole="header"
-                style={{
-                  ...font('text', tokens.headFw, tokens.headW),
-                  fontSize: 27,
-                  lineHeight: 29,
-                  letterSpacing: -0.27,
-                  color: color('ink'),
-                }}>
+                weight={tokens.headFw}
+                width={tokens.headW}
+                size={27}
+                tone="ink"
+                style={{ lineHeight: 29, letterSpacing: -0.27 }}>
                 {pattern?.name ?? exercise.patternId}
-              </Text>
+              </Txt>
               {pattern?.muscle ? (
-                <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>
-                  {pattern.muscle[0].toUpperCase() + pattern.muscle.slice(1)}
-                </Text>
+                <Txt size={15} tone="inkMuted">{pattern.muscle[0].toUpperCase() + pattern.muscle.slice(1)}</Txt>
               ) : null}
             </View>
           </View>
 
-          <Pressable
+          <Button
             onPress={canChange ? () => setSheet('equipment') : undefined}
             disabled={!canChange}
             accessibilityRole={canChange ? 'button' : 'text'}
             accessibilityHint={canChange ? 'Change the equipment' : undefined}
-            style={{ marginTop: 12, minHeight: 44, gap: 10 }}
-            className="flex-row items-center justify-between">
-            <Text
-              style={{
-                ...font('text', eq.changed ? 600 : 400),
-                fontSize: 15,
-                color: color(eq.changed ? 'changed' : 'inkMuted'),
-              }}
-              className="flex-shrink">
+            style={{ marginTop: 12, minHeight: 44, gap: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Txt weight={eq.changed ? 600 : 400} size={15} tone={eq.changed ? 'changed' : 'inkMuted'} className="flex-shrink">
               {eq.text}
-            </Text>
-            {canChange ? (
-              <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Change</Text>
-            ) : null}
-          </Pressable>
+            </Txt>
+            {canChange ? <Txt weight={600} size={15} tone="ink">Change</Txt> : null}
+          </Button>
 
           <View style={{ marginTop: 4, paddingVertical: 10, gap: 12, ...band }} className="flex-row items-baseline justify-between">
-            <Text numberOfLines={1} style={{ ...font('text', 400), fontSize: 17, color: color('inkMuted') }} className="flex-shrink">
+            <Txt size={17} tone="inkMuted" numberOfLines={1} className="flex-shrink">
               Target{' '}
-              <Text style={{ ...font('num', 600), color: color('ink') }}>{offPlan ? 'none' : targetText(exercise)}</Text>
+              <Txt num weight={600} tone="ink">{offPlan ? 'none' : targetText(exercise)}</Txt>
               {offPlan ? '' : ` · rest ${restSecondsOf(exercise)} s`}
-            </Text>
+            </Txt>
             {planMeasure.weighted && !offPlan ? (
-              <Text numberOfLines={1} style={{ ...font('num', 800, tokens.loadW), fontSize: 30, color: color('ink') }}>
+              <Txt num weight={800} width={tokens.loadW} size={30} tone="ink" numberOfLines={1}>
                 {fw(exercise.targetWeightKg)}
-                <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {planUnit}</Text>
-              </Text>
+                <Txt weight={500} size={15} tone="inkMuted"> {planUnit}</Txt>
+              </Txt>
             ) : null}
           </View>
 
           {exercise.notes ? (
-            <Text style={{ ...font('text', 400), marginTop: 12, fontSize: 16, lineHeight: 23, color: color('note') }}>
-              <Text style={font('text', 700)}>Coach: </Text>
+            <Txt size={16} tone="note" style={{ marginTop: 12, lineHeight: 23 }}>
+              <Txt weight={700}>Coach: </Txt>
               {exercise.notes}
-            </Text>
+            </Txt>
           ) : null}
 
           <Beads beads={beads(planned, sets, working, editIndex, measure)} onPick={onPick} reduceMotion={reduceMotion} />
-          <Pressable
-            onPress={() => backToNext(sets)}
-            accessibilityRole="button"
-            style={{ height: 44, marginTop: 4 }}
-            className="self-start justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>+ Add a set</Text>
-          </Pressable>
+          <Button label="+ Add a set" onPress={() => backToNext(sets)} height={44} style={{ marginTop: 4 }} className="self-start" />
 
           <View style={{ marginTop: 14, gap: 16 }}>
             <View style={{ gap: 8 }}>
@@ -461,29 +422,11 @@ function ExerciseLog({
             />
             {pattern ? (
               <View style={{ gap: 8 }} className="flex-row">
-                <Pressable
-                  onPress={() => setSheet('how')}
-                  accessibilityRole="button"
-                  style={{ ...field, height: 52 }}
-                  className="flex-1 items-center justify-center">
-                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Spot it · cues · video</Text>
-                </Pressable>
+                <FieldButton label="Spot it · cues · video" onPress={() => setSheet('how')} />
                 {swap ? (
-                  <Pressable
-                    onPress={onSwap}
-                    accessibilityRole="button"
-                    style={{ ...field, height: 52 }}
-                    className="flex-1 items-center justify-center">
-                    <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Machine busy? Swap</Text>
-                  </Pressable>
+                  <FieldButton label="Machine busy? Swap" onPress={onSwap} />
                 ) : removable ? (
-                  <Pressable
-                    onPress={onTakeOff}
-                    accessibilityRole="button"
-                    style={{ ...field, height: 52 }}
-                    className="flex-1 items-center justify-center">
-                    <Text style={{ ...font('text', 600), fontSize: 15, color: color('changed') }}>Remove from today</Text>
-                  </Pressable>
+                  <FieldButton label="Remove from today" tone="changed" onPress={onTakeOff} />
                 ) : null}
               </View>
             ) : null}
@@ -508,7 +451,7 @@ function ExerciseLog({
                 accessibilityLabel={`Rest ${rest.text}`}
                 style={{ gap: 10 }}
                 className="flex-row items-center">
-                <Text style={{ ...font('num', 400), fontSize: 14, color: color('inkMuted') }}>Rest</Text>
+                <Txt num size={14} tone="inkMuted">Rest</Txt>
                 <View style={{ height: 3, borderRadius: 2, backgroundColor: color('rule') }} className="flex-1">
                   <View
                     style={{
@@ -519,28 +462,26 @@ function ExerciseLog({
                     }}
                   />
                 </View>
-                <Text numberOfLines={1} style={{ ...font('num', 400), fontSize: 14, color: color('ink') }}>
-                  {rest.text}
-                </Text>
+                <Txt num size={14} tone="ink" numberOfLines={1}>{rest.text}</Txt>
               </View>
             ) : null}
 
             {asking ? (
               <View style={{ gap: 8 }}>
-                <Text style={{ ...font('text', 600), fontSize: 15, textAlign: 'center', color: color('ink') }}>
-                  {feelQuestion(planned)}
-                </Text>
+                <Txt weight={600} size={15} tone="ink" style={{ textAlign: 'center' }}>{feelQuestion(planned)}</Txt>
                 <View style={{ gap: 6 }} className="flex-row">
                   {FEEL_OPTIONS.map((o) => (
-                    <Pressable
+                    <Button
                       key={o.value}
+                      variant="strong"
+                      label={o.label}
+                      weight={700}
+                      size={16}
+                      height={52}
                       onPress={() => patch({ difficulty: o.value })}
-                      accessibilityRole="button"
                       accessibilityLabel={`It felt ${o.label}`}
-                      style={{ height: 52, borderRadius: tokens.rBtn, backgroundColor: color('surfaceStrong') }}
-                      className="flex-1 items-center justify-center">
-                      <Text style={{ ...font('text', 700), fontSize: 16, color: color('ink') }}>{o.label}</Text>
-                    </Pressable>
+                      className="flex-1"
+                    />
                   ))}
                 </View>
               </View>
@@ -589,15 +530,18 @@ function ExerciseLog({
             {/* Its line is kept even when empty, so the wheels above never move under
                 the thumb when it appears; one line always, shrunk to fit if it must. */}
             {measure.weighted ? (
-              <Text
+              <Txt
+                weight={600}
+                size={14}
+                tone="changed"
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
                 accessibilityElementsHidden={!changed}
                 importantForAccessibility={changed ? 'auto' : 'no-hide-descendants'}
-                style={{ ...font('text', 600), fontSize: 14, marginTop: -2, textAlign: 'center', color: color('changed') }}>
+                style={{ marginTop: -2, textAlign: 'center' }}>
                 {changed ?? '\u00a0'}
-              </Text>
+              </Txt>
             ) : null}
 
             <LogSetButton
@@ -611,22 +555,14 @@ function ExerciseLog({
 
             {editing ? (
               <View style={{ marginTop: -4 }} className="flex-row justify-between">
-                <Pressable
+                <Button
+                  label={`Remove set ${editIndex + 1}`}
+                  tone="changed"
                   onPress={onRemove}
-                  accessibilityRole="button"
-                  style={{ height: 44, paddingHorizontal: 6 }}
-                  className="justify-center">
-                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('changed') }}>
-                    Remove set {editIndex + 1}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => backToNext(sets)}
-                  accessibilityRole="button"
-                  style={{ height: 44, paddingHorizontal: 6 }}
-                  className="justify-center">
-                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Cancel</Text>
-                </Pressable>
+                  height={44}
+                  style={{ paddingHorizontal: 6 }}
+                />
+                <Button label="Cancel" onPress={() => backToNext(sets)} height={44} style={{ paddingHorizontal: 6 }} />
               </View>
             ) : null}
           </View>
@@ -677,39 +613,59 @@ function LogSetButton({
   onPress: () => void;
   reduceMotion: boolean;
 }) {
-  const { tokens, size, color, font } = useLook();
+  const { tokens, size } = useLook();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const press = (to: number) => {
     if (!reduceMotion) scale.set(withTiming(to, { duration: 90 }));
   };
-  const fg = color(quiet ? 'ink' : 'actionInk');
-  const text = { ...font('text', tokens.logFw, tokens.logW), fontSize: tokens.logFs, color: fg };
+  const text = { weight: tokens.logFw, width: tokens.logW, size: tokens.logFs, tone: quiet ? 'ink' : 'actionInk', numberOfLines: 1 } as const;
 
   return (
     <Animated.View style={style}>
-      <Pressable
+      <Button
+        variant={quiet ? 'strong' : 'primary'}
         onPress={onPress}
         onPressIn={() => press(0.98)}
         onPressOut={() => press(1)}
         disabled={disabled}
-        accessibilityRole="button"
         accessibilityLabel={`${label}, ${value}`}
-        style={{
-          height: size.logH,
-          borderRadius: tokens.rBtn,
-          paddingHorizontal: 22,
-          backgroundColor: color(quiet ? 'surfaceStrong' : 'action'),
-          opacity: disabled ? 0.5 : 1,
-        }}
-        className="flex-row items-center justify-between">
-        <Text numberOfLines={1} style={text}>
-          {label}
-        </Text>
-        <Text numberOfLines={1} style={{ ...text, ...font('num', tokens.logFw, tokens.logW), fontVariant: ['tabular-nums'] }}>
-          {value}
-        </Text>
-      </Pressable>
+        height={size.logH}
+        style={{ paddingHorizontal: 22, opacity: disabled ? 0.5 : 1, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt {...text}>{label}</Txt>
+        <Txt {...text} num style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
+      </Button>
     </Animated.View>
+  );
+}
+
+/** The pager's ‹ and ›, faded at either end. */
+function PageButton({ label, glyph, disabled, onPress }: { label: string; glyph: string; disabled: boolean; onPress: () => void }) {
+  const { color } = useLook();
+  return (
+    <Button
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={label}
+      height={48}
+      style={{ width: 48, alignItems: 'center', opacity: disabled ? 0.3 : 1 }}>
+      <Text style={{ fontSize: 22, color: color('ink') }}>{glyph}</Text>
+    </Button>
+  );
+}
+
+/** Spot it, Swap and Remove: on the field colour, at the field's corner. */
+function FieldButton({ label, tone, onPress }: { label: string; tone?: 'changed'; onPress: () => void }) {
+  const { tokens } = useLook();
+  return (
+    <Button
+      variant="field"
+      label={label}
+      tone={tone}
+      onPress={onPress}
+      height={52}
+      style={{ borderRadius: tokens.r }}
+      className="flex-1"
+    />
   );
 }
