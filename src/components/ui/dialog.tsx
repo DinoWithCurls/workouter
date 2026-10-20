@@ -1,14 +1,16 @@
 import { vars } from 'nativewind';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
 
 type DialogAction = {
   label: string;
   onPress: () => void;
-  /** `action` paints the label in the look's accent for text (`sigText`): the one action the dialog is for. */
+  /** `action` is the filled button: the one action the dialog is for. */
   tone?: 'default' | 'action';
 };
 
@@ -52,8 +54,7 @@ export function Dialog({
               Pressable would swallow gestures before an inner ScrollView could claim
               them. */}
           <Pressable
-            style={StyleSheet.absoluteFill}
-            className="bg-ink/40"
+            style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
             onPress={onDismiss}
             accessibilityRole="button"
             accessibilityLabel="Dismiss"
@@ -63,30 +64,43 @@ export function Dialog({
               `maxWidth: 400` limits line length on tablets (with `w-full` it is
               min(screen, 400)); it is not a guess about the device. */}
           <View
-            style={{ maxWidth: 400, maxHeight: '85%' }}
-            className="w-full gap-4 rounded-card border-[3px] border-ink bg-surface p-6">
-            <Text className="text-2xl font-black text-ink">{title}</Text>
+            style={{
+              maxWidth: 400,
+              maxHeight: '85%',
+              gap: 16,
+              padding: 20,
+              backgroundColor: color(tokens.sheetBg),
+              borderRadius: tokens.sheetR,
+              boxShadow: tokens.sheetTop ? `inset 0 0 0 1.5px ${color(tokens.sheetTop.paint)}` : undefined,
+            }}
+            className="w-full">
+            <View style={{ gap: 6 }}>
+              <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink" style={{ lineHeight: 25 }}>
+                {title}
+              </Txt>
+              {supportingText ? (
+                <Txt size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>{supportingText}</Txt>
+              ) : null}
+            </View>
 
-            {supportingText ? (
-              <Text className="text-sm font-medium text-ink/70">{supportingText}</Text>
-            ) : null}
+            {children ? <View style={{ gap: 8 }}>{children}</View> : null}
 
-            {children ? <View className="gap-2">{children}</View> : null}
-
-            <View className="flex-row flex-wrap justify-end gap-2">
-              {actions.map((action) => (
-                <Pressable
-                  key={action.label}
-                  onPress={action.onPress}
-                  accessibilityRole="button"
-                  className="min-h-11 min-w-16 items-center justify-center rounded-control border-[3px] border-ink bg-surface-strong px-4 py-2.5">
-                  <Text
-                    className="text-xs font-black tracking-wide text-ink"
-                    style={action.tone === 'action' ? { color: color(tokens.sigText) } : undefined}>
-                    {action.label.toUpperCase()}
-                  </Text>
-                </Pressable>
-              ))}
+            <View style={{ gap: 8 }} className="flex-row">
+              {actions.map((action) =>
+                action.tone === 'action' ? (
+                  <Button key={action.label} variant="primary" label={action.label} weight={700} height={48} onPress={action.onPress} className="flex-1" />
+                ) : (
+                  <Button
+                    key={action.label}
+                    variant="outline"
+                    label={action.label}
+                    height={48}
+                    onPress={action.onPress}
+                    style={{ paddingHorizontal: 16 }}
+                    className={actions.length === 1 ? 'flex-1' : undefined}
+                  />
+                ),
+              )}
             </View>
           </View>
         </View>
@@ -106,14 +120,9 @@ export function DialogOption({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="gap-0.5 rounded-control border-[2.5px] border-ink bg-surface-strong p-4 active:bg-action">
-      <Text className="font-black text-ink">{label}</Text>
-      {description ? (
-        <Text className="text-xs font-medium text-ink/60">{description}</Text>
-      ) : null}
-    </Pressable>
+    <Button variant="strong" onPress={onPress} style={{ alignItems: 'flex-start', paddingVertical: 12, paddingHorizontal: 16, gap: 2 }}>
+      <Txt weight={700} size={16} tone="ink">{label}</Txt>
+      {description ? <Txt size={13} tone="inkMuted" style={{ lineHeight: 18 }}>{description}</Txt> : null}
+    </Button>
   );
 }

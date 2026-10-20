@@ -207,7 +207,7 @@ it('Export sends him to the exercise missing How it felt', async () => {
   await openExport();
   expect(screen.getByText('Rate how it felt first')).toBeOnTheScreen();
   expect(screen.getByText(/1 exercise has sets logged but no difficulty rating: Shrug\./)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'TAKE ME THERE' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Take me there' }));
   expect(screen.getByRole('header', { name: 'Shrug' })).toBeOnTheScreen();
   expect(appNavigation.getCurrentRoute()?.params).toEqual({ day: 1, exerciseIndex: 1 });
 });
@@ -226,7 +226,7 @@ it('Export copies the week as JSON', async () => {
   expect(await screen.findByText('Copied')).toBeOnTheScreen();
   const sent = JSON.parse(copy.mock.calls[0][0]);
   expect(sent).toMatchObject({ week: 3, days: [{ dayNumber: 1, exercises: [{ patternId: 'lateral_raise', difficulty: 'hard' }] }] });
-  await fireEvent.press(screen.getByRole('button', { name: 'DONE' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(screen.queryByText('Copied')).toBeNull();
   copy.mockRestore();
 });
@@ -374,14 +374,14 @@ describe("on a week the server doesn't list", () => {
     ).toBeOnTheScreen();
 
     // Keep going closes it and changes nothing.
-    await press('KEEP GOING');
+    await press('Keep going');
     expect(screen.queryByText('End Day 1 here?')).toBeNull();
     expect(screen.getByText('0 of 2 done')).toBeOnTheScreen();
     expect(endHere()).toBeOnTheScreen();
     expect(JSON.parse((await AsyncStorage.getItem('workouter:completed')) as string)).toEqual([]);
 
     await fireEvent.press(screen.getByRole('button', { name: 'End Day 1 here' }));
-    await press('END DAY AND SEND');
+    await press('End day and send');
     expect(screen.queryByText('End Day 1 here?')).toBeNull();
     expect(endHere()).toBeNull();
     expect(screen.getByText('done')).toBeOnTheScreen();
@@ -472,11 +472,11 @@ describe('on the server week', () => {
       screen.getByText("Face Pull and Hammer Curl will be marked skipped. Lat Pulldown keeps its 2 sets as couldn't finish."),
     ).toBeOnTheScreen();
 
-    await press('KEEP GOING');
+    await press('Keep going');
     expect(putDayLog).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'End Day 2 here' }));
-    await press('END DAY AND SEND');
+    await press('End day and send');
     await waitFor(() => expect(putDayLog).toHaveBeenCalledTimes(1), { timeout: 1000 });
     expect(sent(putDayLog).entries.map((e) => [e.slotId, e.outcome, e.sets.length])).toEqual([
       ['s1', 'incomplete', 2],
