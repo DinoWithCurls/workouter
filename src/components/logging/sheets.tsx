@@ -21,8 +21,10 @@ export function HowToSheet({
   pattern: MovementPattern;
   romCues: readonly string[];
 }) {
-  const { color } = useLook();
+  const { color, tokens } = useLook();
   const body = { size: 16, style: { lineHeight: 24 } };
+  // A field button on a sheet of its own colour has no edge, so there it takes the strong surface.
+  const shape = tokens.fieldBg === tokens.sheetBg ? 'strong' : 'field';
   const { youtube } = pattern;
 
   return (
@@ -39,7 +41,8 @@ export function HowToSheet({
       ))}
       {youtube != null && (
         <Button
-          variant="field"
+          variant={shape}
+          height={52}
           label="Watch on YouTube ↗"
           onPress={() => Linking.openURL(youtube)}
           accessibilityRole="link"
