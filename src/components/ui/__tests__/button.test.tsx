@@ -56,6 +56,20 @@ describe('Button', () => {
     expect(label('Edit')).toMatchObject({ fontWeight: '600', fontSize: 15 });
   });
 
+  it("draws a footer's way back 56 tall at 600 · 16, beside the way on at 700 · 18", async () => {
+    await renderWithProviders(
+      <>
+        <Button variant="outline" kind="back" label="Cancel" onPress={() => {}} />
+        <Button variant="primary" kind="main" label="Save" onPress={() => {}} />
+      </>,
+    );
+    expect(styleOf('Cancel')).toMatchObject({ height: 56, paddingHorizontal: 18 });
+    expect(styleOf('Save').height).toBe(56);
+    const label = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
+    expect(label('Cancel')).toMatchObject({ fontWeight: '600', fontSize: 16 });
+    expect(label('Save')).toMatchObject({ fontWeight: '700', fontSize: 18 });
+  });
+
   it('leaves the height to its content when it is neither a text nor a field button', async () => {
     await renderWithProviders(
       <>

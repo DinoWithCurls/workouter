@@ -1,10 +1,12 @@
 import { useIsRestoring } from '@tanstack/react-query';
 import React, { Fragment, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLibrary } from '@/api/query';
 import type { Library } from '@/api/schema';
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { setLibrary } from '@/data';
 import { useLook } from '@/theme/look';
 
@@ -58,42 +60,31 @@ export function LibraryGate({ gate, children }: { gate: LibraryState; children: 
 }
 
 function ServerNeeded({ onRetry, trying }: { onRetry: () => void; trying: boolean }) {
-  const { tokens, color, font } = useLook();
+  const { tokens } = useLook();
   return (
     <SafeAreaView className="flex-1 justify-center bg-ground p-8">
       <View style={{ gap: 12 }}>
-        <Text
+        <Txt
           accessibilityRole="header"
-          style={{
-            ...font('text', tokens.titleFw, tokens.titleW),
-            fontSize: tokens.titleFs,
-            lineHeight: tokens.titleFs * 1.1,
-            letterSpacing: -0.01 * tokens.titleFs,
-            color: color('ink'),
-          }}>
+          weight={tokens.titleFw}
+          width={tokens.titleW}
+          size={tokens.titleFs}
+          tone="ink"
+          style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
           Can’t reach the server
-        </Text>
-        <Text style={{ ...font('text', 400), fontSize: 16, lineHeight: 24, color: color('inkMuted') }}>
+        </Txt>
+        <Txt size={16} tone="inkMuted" style={{ lineHeight: 24 }}>
           This phone needs the server once to load the movement list. Check the connection and try again.
-        </Text>
+        </Txt>
       </View>
-      <Pressable
-        onPress={onRetry}
+      <Button
+        variant="primary"
+        kind="main"
+        label={trying ? 'Trying…' : 'Try again'}
         disabled={trying}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: trying }}
-        style={{
-          height: 52,
-          marginTop: 24,
-          backgroundColor: color('action'),
-          borderRadius: tokens.rBtn,
-          opacity: trying ? 0.6 : 1,
-        }}
-        className="items-center justify-center">
-        <Text style={{ ...font('text', 700), fontSize: 15, color: color('actionInk') }}>
-          {trying ? 'Trying…' : 'Try again'}
-        </Text>
-      </Pressable>
+        onPress={onRetry}
+        style={{ marginTop: 24 }}
+      />
     </SafeAreaView>
   );
 }

@@ -48,6 +48,16 @@ it('picks one muscle at a time: All lets go when another is picked', async () =>
   expect(screen.getByRole('radio', { name: 'All' })).not.toBeChecked();
 });
 
+it("doesn't list a movement the day already has", async () => {
+  await seed();
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('tab', { name: /^Day 2,/ }));
+  await fireEvent.press(button('+ Add off-plan'));
+  // Day 2 plans Lat Pulldown; the rest of the back is still offered.
+  expect(button(/^Bicep Curl, Arms/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Lat Pulldown,/ })).toBeNull();
+});
+
 it('adds an exercise from Week, logs it, and Week shows it as off-plan', async () => {
   await seed();
   await renderApp();

@@ -93,9 +93,9 @@ function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day
 
       <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 14 + bottom, gap: 8 }} className="flex-row">
         {day && draft && !hasSets(day, draft) ? (
-          <Button variant="outline" label="Plan again" size={16} onPress={() => setAsking(true)} height={60} style={{ paddingHorizontal: 18 }} />
+          <Button variant="outline" kind="back" label="Plan again" onPress={() => setAsking(true)} />
         ) : null}
-        <Button variant="primary" label="Got it" weight={700} size={18} onPress={gotIt} height={60} className="flex-1" />
+        <Button variant="primary" kind="main" label="Got it" onPress={gotIt} className="flex-1" />
       </View>
 
       <Dialog

@@ -331,12 +331,12 @@ describe('Plan again and Re-plan', () => {
     expect(screen.getByText('Plan Day 2 again from scratch?')).toBeOnTheScreen();
     expect(screen.getByText("The coach replaces today's plan.")).toBeOnTheScreen();
 
-    await press('KEEP IT');
+    await press('Keep it');
     expect(world.planDays).not.toHaveBeenCalled();
 
     await menu();
     await press('Re-plan Day 2');
-    await press('PLAN AGAIN');
+    await press('Plan again');
     await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String), undefined));
     await waitFor(() => expect(route()).toMatchObject({ name: 'Planning', params: { week: 6, day: 2 } }));
   });
@@ -350,10 +350,11 @@ describe('Plan again and Re-plan', () => {
     await press('Plan again');
     expect(screen.getByText('Plan Day 2 again from scratch?')).toBeOnTheScreen();
     expect(screen.getByText('The coach replaces this plan.')).toBeOnTheScreen();
-    await press('KEEP IT');
+    await press('Keep it');
     expect(world.planDays).not.toHaveBeenCalled();
     await press('Plan again');
-    await press('PLAN AGAIN');
+    // The footer's button and the dialog's share a name now; the dialog is drawn last.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Plan again' }).at(-1)!);
     await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String), undefined));
     await waitFor(() => expect(route()?.name).toBe('Planning'));
   });
@@ -405,7 +406,7 @@ describe('Start Week', () => {
     await press('Start Week 7');
     expect(screen.getByText('Start Week 7?')).toBeOnTheScreen();
     expect(screen.getByText('Its Day 1 is planned now. Days of Week 6 not trained stay in History as not logged.')).toBeOnTheScreen();
-    await press('NOT NOW');
+    await press('Not now');
     expect(world.planDays).not.toHaveBeenCalled();
     expect(screen.getByText(text)).toBeOnTheScreen();
 
@@ -447,7 +448,7 @@ describe('Start Week', () => {
     expect(screen.getByText('Loads go up where you\'ve earned it.')).toBeOnTheScreen();
     expect(screen.getByText('For pain or real soreness, not a missed day. Lighter loads, 12-15 reps.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'START WEEK 7' })).toBeNull();
-    await press('NOT NOW');
+    await press('Not now');
     expect(world.planDays).not.toHaveBeenCalled();
     expect(screen.queryByText('Start Week 7?')).toBeNull();
   });

@@ -162,7 +162,7 @@ describe('GymTracker’s week on this app, before the server has a week', () => 
     await openSettings();
     await fireEvent.press(screen.getByRole('button', { name: /^Export this week's log/ }));
     expect(screen.getByText(/1 exercise has sets logged but no difficulty rating: Shrug\./)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'TAKE ME THERE' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Take me there' }));
     expect(screen.getByRole('header', { name: 'Shrug' })).toBeOnTheScreen();
     await fireEvent.press(within(screen.getByLabelText('How it felt')).getByRole('radio', { name: 'Hard' }));
 

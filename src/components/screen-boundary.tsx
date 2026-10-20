@@ -1,9 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import app from '../../app.json';
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { setsLogged } from '@/store/log';
 import { crashDetails, dayOf, recoveryTitle, type RecoveryRoute, savedSentence } from '@/store/recovery';
 import { readStoredDraft, useStore, useStoreActions } from '@/store/store';
@@ -84,7 +86,7 @@ function Recovery({
   route: RecoveryRoute;
   onRetry: () => void;
 }) {
-  const { tokens, color, font } = useLook();
+  const { tokens } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const { ready } = useStore();
   const { flushDraft } = useStoreActions();
@@ -135,32 +137,26 @@ function Recovery({
   return (
     <View style={{ paddingTop: top, paddingBottom: 16 + bottom, paddingHorizontal: 20 }} className="flex-1 bg-ground">
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 14 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 30, lineHeight: 33, color: color('ink') }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={30} tone="ink" style={{ lineHeight: 33 }}>
           {recoveryTitle(route)}
-        </Text>
+        </Txt>
         {saved ? (
-          <Text style={{ ...font('text', 400), fontSize: 17, lineHeight: 25.5, color: color('ink') }}>{saved}</Text>
+          <Txt size={17} tone="ink" style={{ lineHeight: 25.5 }}>
+            {saved}
+          </Txt>
         ) : null}
-        <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22.5, color: color('inkMuted') }}>
+        <Txt size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>
           Trying again usually fixes it. If it keeps happening, copy the details for a bug report.
-        </Text>
+        </Txt>
       </ScrollView>
 
       <View style={{ gap: 8 }}>
-        <Pressable
-          onPress={onRetry}
-          accessibilityRole="button"
-          style={{ height: 60, borderRadius: tokens.rBtn, backgroundColor: color('action') }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 700), fontSize: 18, color: color('actionInk') }}>Try again</Text>
-        </Pressable>
-        <Pressable onPress={onCopy} accessibilityRole="button" style={{ height: 52 }} className="items-center justify-center">
-          <Text accessibilityLiveRegion="polite" style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>
+        <Button variant="primary" kind="main" label="Try again" onPress={onRetry} />
+        <Button onPress={onCopy} height={52} style={{ alignItems: 'center' }}>
+          <Txt accessibilityLiveRegion="polite" weight={600} size={15} tone="ink">
             {copy === 'copied' ? 'Copied. Paste it into a bug report.' : copy === 'failed' ? "Couldn't copy" : 'Copy details'}
-          </Text>
-        </Pressable>
+          </Txt>
+        </Button>
       </View>
     </View>
   );

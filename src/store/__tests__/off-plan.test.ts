@@ -34,7 +34,7 @@ describe('offPlanOptions from the server', () => {
   ]);
 
   it('lists what the coach allows, by name, with the last load and when', () => {
-    const got = offPlanOptions(source, 'pull', validPlan, none);
+    const got = offPlanOptions(source, 'pull', validPlan, none, 2);
     expect(got.map((o) => [o.name, o.last, o.when])).toEqual([
       ['Bicep Curl', '10 kg', 'last, this week'],
       ['Elliptical', '', ''],
@@ -46,13 +46,41 @@ describe('offPlanOptions from the server', () => {
   });
 
   it('starts a picked movement at its last load, on what it was last done on', () => {
-    const face = offPlanOptions(source, 'pull', validPlan, none).find((o) => o.patternId === 'face_pull')!;
+    const face = offPlanOptions(source, 'pull', validPlan, none, 2).find((o) => o.patternId === 'face_pull')!;
     expect(entryFor(face)).toEqual({ patternId: 'face_pull', implement: 'pin_stack', startWeightKg: 15 });
     expect(entryFor(face, 1)).toEqual({ patternId: 'face_pull', implement: 'pin_stack', insteadOf: 1, startWeightKg: 15 });
   });
 
-  it('leaves out the movement being swapped', () => {
-    expect(offPlanOptions(source, 'pull', validPlan, none, 'face_pull').map((o) => o.patternId)).not.toContain('face_pull');
+  describe('a day never holds the same exercise twice', () => {
+    const withDay = server([
+      { patternId: 'lat_pulldown', implements: ['pin_stack'] },
+      { patternId: 'face_pull', implements: ['pin_stack'] },
+      { patternId: 'bicep_curl', implements: ['dumbbell'] },
+    ]);
+    const ids = (got: ReturnType<typeof offPlanOptions>) => got.map((o) => o.patternId);
+
+    it('leaves out what the plan has on the day, and offers it on another day', () => {
+      expect(ids(offPlanOptions(withDay, 'pull', validPlan, none, 2))).toEqual(['bicep_curl', 'face_pull']);
+      expect(ids(offPlanOptions(withDay, 'pull', validPlan, none, 5))).toContain('lat_pulldown');
+    });
+
+    it('leaves out what was already added off-plan to the day, and offers it on another day', () => {
+      const added: WeekDraft = { ...none, offPlan: { '2': [{ id: 'x1', patternId: 'face_pull', implement: 'pin_stack' }] } };
+      expect(ids(offPlanOptions(withDay, 'pull', validPlan, added, 2))).toEqual(['bicep_curl']);
+      expect(ids(offPlanOptions(withDay, 'pull', validPlan, added, 1))).toContain('face_pull');
+    });
+
+    it('in a swap, leaves out the swapped one and everything else on the day', () => {
+      const added: WeekDraft = { ...none, offPlan: { '1': [{ id: 'x1', patternId: 'bicep_curl', implement: 'dumbbell' }] } };
+      // Day 1 plans Lateral Raise and Shrug; Bicep Curl was added to it.
+      const day1 = server([
+        { patternId: 'lateral_raise', implements: ['dumbbell'] },
+        { patternId: 'shrug', implements: ['dumbbell'] },
+        { patternId: 'bicep_curl', implements: ['dumbbell'] },
+        { patternId: 'face_pull', implements: ['pin_stack'] },
+      ]);
+      expect(ids(offPlanOptions(day1, 'pull', validPlan, added, 1))).toEqual(['face_pull']);
+    });
   });
 
   it('prefers what was logged this week on this phone, reps included', () => {
@@ -61,21 +89,21 @@ describe('offPlanOptions from the server', () => {
       exercises: { [exerciseKey(1, 'x1')]: { sets: [{ weightKg: 20, reps: 12 }], notes: '', restStartedAt: 5 } },
       offPlan: { '1': [{ id: 'x1', patternId: 'face_pull', implement: 'pin_stack' }] },
     };
-    const face = offPlanOptions(source, 'pull', validPlan, d).find((o) => o.patternId === 'face_pull')!;
+    const face = offPlanOptions(source, 'pull', validPlan, d, 2).find((o) => o.patternId === 'face_pull')!;
     expect(face).toMatchObject({ last: '20 × 12', when: 'last, this week', startWeightKg: 20 });
   });
 });
 
 describe('offPlanOptions from the library', () => {
   it("lists the day type's muscles and cardio, and claims no history it can't know", () => {
-    const got = offPlanOptions({ kind: 'library' }, 'pull', validPlan, none);
+    const got = offPlanOptions({ kind: 'library' }, 'pull', validPlan, none, 2);
     const muscles = new Set(got.map((o) => o.muscle));
     expect([...muscles].sort()).toEqual(['Arms', 'Back', 'Cardio', 'Forearms', 'Shoulders']);
     expect(got.every((o) => o.last === '' && o.when === '')).toBe(true);
   });
 
   it('lists everything for a day of no known type', () => {
-    expect(offPlanOptions({ kind: 'library' }, 'neutral', validPlan, none).some((o) => o.muscle === 'Legs')).toBe(true);
+    expect(offPlanOptions({ kind: 'library' }, 'neutral', validPlan, none, 2).some((o) => o.muscle === 'Legs')).toBe(true);
   });
 });
 
@@ -95,7 +123,7 @@ describe('lastThisWeek', () => {
 });
 
 describe('chips and search', () => {
-  const options = offPlanOptions({ kind: 'library' }, 'pull', validPlan, none);
+  const options = offPlanOptions({ kind: 'library' }, 'pull', validPlan, none, 2);
 
   it('are All, then the muscles in the list, in a fixed order', () => {
     expect(muscleChips(options)).toEqual(['All', 'Back', 'Shoulders', 'Arms', 'Forearms', 'Cardio']);

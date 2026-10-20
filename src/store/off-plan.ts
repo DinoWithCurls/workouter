@@ -10,7 +10,7 @@ import {
 import type { Plan } from '@/schema';
 import type { DayTint } from '@/theme/palettes';
 
-import { dayItems, exerciseKey, offPlanExercise, type OffPlanEntry, type WeekDraft } from './log';
+import { dayItems, exerciseKey, offPlanExercise, offPlanOf, type OffPlanEntry, type WeekDraft } from './log';
 import { fw, measureOf, setText } from './logging';
 
 /**
@@ -77,16 +77,21 @@ const implementOf = (patternId: string, last?: string): ImplementId | undefined 
 
 /**
  * Every movement this day offers, by name. From the server, what the coach allows;
- * without it, the library's movements for the day's type. `excluding` is the planned
- * movement being swapped out.
+ * without it, the library's movements for the day's type. A day never holds the same
+ * movement twice, so what the day already has, planned or added, is left out; a swap's
+ * planned movement is left out because it is on the day.
  */
 export function offPlanOptions(
   source: OffPlanSource,
   tint: DayTint,
   plan: Plan,
   draft: WeekDraft,
-  excluding?: string,
+  dayNumber: number,
 ): OffPlanOption[] {
+  const onDay = new Set([
+    ...(plan.days.find((d) => d.dayNumber === dayNumber)?.exercises ?? []).map((e) => e.patternId),
+    ...offPlanOf(draft, dayNumber).map((e) => e.patternId),
+  ]);
   const known = (id: string): MovementPattern | undefined => getPattern(id);
   const fromServer =
     source.kind === 'server'
@@ -96,7 +101,7 @@ export function offPlanOptions(
         ).map((pattern) => ({ pattern, server: undefined }));
 
   return fromServer
-    .filter((o): o is typeof o & { pattern: MovementPattern } => o.pattern != null && o.pattern.id !== excluding)
+    .filter((o): o is typeof o & { pattern: MovementPattern } => o.pattern != null && !onDay.has(o.pattern.id))
     .map(({ pattern, server }): OffPlanOption => {
       const mine = lastThisWeek(plan, draft, pattern.id);
       const theirs = server?.last;

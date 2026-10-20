@@ -66,7 +66,6 @@ function Planning({ week, day }: { week: number; day: number }) {
         ? 'Planned. Look it over before you train.'
         : 'Planning stopped.';
 
-  const big = { weight: 700, size: 18, height: 60 };
   const aside = (text: string) => (
     <Txt size={14} tone="inkMuted" style={{ paddingBottom: 4 }} className="text-center">
       {text}
@@ -98,19 +97,19 @@ function Planning({ week, day }: { week: number; day: number }) {
 
       <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 14 + bottom, gap: 6 }}>
         {!entry ? (
-          <Button variant="primary" label="Plan this day" {...big} onPress={() => starter.run(week, day)} />
+          <Button variant="primary" label="Plan this day" kind="main" onPress={() => starter.run(week, day)} />
         ) : outcome.kind === 'running' ? (
           <>
             {aside("You can leave. Week shows when it's ready.")}
-            <Button variant="outline" label="Leave it running" {...big} onPress={() => navigation.goBack()} />
+            <Button variant="outline" kind="back" label="Leave it running" onPress={() => navigation.goBack()} />
           </>
         ) : outcome.kind === 'ready' ? (
-          <Button variant="primary" label={`Look over Day ${day}`} {...big} onPress={() => navigation.replace('Review', { week, day })} />
+          <Button variant="primary" label={`Look over Day ${day}`} kind="main" onPress={() => navigation.replace('Review', { week, day })} />
         ) : (
           <>
             {/* The reason, unless the timeline's last step already says it. */}
             {outcome.steps.some((s) => s.text.includes(outcome.text)) ? null : aside(outcome.text)}
-            <Button variant="primary" label="Try again" {...big} onPress={() => starter.run(week, day)} />
+            <Button variant="primary" label="Try again" kind="main" onPress={() => starter.run(week, day)} />
           </>
         )}
       </View>

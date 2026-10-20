@@ -287,8 +287,6 @@ function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () =>
         ) : null}
       </View>
       <Pair
-        height={52}
-        size={16}
         back={{ label: 'Back', onPress: onBack }}
         go={{ label: copied ? 'Copied' : `Copy all ${issues.length} for the coach`, onPress: copyAll }}
       />
@@ -299,11 +297,11 @@ function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () =>
 type PairButton = { label: string; onPress: () => void; disabled?: boolean; accessibilityState?: AccessibilityState };
 
 /** The quieter way back, and the way on across the rest. */
-function Pair({ back, go, height = 56, size = 17 }: { back: PairButton; go: PairButton; height?: number; size?: number }) {
+function Pair({ back, go }: { back: PairButton; go: PairButton }) {
   return (
     <View style={{ gap: 8 }} className="flex-row">
-      <Button variant="outline" {...back} height={height} style={{ paddingHorizontal: 16 }} />
-      <Button variant="primary" {...go} weight={700} size={size} height={height} className="flex-1" />
+      <Button variant="outline" kind="back" {...back} />
+      <Button variant="primary" kind="main" {...go} className="flex-1" />
     </View>
   );
 }
