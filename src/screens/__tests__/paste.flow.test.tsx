@@ -121,6 +121,23 @@ const usePlan = () => screen.getByRole('button', { name: /Use this plan|Saving/ 
 const phonePlan = async () => JSON.parse((await AsyncStorage.getItem('workouter:plan:6')) as string) as Plan;
 
 describe('a plan that is valid', () => {
+  it('offers a file or a check, and writes out eight findings before "and n more"', async () => {
+    await seedLog();
+    const { client, checkPlan } = makeServer(makeWorld());
+    checkPlan.mockResolvedValue({
+      findings: Array.from({ length: 9 }, (_, i) => ({ severity: 'warn', check: 'rungs', where: `day 1 · ${i}`, message: `Finding ${i + 1}.` })),
+    });
+    const box = await openPaste(client);
+    expect(screen.getByRole('button', { name: 'Open a file' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Check the plan' })).toBeDisabled();
+
+    await paste(box, JSON.stringify(pasted));
+    await check();
+    expect(await screen.findByText('Finding 8.')).toBeOnTheScreen();
+    expect(screen.queryByText('Finding 9.')).toBeNull();
+    expect(screen.getByText('and 1 more')).toBeOnTheScreen();
+  });
+
   it('shows what it is and what the server says, then stores it on the server and the week shows it, the logged set kept off-plan', async () => {
     await seedLog();
     const world = makeWorld();

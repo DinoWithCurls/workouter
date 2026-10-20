@@ -73,6 +73,25 @@ async function openFromSettings() {
   await screen.findByRole('header', { name: 'workouter' });
 }
 
+describe('when the profile cannot be read', () => {
+  it('says so, asks again on Try again, and Cancel goes back', async () => {
+    // A refusal, so the query fails at once rather than after its retries.
+    const profile = jest.fn().mockRejectedValue(new ApiError(401, 'unauthorized', 'Not allowed.'));
+    const { client } = makeServer({ profile });
+    await renderApp(client);
+    await act(async () => appNavigation.navigate('Tabs', { screen: 'You', params: { screen: 'YouHome' } }));
+    await press('Settings');
+    await press(/Run first-time setup/);
+
+    expect(await screen.findByText("Can't reach the server to read your profile.")).toBeOnTheScreen();
+    const asked = profile.mock.calls.length;
+    await press('Try again');
+    await waitFor(() => expect(profile.mock.calls.length).toBeGreaterThan(asked));
+    await press('Cancel');
+    await waitFor(() => expect(route()?.name).toBe('Settings'));
+  });
+});
+
 describe('when it opens by itself', () => {
   it('opens on launch when the server has no profile, and Cancel leaves it without writing', async () => {
     const { client, putProfile } = makeServer({ profile: () => Promise.reject(NO_PROFILE) });

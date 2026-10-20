@@ -1,8 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWeeks } from '@/api/query';
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { historyWeeks, type HistoryWeek } from '@/store/history';
 import { useStore } from '@/store/store';
 import { sepLineStyle } from '@/theme/looks';
@@ -16,12 +18,12 @@ import { useLook } from '@/theme/look';
  */
 export default function HistoryScreen() {
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const weeks = useWeeks();
   const current = useStore().plan?.week;
   const rows = historyWeeks(weeks.data, current);
   const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
-  const body = { ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('inkMuted') };
+  const body = { size: 15, tone: 'inkMuted', style: { lineHeight: 22 } } as const;
 
   const open = (w: HistoryWeek) =>
     w.current ? navigation.navigate('Tabs', { screen: 'Week' }) : navigation.navigate('HistoryWeek', { week: w.week });
@@ -30,17 +32,15 @@ export default function HistoryScreen() {
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
         <View style={{ minHeight: 52, ...headRule }} className="justify-center">
-          <Text
+          <Txt
             accessibilityRole="header"
-            style={{
-              ...font('text', tokens.titleFw, tokens.titleW),
-              fontSize: tokens.titleFs,
-              lineHeight: tokens.titleFs * 1.1,
-              letterSpacing: -0.01 * tokens.titleFs,
-              color: color('ink'),
-            }}>
+            weight={tokens.titleFw}
+            width={tokens.titleW}
+            size={tokens.titleFs}
+            tone="ink"
+            style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
             History
-          </Text>
+          </Txt>
         </View>
 
         {rows.length > 0 ? (
@@ -62,31 +62,25 @@ export default function HistoryScreen() {
                 className="flex-row items-center justify-between">
                 <View style={{ gap: 3 }} className="flex-shrink">
                   <View style={{ gap: 8 }} className="flex-row items-baseline">
-                    <Text style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 20, color: color('ink') }}>
+                    <Txt weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink">
                       Week {w.week}
-                    </Text>
-                    {w.kind ? (
-                      <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{w.kind}</Text>
-                    ) : null}
-                    {w.current ? (
-                      <Text style={{ ...font('text', 700), fontSize: 13, color: color(tokens.sigText) }}>this week</Text>
-                    ) : null}
+                    </Txt>
+                    {w.kind ? <Txt size={15} tone="inkMuted">{w.kind}</Txt> : null}
+                    {w.current ? <Txt weight={700} size={13} tone={tokens.sigText}>this week</Txt> : null}
                   </View>
-                  <Text style={{ ...font('num', 400), fontSize: 14, color: color('inkMuted') }}>{w.line}</Text>
+                  <Txt num size={14} tone="inkMuted">{w.line}</Txt>
                 </View>
-                <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
+                <Txt size={20} tone="inkMuted">›</Txt>
               </Pressable>
             ))}
           </View>
         ) : weeks.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Text style={body}>Can’t reach the server, and this phone hasn’t read your weeks yet.</Text>
-            <Pressable onPress={() => void weeks.refetch()} accessibilityRole="button" style={{ height: 48 }} className="justify-center self-start">
-              <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Try again</Text>
-            </Pressable>
+            <Txt {...body}>Can’t reach the server, and this phone hasn’t read your weeks yet.</Txt>
+            <Button label="Try again" onPress={() => void weeks.refetch()} className="self-start" />
           </View>
         ) : weeks.isSuccess ? (
-          <Text style={{ ...body, marginTop: 16 }}>No weeks yet. A week shows up here once it’s planned.</Text>
+          <Txt {...body} style={{ ...body.style, marginTop: 16 }}>No weeks yet. A week shows up here once it’s planned.</Txt>
         ) : null}
       </ScrollView>
     </SafeAreaView>

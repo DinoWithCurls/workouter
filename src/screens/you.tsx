@@ -1,9 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useProfile, useProfileView, useSaveProfile, useWeeks, type ProfileEdit } from '@/api/query';
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { YouSheet, type Edit } from '@/components/you/sheets';
 import { localDate } from '@/store/profile-edit';
 import { newestPlanned } from '@/sync/server-sync';
@@ -32,7 +34,7 @@ import { useLook } from '@/theme/look';
  */
 export default function YouScreen() {
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const stored = useProfile();
   const view = useProfileView();
   const save = useSaveProfile();
@@ -57,8 +59,13 @@ export default function YouScreen() {
   const run = (change: ProfileEdit) => save.mutate(change, { onSuccess: () => setEdit(null) });
   const cleared = clearedCards(p);
   const rows = profileRows(p);
-  const muted = { ...font('text', 400), fontSize: 14, lineHeight: 20, color: color('inkMuted') };
-  const section = { ...font('text', tokens.titleFw, tokens.headW), fontSize: 20, color: color('ink') };
+  const muted = { size: 14, tone: 'inkMuted', style: { lineHeight: 20 } } as const;
+  const section = (text: string, marginTop: number) => (
+    <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink" style={{ marginTop }}>
+      {text}
+    </Txt>
+  );
+  const sub = (text: string) => <Txt {...muted} style={{ ...muted.style, marginTop: 4 }}>{text}</Txt>;
   const row = { minHeight: 52, gap: 12, ...sepLineStyle(tokens, color('rule')) };
 
   return (
@@ -67,40 +74,33 @@ export default function YouScreen() {
         <View
           style={{ minHeight: 52, borderBottomWidth: tokens.headRule, borderBottomColor: color('ink') }}
           className="flex-row items-center justify-between">
-          <Text
+          <Txt
             accessibilityRole="header"
-            style={{
-              ...font('text', tokens.titleFw, tokens.titleW),
-              fontSize: tokens.titleFs,
-              lineHeight: tokens.titleFs,
-              color: color('ink'),
-            }}>
+            weight={tokens.titleFw}
+            width={tokens.titleW}
+            size={tokens.titleFs}
+            tone="ink"
+            style={{ lineHeight: tokens.titleFs }}>
             You
-          </Text>
-          <Pressable
+          </Txt>
+          <Button
+            label="Settings"
+            tone="inkMuted"
             onPress={() => navigation.navigate('Tabs', { screen: 'You', params: { screen: 'Settings' } })}
-            accessibilityRole="button"
-            style={{ height: 48, paddingHorizontal: 4 }}
-            className="justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>Settings</Text>
-          </Pressable>
+          />
         </View>
 
         {!p && stored.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Text style={muted}>Can’t reach the server, and this phone hasn’t read your profile yet.</Text>
-            <Pressable onPress={() => void Promise.all([stored.refetch(), view.refetch()])} accessibilityRole="button" style={{ height: 48 }} className="justify-center self-start">
-              <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Try again</Text>
-            </Pressable>
+            <Txt {...muted}>Can’t reach the server, and this phone hasn’t read your profile yet.</Txt>
+            <Button label="Try again" onPress={() => void Promise.all([stored.refetch(), view.refetch()])} className="self-start" />
           </View>
         ) : null}
 
         {p ? (
           <>
-            <Text accessibilityRole="header" style={{ ...section, marginTop: 18 }}>
-              Right now
-            </Text>
-            <Text style={{ ...muted, marginTop: 4 }}>The coach reads everything here before every plan.</Text>
+            {section('Right now', 18)}
+            {sub('The coach reads everything here before every plan.')}
 
             <View style={{ marginTop: 12, gap: 10 }}>
               {rightNowCards(p, names).map((c) => (
@@ -110,32 +110,28 @@ export default function YouScreen() {
 
             <View style={{ ...row, paddingVertical: 8 }} className="mt-2 flex-row items-center justify-between">
               <View className="flex-1">
-                <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>
-                  {awayText(p, today)}
-                </Text>
-                {away?.note ? <Text style={muted}>{away.note}</Text> : null}
+                <Txt weight={600} size={16} tone="ink">{awayText(p, today)}</Txt>
+                {away?.note ? <Txt {...muted}>{away.note}</Txt> : null}
               </View>
               {canEdit ? (
                 <View className="flex-row" style={{ gap: 8 }}>
-                  <CardButton label={away ? 'Change' : 'Add time away'} onPress={() => open({ kind: 'away' })} />
-                  {away ? <CardButton label="Clear" onPress={() => open({ kind: 'clearAway' })} /> : null}
+                  <Button variant="outline" kind="inCard" label={away ? 'Change' : 'Add time away'} onPress={() => open({ kind: 'away' })} />
+                  {away ? <Button variant="outline" kind="inCard" label="Clear" onPress={() => open({ kind: 'clearAway' })} /> : null}
                 </View>
               ) : null}
             </View>
 
             {canEdit ? (
               <View className="flex-row" style={{ gap: 8, marginTop: 8 }}>
-                <WideButton label="Something hurts" onPress={() => open({ kind: 'newIssue' })} />
-                <WideButton label="Add a hold" onPress={() => open({ kind: 'newHold' })} />
+                <Button variant="field" label="Something hurts" onPress={() => open({ kind: 'newIssue' })} className="flex-1" />
+                <Button variant="field" label="Add a hold" onPress={() => open({ kind: 'newHold' })} className="flex-1" />
               </View>
             ) : null}
 
             {alwaysCards(p, names).length > 0 ? (
               <>
-                <Text accessibilityRole="header" style={{ ...section, marginTop: 28 }}>
-                  Always
-                </Text>
-                <Text style={{ ...muted, marginTop: 4 }}>Stays this way until you change it.</Text>
+                {section('Always', 28)}
+                {sub('Stays this way until you change it.')}
                 <View style={{ marginTop: 12, gap: 10 }}>
                   {alwaysCards(p, names).map((c) => (
                     <ConstraintCard key={c.key} card={c} actions={canEdit ? cardActions(c, open) : []} />
@@ -146,16 +142,14 @@ export default function YouScreen() {
 
             {cleared.length > 0 ? (
               <>
-                <Pressable
+                <Button
                   onPress={() => setShowCleared((v) => !v)}
-                  accessibilityRole="button"
                   accessibilityLabel={`Cleared (${cleared.length})`}
                   accessibilityState={{ expanded: showCleared }}
-                  style={{ minHeight: 48 }}
-                  className="flex-row items-center justify-between">
-                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>Cleared ({cleared.length})</Text>
-                  <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>{showCleared ? 'Hide' : 'Show'}</Text>
-                </Pressable>
+                  style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Txt weight={600} size={15} tone="inkMuted">Cleared ({cleared.length})</Txt>
+                  <Txt weight={700} size={15} tone="ink">{showCleared ? 'Hide' : 'Show'}</Txt>
+                </Button>
                 {showCleared ? (
                   <View style={{ gap: 10 }}>
                     {cleared.map((c) => (
@@ -166,10 +160,8 @@ export default function YouScreen() {
               </>
             ) : null}
 
-            <Text accessibilityRole="header" style={{ ...section, marginTop: 28 }}>
-              Profile
-            </Text>
-            <Text style={{ ...muted, marginTop: 4 }}>Every change is kept, so the coach knows what was true in any week.</Text>
+            {section('Profile', 28)}
+            {sub('Every change is kept, so the coach knows what was true in any week.')}
 
             {rows.map((r, i) => {
               // A short value sits on the label's line; a long one under it, left-aligned.
@@ -180,21 +172,15 @@ export default function YouScreen() {
                   <View
                     style={{ gap: stacked ? 4 : 12 }}
                     className={stacked ? 'flex-1 justify-center' : 'flex-1 flex-row items-center justify-between'}>
-                    <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{r.label}</Text>
-                    <Text
-                      style={{
-                        ...font('text', 600),
-                        fontSize: 16,
-                        lineHeight: 22,
-                        color: color(r.value ? 'ink' : 'inkMuted'),
-                      }}>
+                    <Txt size={15} tone="inkMuted">{r.label}</Txt>
+                    <Txt weight={600} size={16} tone={r.value ? 'ink' : 'inkMuted'} style={{ lineHeight: 22 }}>
                       {r.value || 'Not set'}
-                    </Text>
+                    </Txt>
                   </View>
                   {editable ? (
-                    <Text importantForAccessibility="no" style={{ ...font('text', 400), fontSize: 22, color: color('inkFaint') }}>
+                    <Txt importantForAccessibility="no" size={22} tone="inkFaint">
                       ›
-                    </Text>
+                    </Txt>
                   ) : null}
                 </>
               );
@@ -264,45 +250,10 @@ function cardActions(card: Card, open: (e: Edit) => void): CardAction[] {
   return [{ label: 'Allow it again', onPress: () => open({ kind: 'allow', patternId: t.id }) }];
 }
 
-/** A secondary button: 44 tall, ringed in `rule`. */
-function CardButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
-  const { tokens, color, font } = useLook();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={{ height: 44, paddingHorizontal: 14, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-      className="items-center justify-center">
-      <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/** A button across half the page: 52 tall, on the look's field colour. */
-function WideButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const { tokens, color, font } = useLook();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{
-        height: 52,
-        borderRadius: tokens.rBtn,
-        backgroundColor: color(tokens.fieldBg),
-        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-      }}
-      className="flex-1 items-center justify-center">
-      <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function ConstraintCard({ card, actions = [] }: { card: Card; actions?: CardAction[] }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const [open, setOpen] = useState(false);
   const long = card.lines.some((l) => l.text.length > LONG);
-  const body = { ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('ink') };
 
   return (
     <View
@@ -315,32 +266,37 @@ function ConstraintCard({ card, actions = [] }: { card: Card; actions?: CardActi
         boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}>
       <View className="flex-row justify-between" style={{ gap: 12 }}>
-        <Text style={{ ...font('text', 700), fontSize: 13, color: color('inkMuted') }}>{card.kind}</Text>
-        {card.date ? <Text style={{ ...font('text', 400), fontSize: 13, color: color('inkMuted') }}>{card.date}</Text> : null}
+        <Txt weight={700} size={13} tone="inkMuted">{card.kind}</Txt>
+        {card.date ? <Txt size={13} tone="inkMuted">{card.date}</Txt> : null}
       </View>
-      <Text accessibilityRole="header" style={{ ...font('text', 700), fontSize: 18, lineHeight: 24, color: color('ink') }}>
+      <Txt accessibilityRole="header" weight={700} size={18} tone="ink" style={{ lineHeight: 24 }}>
         {card.title}
-      </Text>
+      </Txt>
       {card.lines.map((l) => (
-        <Text key={l.label} numberOfLines={open ? undefined : 3} style={body}>
-          <Text style={{ color: color('inkMuted') }}>{l.label} </Text>
+        <Txt key={l.label} numberOfLines={open ? undefined : 3} size={15} tone="ink" style={{ lineHeight: 22 }}>
+          <Txt tone="inkMuted">{l.label} </Txt>
           {l.text}
-        </Text>
+        </Txt>
       ))}
       {long ? (
-        <Pressable
+        <Button
+          label={open ? 'Less' : 'More'}
           onPress={() => setOpen((v) => !v)}
-          accessibilityRole="button"
           accessibilityLabel={`${open ? 'Less' : 'More'} about ${card.title}`}
-          style={{ height: 44 }}
-          className="justify-center self-start">
-          <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>{open ? 'Less' : 'More'}</Text>
-        </Pressable>
+          className="self-start"
+        />
       ) : null}
       {actions.length > 0 ? (
         <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 4 }}>
           {actions.map((a) => (
-            <CardButton key={a.label} label={a.label} accessibilityLabel={`${a.label}: ${card.title}`} onPress={a.onPress} />
+            <Button
+              key={a.label}
+              variant="outline"
+              kind="inCard"
+              label={a.label}
+              accessibilityLabel={`${a.label}: ${card.title}`}
+              onPress={a.onPress}
+            />
           ))}
         </View>
       ) : null}

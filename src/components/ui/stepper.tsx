@@ -1,5 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 
 /** A number kept to the step's precision, so 80 + 0.5 is 80.5 and never 80.50000000000001. */
@@ -31,34 +33,25 @@ export function Stepper({
   /** The taller one, 72 with a 34 value, for a step that is only this number. */
   large?: boolean;
 }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const clamp = (n: number) => settle(Math.min(max, Math.max(min, n)));
   const button = (sign: -1 | 1) => {
     const disabled = sign < 0 ? value <= min : value >= max;
     return (
-      <Pressable
+      <Button
+        variant="field"
         onPress={() => onChange(clamp(value + sign * step))}
         disabled={disabled}
-        accessibilityRole="button"
         accessibilityLabel={`${sign < 0 ? 'Less' : 'More'} ${label}`}
-        accessibilityState={{ disabled }}
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: tokens.rBtn,
-          backgroundColor: color(tokens.fieldBg),
-          boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-          opacity: disabled ? 0.4 : 1,
-        }}
-        className="items-center justify-center">
-        <Text style={{ ...font('num', 700), fontSize: 24, lineHeight: 28, color: color('ink') }}>{sign < 0 ? '−' : '+'}</Text>
-      </Pressable>
+        style={{ width: 52 }}>
+        <Txt num weight={700} size={24} tone="ink" style={{ lineHeight: 28 }}>{sign < 0 ? '−' : '+'}</Txt>
+      </Button>
     );
   };
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{label}</Text>
+      <Txt weight={600} size={14} tone="inkMuted">{label}</Txt>
       <View
         style={{
           height: large ? 72 : 64,
@@ -71,12 +64,16 @@ export function Stepper({
         }}
         className="flex-row items-center justify-between">
         {button(-1)}
-        <Text
+        <Txt
           accessibilityLabel={`${label} ${value}${unit ? ` ${unit}` : ''}`}
-          style={{ ...font('num', 800, tokens.numW), fontSize: large ? 34 : 30, color: color('ink') }}>
+          num
+          weight={800}
+          width={tokens.numW}
+          size={large ? 34 : 30}
+          tone="ink">
           {value}
-          {unit ? <Text style={{ ...font('text', 500), fontSize: 15, color: color('inkMuted') }}> {unit}</Text> : null}
-        </Text>
+          {unit ? <Txt weight={500} size={15} tone="inkMuted"> {unit}</Txt> : null}
+        </Txt>
         {button(1)}
       </View>
     </View>

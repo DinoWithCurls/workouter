@@ -44,6 +44,23 @@ const server = (overrides: Partial<Client> = {}) =>
 const openYou = () => act(async () => appNavigation.navigate('Tabs', { screen: 'You', params: { screen: 'YouHome' } }));
 const card = (title: string) => screen.getByRole('header', { name: title }).parent!;
 
+it('says what each section is, and its text buttons say what they do', async () => {
+  await AsyncStorage.clear();
+  await renderApp(server());
+  await openYou();
+
+  expect(await screen.findByText('The coach reads everything here before every plan.')).toBeOnTheScreen();
+  expect(screen.getByText('Stays this way until you change it.')).toBeOnTheScreen();
+  expect(screen.getByText('Every change is kept, so the coach knows what was true in any week.')).toBeOnTheScreen();
+  const cleared = () => screen.getByRole('button', { name: 'Cleared (2)' });
+  expect(within(cleared()).getByText('Show')).toBeOnTheScreen();
+  await fireEvent.press(cleared());
+  expect(within(cleared()).getByText('Hide')).toBeOnTheScreen();
+  expect(within(screen.getByRole('button', { name: 'More about Sore shoulder' })).getByText('More')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'More about Sore shoulder' }));
+  expect(within(screen.getByRole('button', { name: 'Less about Sore shoulder' })).getByText('Less')).toBeOnTheScreen();
+});
+
 it('shows what shapes his training, what the coach does with each, what cleared, and the profile', async () => {
   await AsyncStorage.clear();
   await renderApp(server());

@@ -1,11 +1,13 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { Easing, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PulseDot } from '@/components/ui/pulse-dot';
+import { Txt } from '@/components/ui/txt';
 import type { RootStackParamList } from '@/navigation/tabs';
 import { jobStart, timeline, type TimelineItem } from '@/store/planning';
 import { useStore } from '@/store/store';
@@ -47,7 +49,7 @@ export default function PlanningScreen({ route }: StaticScreenProps<PlanningPara
 
 function Planning({ week, day }: { week: number; day: number }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { tokens, color, font } = useLook();
+  const { tokens } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const { plan } = useStore();
@@ -64,24 +66,28 @@ function Planning({ week, day }: { week: number; day: number }) {
         ? 'Planned. Look it over before you train.'
         : 'Planning stopped.';
 
-  const primary = {
-    height: 60,
-    borderRadius: tokens.rBtn,
-    backgroundColor: color('action'),
-  };
-  const primaryText = { ...font('text', 700), fontSize: 18, color: color('actionInk') };
+  const big = { weight: 700, size: 18, height: 60 };
+  const aside = (text: string) => (
+    <Txt size={14} tone="inkMuted" style={{ paddingBottom: 4 }} className="text-center">
+      {text}
+    </Txt>
+  );
 
   return (
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <PageHeader back={`Week ${plan?.week ?? week}`} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <Text
+        <Txt
           accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, lineHeight: 31, color: color(tokens.dayCol) }}>
+          weight={tokens.titleFw}
+          width={tokens.headW}
+          size={28}
+          tone={tokens.dayCol}
+          style={{ lineHeight: 31 }}>
           {`Planning ${info.title}`}
-        </Text>
-        <Text style={{ ...font('text', 400), marginTop: 6, fontSize: 16, lineHeight: 23, color: color('inkMuted') }}>{sub}</Text>
+        </Txt>
+        <Txt size={16} tone="inkMuted" style={{ marginTop: 6, lineHeight: 23 }}>{sub}</Txt>
 
         <View style={{ marginTop: 22 }}>
           {items.map((item, i) => (
@@ -92,41 +98,19 @@ function Planning({ week, day }: { week: number; day: number }) {
 
       <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 14 + bottom, gap: 6 }}>
         {!entry ? (
-          <Pressable onPress={() => starter.run(week, day)} accessibilityRole="button" style={primary} className="items-center justify-center">
-            <Text style={primaryText}>Plan this day</Text>
-          </Pressable>
+          <Button variant="primary" label="Plan this day" {...big} onPress={() => starter.run(week, day)} />
         ) : outcome.kind === 'running' ? (
           <>
-            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted'), paddingBottom: 4 }} className="text-center">
-              You can leave. Week shows when it&apos;s ready.
-            </Text>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              style={{ height: 60, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-              className="items-center justify-center">
-              <Text style={{ ...font('text', 700), fontSize: 18, color: color('ink') }}>Leave it running</Text>
-            </Pressable>
+            {aside("You can leave. Week shows when it's ready.")}
+            <Button variant="outline" label="Leave it running" {...big} onPress={() => navigation.goBack()} />
           </>
         ) : outcome.kind === 'ready' ? (
-          <Pressable
-            onPress={() => navigation.replace('Review', { week, day })}
-            accessibilityRole="button"
-            style={primary}
-            className="items-center justify-center">
-            <Text style={primaryText}>{`Look over Day ${day}`}</Text>
-          </Pressable>
+          <Button variant="primary" label={`Look over Day ${day}`} {...big} onPress={() => navigation.replace('Review', { week, day })} />
         ) : (
           <>
             {/* The reason, unless the timeline's last step already says it. */}
-            {outcome.steps.some((s) => s.text.includes(outcome.text)) ? null : (
-              <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted'), paddingBottom: 4 }} className="text-center">
-                {outcome.text}
-              </Text>
-            )}
-            <Pressable onPress={() => starter.run(week, day)} accessibilityRole="button" style={primary} className="items-center justify-center">
-              <Text style={primaryText}>Try again</Text>
-            </Pressable>
+            {outcome.steps.some((s) => s.text.includes(outcome.text)) ? null : aside(outcome.text)}
+            <Button variant="primary" label="Try again" {...big} onPress={() => starter.run(week, day)} />
           </>
         )}
       </View>
@@ -137,7 +121,7 @@ function Planning({ week, day }: { week: number; day: number }) {
 
 /** One step of the timeline: its dot and the line down to the next, the time, the words. */
 function Step({ item, last, animate }: { item: TimelineItem; last: boolean; animate: boolean }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const dot = item.kind === 'done' ? color('inkMuted') : color(tokens.sigText);
 
   return (
@@ -155,16 +139,14 @@ function Step({ item, last, animate }: { item: TimelineItem; last: boolean; anim
         {last ? null : <View style={{ width: 2, marginVertical: 4, backgroundColor: color('rule') }} className="flex-1" />}
       </View>
       <View style={{ paddingBottom: 18, gap: 6 }} className="min-w-0 flex-1">
-        {item.time ? <Text style={{ ...font('num', 600), fontSize: 13, color: color('inkMuted') }}>{item.time}</Text> : null}
-        <Text
-          style={{
-            ...font('text', item.kind === 'final' ? 700 : item.kind === 'failure' ? 600 : 400),
-            fontSize: item.kind === 'final' ? 18 : 16,
-            lineHeight: item.kind === 'final' ? 26 : 23,
-            color: color(item.kind === 'final' ? tokens.sigText : item.kind === 'failure' ? 'changed' : 'ink'),
-          }}>
+        {item.time ? <Txt num weight={600} size={13} tone="inkMuted">{item.time}</Txt> : null}
+        <Txt
+          weight={item.kind === 'final' ? 700 : item.kind === 'failure' ? 600 : 400}
+          size={item.kind === 'final' ? 18 : 16}
+          tone={item.kind === 'final' ? tokens.sigText : item.kind === 'failure' ? 'changed' : 'ink'}
+          style={{ lineHeight: item.kind === 'final' ? 26 : 23 }}>
           {item.text}
-        </Text>
+        </Txt>
       </View>
     </Animated.View>
   );

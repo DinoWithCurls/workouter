@@ -4,10 +4,12 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { armThrowOnNextScreen } from '@/components/screen-boundary';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
+import { Txt } from '@/components/ui/txt';
 import { getPattern } from '@/data';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import type { Plan } from '@/schema';
@@ -43,8 +45,7 @@ const MODES: { value: SchemePreference; label: string }[] = [
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
-  const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color, font } =
-    useLook();
+  const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color } = useLook();
   const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
   const server = useServerStatus();
@@ -56,20 +57,19 @@ export default function SettingsScreen() {
   };
 
   const sectionLabel = (text: string, marginTop: number) => (
-    <Text style={{ ...font('text', 700), fontSize: 14, marginTop, color: color('inkMuted') }}>
+    <Txt weight={700} size={14} tone="inkMuted" style={{ marginTop }}>
       {text}
-    </Text>
+    </Txt>
   );
+  const row = { minHeight: 60, ...sepLineStyle(tokens, color('rule')) };
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <PageHeader back="You" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, color: color('ink') }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink">
           Settings
-        </Text>
+        </Txt>
 
         {sectionLabel('Look', 18)}
         <View style={{ marginTop: 8, gap: 10 }}>
@@ -97,32 +97,22 @@ export default function SettingsScreen() {
         <Pressable
           onPress={() => setRestTimer(!restTimer)}
           accessibilityRole="none"
-          style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
+          style={{ ...row, gap: 12 }}
           className="flex-row items-center justify-between">
-          <View style={{ gap: 2 }} className="flex-shrink">
-            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Rest timer</Text>
-            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>Counts the rest after each set</Text>
-          </View>
+          <TwoLines title="Rest timer" sub="Counts the rest after each set" />
           <Switch value={restTimer} onChange={setRestTimer} accessibilityLabel="Rest timer" />
         </Pressable>
-        <View style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
-          <View style={{ gap: 2 }}>
-            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Units</Text>
-            <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>lb comes later</Text>
-          </View>
-          <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>kg</Text>
+        <View style={row} className="flex-row items-center justify-between">
+          <TwoLines title="Units" sub="lb comes later" />
+          <Txt weight={600} size={16} tone="ink">kg</Txt>
         </View>
 
         {sectionLabel('Sync', 24)}
-        <View style={{ minHeight: 60, gap: 12, ...sepLineStyle(tokens, color('rule')) }} className="flex-row items-center justify-between">
-          <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21, color: color('ink') }} className="flex-shrink">
+        <View style={{ ...row, gap: 12 }} className="flex-row items-center justify-between">
+          <Txt size={15} tone="ink" style={{ lineHeight: 21 }} className="flex-shrink">
             {syncLine(waiting, server.status === 'error')}
-          </Text>
-          {waiting.completed.length + waiting.inProgress.length > 0 ? (
-            <Pressable onPress={sendNow} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 4 }} className="justify-center">
-              <Text style={{ ...font('text', 700), fontSize: 15, color: color('ink') }}>Send now</Text>
-            </Pressable>
-          ) : null}
+          </Txt>
+          {waiting.completed.length + waiting.inProgress.length > 0 ? <Button label="Send now" onPress={sendNow} /> : null}
         </View>
 
         {sectionLabel('Plans', 24)}
@@ -165,20 +155,27 @@ export function syncLine(waiting: { completed: number[]; inProgress: number[] },
     .join(' ');
 }
 
+/** A row's title, and the line under it. */
+function TwoLines({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <View style={{ gap: 2 }} className="flex-shrink">
+      <Txt weight={600} size={16} tone="ink">{title}</Txt>
+      {sub ? <Txt size={14} tone="inkMuted">{sub}</Txt> : null}
+    </View>
+  );
+}
+
 /** A row that leads somewhere: a title, a line under it, and a chevron. */
 function LinkRow({ title, sub, onPress }: { title: string; sub?: string; onPress: () => void }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }}
       className="flex-row items-center justify-between">
-      <View style={{ gap: 2 }}>
-        <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>{title}</Text>
-        {sub ? <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{sub}</Text> : null}
-      </View>
-      <Text style={{ ...font('text', 400), fontSize: 20, color: color('inkMuted') }}>›</Text>
+      <TwoLines title={title} sub={sub} />
+      <Txt size={20} tone="inkMuted">›</Txt>
     </Pressable>
   );
 }
@@ -323,7 +320,7 @@ function LookCard({
   selected: boolean;
   onPress: () => void;
 }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const own = lookTokens(look, scheme, 'pull');
   const p = (slot: Parameters<typeof paint>[0]) => paint(slot, look, scheme, 'pull');
 
@@ -374,16 +371,9 @@ function LookCard({
       </View>
 
       <View className="flex-1" style={{ gap: 3 }}>
-        <Text style={{ ...font('text', 700), fontSize: 17, color: color('ink') }}>
-          {LOOK_LABELS[look]}
-        </Text>
-        <Text
-          style={{ ...font('text', 400), fontSize: 14, lineHeight: 19.6, color: color('inkMuted') }}>
-          {LOOK_DESCRIPTIONS[look]}
-        </Text>
-        {selected ? (
-          <Text style={{ ...font('text', 700), fontSize: 13, color: color('ink') }}>Selected</Text>
-        ) : null}
+        <Txt weight={700} size={17} tone="ink">{LOOK_LABELS[look]}</Txt>
+        <Txt size={14} tone="inkMuted" style={{ lineHeight: 19.6 }}>{LOOK_DESCRIPTIONS[look]}</Txt>
+        {selected ? <Txt weight={700} size={13} tone="ink">Selected</Txt> : null}
       </View>
     </Pressable>
   );
