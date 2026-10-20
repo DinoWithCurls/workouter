@@ -79,9 +79,8 @@ function ServerNeeded({ onRetry, trying }: { onRetry: () => void; trying: boolea
       </View>
       <Button
         variant="primary"
+        kind="main"
         label={trying ? 'Trying…' : 'Try again'}
-        weight={700}
-        height={52}
         disabled={trying}
         onPress={onRetry}
         style={{ marginTop: 24 }}

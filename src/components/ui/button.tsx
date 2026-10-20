@@ -15,9 +15,14 @@ import type { Paint, Width } from '@/theme/looks';
  */
 type Variant = 'primary' | 'outline' | 'field' | 'strong' | 'quiet';
 
-/** A card's buttons: `main` for its one action, `inCard` for a small action inside it. */
+/**
+ * The sizes shared by cards and footers. `main` is the one action of a card or a
+ * screen's footer; `back` is the quieter way back beside it; `inCard` is a small
+ * action inside a card.
+ */
 const KINDS = {
   main: { height: 56, weight: 700, size: 18 },
+  back: { height: 56, weight: 600, size: 16, paddingHorizontal: 18 },
   inCard: { height: 44, weight: 600, size: 15, paddingHorizontal: 14 },
 } as const;
 

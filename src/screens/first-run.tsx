@@ -99,8 +99,8 @@ export default function FirstRunScreen() {
         </Txt>
         {profile.isError ? (
           <View style={{ gap: 8 }} className="flex-row">
-            <Button variant="outline" label="Cancel" onPress={() => navigation.goBack()} height={52} style={{ paddingHorizontal: 18 }} />
-            <Button variant="primary" label="Try again" weight={700} onPress={() => profile.refetch()} height={52} style={{ paddingHorizontal: 18 }} />
+            <Button variant="outline" kind="back" label="Cancel" onPress={() => navigation.goBack()} />
+            <Button variant="primary" kind="main" label="Try again" onPress={() => profile.refetch()} style={{ paddingHorizontal: 18 }} />
           </View>
         ) : null}
       </SafeAreaView>
@@ -356,22 +356,18 @@ function Steps({ stored }: { stored: Profile | null }) {
       <View style={{ gap: 8, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 14 }} className="flex-row">
         <Button
           variant="outline"
+          kind="back"
           label={step === 0 ? 'Cancel' : 'Back'}
-          size={16}
           onPress={() => (step === 0 ? navigation.goBack() : go(step - 1))}
           disabled={busy}
-          height={60}
-          style={{ paddingHorizontal: 18 }}
         />
         <Button
           variant="primary"
+          kind="main"
           label={busy ? 'Saving…' : step === LAST_STEP ? (planFirstDay ? 'Plan Day 1' : 'Save') : NEXT_LABELS[step]}
-          weight={700}
-          size={18}
           onPress={step === LAST_STEP ? finish : () => go(step + 1)}
           disabled={busy}
           accessibilityState={busy ? { busy: true } : undefined}
-          height={60}
           className="flex-1"
         />
       </View>

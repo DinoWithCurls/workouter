@@ -151,7 +151,7 @@ function Recovery({
       </ScrollView>
 
       <View style={{ gap: 8 }}>
-        <Button variant="primary" label="Try again" height={60} weight={700} size={18} onPress={onRetry} />
+        <Button variant="primary" kind="main" label="Try again" onPress={onRetry} />
         <Button onPress={onCopy} height={52} style={{ alignItems: 'center' }}>
           <Txt accessibilityLiveRegion="polite" weight={600} size={15} tone="ink">
             {copy === 'copied' ? 'Copied. Paste it into a bug report.' : copy === 'failed' ? "Couldn't copy" : 'Copy details'}

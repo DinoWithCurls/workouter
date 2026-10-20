@@ -127,20 +127,18 @@ function SaveSheet({
       <SaveFailure error={error} />
       <View style={{ gap: 8 }} className="flex-row">
         {cancelLabel ? (
-          <Button variant="outline" label={cancelLabel} size={16} onPress={onClose} disabled={saving} height={56} style={{ paddingHorizontal: 18 }} />
+          <Button variant="outline" kind="back" label={cancelLabel} onPress={onClose} disabled={saving} />
         ) : null}
         <Button
           key={saving ? 'saving' : 'idle'}
           variant="primary"
+          kind="main"
           label={saving ? 'Saving…' : saveLabel}
-          weight={700}
-          size={17}
           onPress={onSave}
           disabled={!enabled}
           // Busy is only said while saving: left in the state as `false`, Android kept
           // announcing the button as busy after a failed save.
           accessibilityState={saving ? { busy: true } : undefined}
-          height={56}
           className="flex-1"
         />
       </View>
