@@ -1,13 +1,15 @@
 import { StackActions, useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { memo, useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMovements, useWeeks } from '@/api/query';
 import { Diagram } from '@/components/diagrams';
+import { Choice } from '@/components/ui/choice';
 import { hitSlopTo } from '@/components/ui/hit-slop';
 import { PageHeader } from '@/components/ui/page-header';
+import { Txt } from '@/components/ui/txt';
 import { getPattern } from '@/data';
 import type { RootStackParamList } from '@/navigation/tabs';
 import type { Plan, PlanDay } from '@/schema';
@@ -103,14 +105,12 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
       <PageHeader back="Back" label="Back" onBack={() => navigation.goBack()} />
 
       <View style={{ paddingHorizontal: 16, gap: 6 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, lineHeight: 31, color: color('ink') }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink" style={{ lineHeight: 31 }}>
           {offPlanTitle(day.dayNumber, swappedName)}
-        </Text>
-        <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('inkMuted') }}>
+        </Txt>
+        <Txt size={15} tone="inkMuted" style={{ lineHeight: 22 }}>
           {offPlanSub(swappedName)}
-        </Text>
+        </Txt>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -125,27 +125,17 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingTop: 6, paddingBottom: 4, gap: 6 }}>
-          {chips.map((c) => {
-            const on = c === muscle || (c === 'All' && !chips.includes(muscle));
-            return (
-              <Pressable
-                key={c}
-                onPress={() => setMuscle(c)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                hitSlop={{ top: hitSlopTo(40), bottom: hitSlopTo(40) }}
-                style={{
-                  height: 40,
-                  paddingHorizontal: 14,
-                  borderRadius: tokens.rBtn,
-                  backgroundColor: color(on ? tokens.onBg : tokens.offBg),
-                  boxShadow: !on && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-                }}
-                className="justify-center">
-                <Text style={{ ...font('text', 600), fontSize: 14, color: color(on ? tokens.onFg : 'ink') }}>{c}</Text>
-              </Pressable>
-            );
-          })}
+          {chips.map((c) => (
+            <Choice
+              key={c}
+              label={c}
+              selected={c === muscle || (c === 'All' && !chips.includes(muscle))}
+              onPress={() => setMuscle(c)}
+              size={14}
+              hitSlop={{ top: hitSlopTo(40), bottom: hitSlopTo(40) }}
+              style={{ height: 40, paddingHorizontal: 14 }}
+            />
+          ))}
         </ScrollView>
       </View>
 
@@ -167,9 +157,9 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 + bottom }}
         ListEmptyComponent={
           source == null ? (
-            <Text style={{ ...font('text', 400), margin: 4, marginTop: 14, fontSize: 14, color: color('inkMuted') }}>
+            <Txt size={14} tone="inkMuted" style={{ margin: 4, marginTop: 14 }}>
               Getting what the coach allows on this day…
-            </Text>
+            </Txt>
           ) : (
             <View
               style={{
@@ -178,17 +168,17 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
                 paddingHorizontal: tokens.listPad[1],
                 backgroundColor: color(tokens.listBg),
               }}>
-              <Text style={{ ...font('text', 400), paddingVertical: 14, fontSize: 15, color: color('inkMuted') }}>
+              <Txt size={15} tone="inkMuted" style={{ paddingVertical: 14 }}>
                 {query.trim() ? `Nothing here matches “${query.trim()}”.` : 'Nothing to add on this day.'}
-              </Text>
+              </Txt>
             </View>
           )
         }
         ListFooterComponent={
           source ? (
-            <Text style={{ ...font('text', 400), marginTop: 14, marginHorizontal: 4, fontSize: 14, lineHeight: 20, color: color('inkMuted') }}>
+            <Txt size={14} tone="inkMuted" style={{ marginTop: 14, marginHorizontal: 4, lineHeight: 20 }}>
               {footnote(source, tint)}
-            </Text>
+            </Txt>
           ) : null
         }
       />
@@ -213,7 +203,7 @@ const OptionRow = memo(function OptionRow({
   drawn: boolean;
   onPick: (option: OffPlanOption) => void;
 }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const [padV, padH] = tokens.listPad;
   return (
     <View
@@ -239,17 +229,17 @@ const OptionRow = memo(function OptionRow({
           {drawn ? <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} /> : null}
         </View>
         <View style={{ gap: 2 }} className="min-w-0 flex-1">
-          <Text style={{ ...font('text', 600, tokens.headW), fontSize: 17, color: color('ink') }}>{o.name}</Text>
-          <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{o.muscle}</Text>
+          <Txt weight={600} width={tokens.headW} size={17} tone="ink">{o.name}</Txt>
+          <Txt size={14} tone="inkMuted">{o.muscle}</Txt>
         </View>
         {o.last || o.when ? (
           <View style={{ gap: 2 }} className="items-end">
             {o.last ? (
-              <Text numberOfLines={1} style={{ ...font('num', 700), fontSize: 18, color: color('ink') }}>
+              <Txt num numberOfLines={1} weight={700} size={18} tone="ink">
                 {o.last}
-              </Text>
+              </Txt>
             ) : null}
-            {o.when ? <Text style={{ ...font('text', 400), fontSize: 12, color: color('inkMuted') }}>{o.when}</Text> : null}
+            {o.when ? <Txt size={12} tone="inkMuted">{o.when}</Txt> : null}
           </View>
         ) : null}
       </Pressable>

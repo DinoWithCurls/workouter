@@ -6,7 +6,7 @@ import { useLook } from '@/theme/look';
 
 /** A full-width button inside a card: the one thing to press, or the quieter way in. */
 function CardButton({ label, onPress, primary = true }: { label: string; onPress: () => void; primary?: boolean }) {
-  return <Button variant={primary ? 'primary' : 'outline'} label={label} weight={700} size={18} height={56} onPress={onPress} />;
+  return <Button variant={primary ? 'primary' : 'outline'} kind="main" label={label} onPress={onPress} />;
 }
 
 /**

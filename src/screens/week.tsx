@@ -4,9 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Phase } from '@/api/schema';
-import { Button } from '@/components/ui/button';
+import { BigButton, Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
-import { Txt } from '@/components/ui/txt';
+import { CoachNote, Txt } from '@/components/ui/txt';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
@@ -93,13 +93,7 @@ function Empty({
     <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-ground p-8">
       <Text className="text-center text-2xl font-black text-ink">{title}</Text>
       <Text className="text-center text-sm font-medium text-ink/60">{body}</Text>
-      {action ? (
-        <Pressable
-          onPress={action.onPress}
-          className="mt-2 min-h-12 justify-center rounded-control border-[3px] border-ink bg-action px-6 py-2.5">
-          <Text className="font-black text-action-ink">{action.label}</Text>
-        </Pressable>
-      ) : null}
+      {action ? <Button variant="primary" kind="main" style={{ marginTop: 8, paddingHorizontal: 24 }} {...action} /> : null}
     </SafeAreaView>
   );
 }
@@ -221,7 +215,6 @@ function WeekDay({
               tone="inkMuted"
               onPress={() => setMenu(true)}
               accessibilityLabel="More"
-              height={48}
               style={{ width: 48, alignItems: 'center' }}
             />
           ) : null}
@@ -303,8 +296,7 @@ function WeekDay({
           <Button
             label="+ Add off-plan"
             onPress={() => navigation.navigate('OffPlan', { day: selected })}
-            height={48}
-            style={{ marginTop: 8, paddingHorizontal: 4 }}
+            style={{ marginTop: 8 }}
             className="self-start"
           />
         ) : null}
@@ -327,16 +319,8 @@ function WeekDay({
                   ? `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`
                   : `Sending Day ${selected}'s sets…`}
             </Txt>
-            {failure === 'failed' ? (
-              <Button
-                label="Retry"
-                weight={700}
-                size={14}
-                onPress={() => retrySends()}
-                height={32}
-                style={{ marginTop: -6, paddingHorizontal: 4 }}
-              />
-            ) : null}
+            {/* Its label sits on the message's first line. */}
+            {failure === 'failed' ? <Button label="Retry" onPress={() => retrySends()} style={{ marginTop: -14 }} /> : null}
           </View>
         ) : null}
 
@@ -345,46 +329,26 @@ function WeekDay({
             label={`End Day ${selected} here`}
             tone="inkMuted"
             onPress={() => setAsking(true)}
-            height={48}
-            style={{ marginTop: 6, paddingHorizontal: 4 }}
+            style={{ marginTop: 6 }}
             className="self-start"
           />
         ) : null}
 
-        {plan.coachNotes ? (
-          <Txt size={15} tone="note" style={{ marginTop: 14, lineHeight: 22 }}>
-            <Txt weight={700}>Coach: </Txt>
-            {plan.coachNotes}
-          </Txt>
-        ) : null}
+        {plan.coachNotes ? <CoachNote text={plan.coachNotes} style={{ marginTop: 14 }} /> : null}
       </ScrollView>
 
       {canComplete && !resume ? (
         <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Button
-            variant="primary"
-            label={`Complete Day ${selected}`}
-            weight={tokens.logFw}
-            width={tokens.logW}
-            size={19}
-            onPress={complete}
-            height={64}
-            style={{ paddingHorizontal: 20 }}
-          />
+          <BigButton label={`Complete Day ${selected}`} onPress={complete} />
         </View>
       ) : resume ? (
         <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <Button
-            variant="primary"
+          <BigButton
+            label={resume.name}
+            value={`set ${resume.set} ›`}
             onPress={() => open(resume.exerciseIndex)}
             accessibilityLabel={`Resume ${resume.name}, set ${resume.set}`}
-            height={64}
-            style={{ paddingHorizontal: 20, gap: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt weight={tokens.logFw} width={tokens.logW} size={19} tone="actionInk" numberOfLines={1} className="flex-shrink">
-              {resume.name}
-            </Txt>
-            <Txt num weight={tokens.logFw} width={tokens.logW} size={19} tone="actionInk">set {resume.set} ›</Txt>
-          </Button>
+          />
         </View>
       ) : null}
 

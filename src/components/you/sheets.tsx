@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { ProfileEdit } from '@/api/query';
 import type { Profile } from '@/api/schema';
+import { Button } from '@/components/ui/button';
+import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
+import { Txt } from '@/components/ui/txt';
 import { movementLibrary } from '@/data';
 import {
   addDays,
@@ -35,7 +38,6 @@ import {
 } from '@/store/profile-edit';
 import { awayNow, dayMonth, nameOf, saveFailure, titleFromId, type Names } from '@/store/you';
 import { useLook } from '@/theme/look';
-import type { LookTokens } from '@/theme/looks';
 
 /** What the You screen is editing, which names the sheet to show. */
 export type Edit =
@@ -118,50 +120,45 @@ function SaveSheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const { tokens, color, font } = useLook();
   const enabled = canSave && !saving;
   return (
     <Sheet visible title={title} onClose={() => (saving ? undefined : onClose())}>
       {children}
-      {error ? (
-        <View
-          accessibilityRole="alert"
-          style={{ gap: 2, padding: 12, borderRadius: tokens.r, boxShadow: `inset 0 0 0 1.5px ${color('changed')}` }}>
-          <Text style={{ ...font('text', 700), fontSize: 15, color: color('changed') }}>Couldn’t save</Text>
-          <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('ink') }}>{saveFailure(error)}</Text>
-        </View>
-      ) : null}
+      <SaveFailure error={error} />
       <View style={{ gap: 8 }} className="flex-row">
         {cancelLabel ? (
-          <Pressable
-            onPress={onClose}
-            disabled={saving}
-            accessibilityRole="button"
-            style={{ height: 56, paddingHorizontal: 18, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-            className="items-center justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>{cancelLabel}</Text>
-          </Pressable>
+          <Button variant="outline" label={cancelLabel} size={16} onPress={onClose} disabled={saving} height={56} style={{ paddingHorizontal: 18 }} />
         ) : null}
-        <Pressable
+        <Button
           key={saving ? 'saving' : 'idle'}
+          variant="primary"
+          label={saving ? 'Saving…' : saveLabel}
+          weight={700}
+          size={17}
           onPress={onSave}
           disabled={!enabled}
-          accessibilityRole="button"
           // Busy is only said while saving: left in the state as `false`, Android kept
           // announcing the button as busy after a failed save.
-          accessibilityState={saving ? { disabled: true, busy: true } : { disabled: !enabled }}
-          style={{
-            height: 56,
-            borderRadius: tokens.rBtn,
-            backgroundColor: color(enabled ? 'action' : 'surfaceStrong'),
-          }}
-          className="flex-1 items-center justify-center">
-          <Text style={{ ...font('text', 700), fontSize: 17, color: color(enabled ? 'actionInk' : 'inkMuted') }}>
-            {saving ? 'Saving…' : saveLabel}
-          </Text>
-        </Pressable>
+          accessibilityState={saving ? { busy: true } : undefined}
+          height={56}
+          className="flex-1"
+        />
       </View>
     </Sheet>
+  );
+}
+
+/** Why the last save failed, if it did. */
+export function SaveFailure({ error }: { error: unknown }) {
+  const { tokens, color } = useLook();
+  if (!error) return null;
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{ gap: 2, padding: 12, borderRadius: tokens.r, boxShadow: `inset 0 0 0 1.5px ${color('changed')}` }}>
+      <Txt weight={700} size={15} tone="changed">Couldn’t save</Txt>
+      <Txt size={15} tone="ink" style={{ lineHeight: 22 }}>{saveFailure(error)}</Txt>
+    </View>
   );
 }
 
@@ -182,7 +179,7 @@ export function Field({
   const { tokens, color, font } = useLook();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{label}</Text>
+      <Txt weight={600} size={14} tone="inkMuted">{label}</Txt>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -208,60 +205,18 @@ export function Field({
           borderColor: color('rule'),
         }}
       />
-      {hint ? <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>{hint}</Text> : null}
+      {hint ? <Txt size={14} tone="inkMuted">{hint}</Txt> : null}
     </View>
   );
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  const { color, font } = useLook();
-  return <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22, color: color('ink') }}>{children}</Text>;
+  return <Txt size={15} tone="ink" style={{ lineHeight: 22 }}>{children}</Txt>;
 }
-
-/**
- * An unpicked choice's fill. A look that fills choices with the sheet's own colour
- * (Floor) would draw them invisible on a sheet, so they take the page's colour there.
- */
-const offFill = (tokens: Pick<LookTokens, 'offBg' | 'sheetBg'>) => (tokens.offBg === tokens.sheetBg ? 'ground' : tokens.offBg);
 
 /** The small grey heading over a group of choices. */
 export function Label({ children }: { children: React.ReactNode }) {
-  const { color, font } = useLook();
-  return <Text style={{ ...font('text', 600), fontSize: 14, color: color('inkMuted') }}>{children}</Text>;
-}
-
-/** One choice among chips: 44 tall, filled when picked. */
-function Chip({
-  label,
-  selected,
-  role,
-  onPage,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  role: 'radio' | 'checkbox';
-  onPage: boolean;
-  onPress: () => void;
-}) {
-  const { tokens, color, font } = useLook();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole={role}
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
-      style={{
-        height: 44,
-        paddingHorizontal: 14,
-        borderRadius: tokens.rBtn,
-        backgroundColor: color(selected ? tokens.onBg : onPage ? tokens.offBg : offFill(tokens)),
-        boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-      }}
-      className="items-center justify-center">
-      <Text style={{ ...font('text', 600), fontSize: 15, color: color(selected ? tokens.onFg : 'ink') }}>{label}</Text>
-    </Pressable>
-  );
+  return <Txt weight={600} size={14} tone="inkMuted">{children}</Txt>;
 }
 
 /**
@@ -286,13 +241,15 @@ export function Chips({
   return (
     <View accessibilityRole={multi ? 'none' : 'radiogroup'} accessibilityLabel={label} className="flex-row flex-wrap" style={{ gap: 6 }}>
       {options.map((o) => (
-        <Chip
+        <Choice
           key={o.value}
           label={o.label}
+          accessibilityLabel={o.label}
           role={multi ? 'checkbox' : 'radio'}
           selected={picked.includes(o.value)}
-          onPage={onPage}
+          onSheet={!onPage}
           onPress={() => onPick(o.value)}
+          style={{ height: 44, paddingHorizontal: 14 }}
         />
       ))}
     </View>
@@ -304,7 +261,6 @@ const plain = (values: readonly string[]) => values.map((v) => ({ value: v, labe
 /* -------------------------------------------------------------- constraints */
 
 function NewIssueSheet({ week, saving, error, onSave, onClose }: Save) {
-  const { color, font } = useLook();
   const [area, setArea] = useState<string | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -320,9 +276,9 @@ function NewIssueSheet({ week, saving, error, onSave, onClose }: Save) {
       <Label>What</Label>
       <Chips label="What" options={plain(ISSUE_KINDS)} picked={kind ? [kind] : []} onPick={setKind} />
       <Field label="Note (optional)" value={note} onChange={setNote} multiline />
-      <Text style={{ ...font('text', 400), fontSize: 14, lineHeight: 20, color: color('inkMuted') }}>
+      <Txt size={14} tone="inkMuted" style={{ lineHeight: 20 }}>
         The coach works out which movements it affects, how to handle it, and when it counts as cleared. You’ll see all of that here.
-      </Text>
+      </Txt>
     </SaveSheet>
   );
 }
@@ -471,7 +427,6 @@ function AllowSheet({ patternId, names, saving, error, onSave, onClose }: { patt
 /* ---------------------------------------------------------------- time away */
 
 function AwaySheet({ profile, saving, error, onSave, onClose }: Save) {
-  const { color, font } = useLook();
   const today = localDate(new Date());
   const away = awayNow(profile, today);
   const { min, max } = LIMITS.awayDays;
@@ -487,7 +442,7 @@ function AwaySheet({ profile, saving, error, onSave, onClose }: Save) {
       {...{ saving, error, onClose }}
       onSave={() => onSave((doc) => setAway(doc, until, note))}>
       <Stepper label="Days away" value={days} onChange={setDays} unit={days === 1 ? 'day' : 'days'} {...LIMITS.awayDays} />
-      <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Away until {dayMonth(until)}</Text>
+      <Txt weight={600} size={16} tone="ink">Away until {dayMonth(until)}</Txt>
       <Field label="Note (optional)" value={note} onChange={setNote} />
     </SaveSheet>
   );
@@ -514,7 +469,7 @@ function ClearAwaySheet({ saving, error, onSave, onClose }: Save) {
  * knows push, pull and legs.
  */
 function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
-  const { tokens, color, font } = useLook();
+  const { tokens } = useLook();
   const s = profile.schedule;
   const was = s?.daysPerWeek ?? (s?.split?.length ? s.split.filter((d) => d !== 'rest').length : 4);
   const weekday = s?.sessionBudget?.weekday?.minutes;
@@ -540,26 +495,21 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
       onSave={() => onSave((doc) => setSchedule(doc, to))}>
       <Label>Days per week</Label>
       <View accessibilityRole="radiogroup" accessibilityLabel="Days per week" className="flex-row" style={{ gap: 6 }}>
-        {DAYS.map((d) => {
-          const selected = d === days;
-          return (
-            <Pressable
-              key={d}
-              onPress={() => setDays(d)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${d} days`}
-              accessibilityState={{ checked: selected }}
-              style={{
-                height: 56,
-                borderRadius: tokens.rBtn,
-                backgroundColor: color(selected ? tokens.onBg : offFill(tokens)),
-                boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
-              }}
-              className="flex-1 items-center justify-center">
-              <Text style={{ ...font('num', 800, tokens.numW), fontSize: 22, color: color(selected ? tokens.onFg : 'ink') }}>{d}</Text>
-            </Pressable>
-          );
-        })}
+        {DAYS.map((d) => (
+          <Choice
+            key={d}
+            label={String(d)}
+            accessibilityLabel={`${d} days`}
+            selected={d === days}
+            onSheet
+            onPress={() => setDays(d)}
+            num
+            weight={800}
+            width={tokens.numW}
+            size={22}
+            style={{ height: 56, flex: 1, alignItems: 'center' }}
+          />
+        ))}
       </View>
       <Label>Split</Label>
       <Note>{splitFor(days).map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(', ')}</Note>
@@ -573,10 +523,8 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
         style={{ minHeight: 60, gap: 12 }}
         className="flex-row items-center justify-between">
         <View style={{ gap: 2 }} className="flex-shrink">
-          <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>One longer day?</Text>
-          <Text style={{ ...font('text', 400), fontSize: 14, color: color('inkMuted') }}>
-            {longDay ? `Last day ${lastMin} min` : 'Same every day'}
-          </Text>
+          <Txt weight={600} size={16} tone="ink">One longer day?</Txt>
+          <Txt size={14} tone="inkMuted">{longDay ? `Last day ${lastMin} min` : 'Same every day'}</Txt>
         </View>
         <Switch value={longDay} onChange={setLongDay} accessibilityLabel="One longer day" />
       </Pressable>

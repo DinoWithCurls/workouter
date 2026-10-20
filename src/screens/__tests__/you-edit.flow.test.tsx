@@ -656,6 +656,13 @@ describe('Something hurts', () => {
     expect(server.state.puts).toHaveLength(0);
   });
 
+  it('says nothing about a failed save before one has failed', async () => {
+    await start();
+    await press('Something hurts');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Couldn’t save')).toBeNull();
+  });
+
   it('adds the issue with the day, the week and fromWeek, and the card says the coach works it out at the next plan', async () => {
     const server = await start();
     await press('Something hurts');
@@ -885,6 +892,13 @@ describe('the schedule sheet', () => {
     expect(screen.getByRole('switch', { name: 'One longer day' }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByText('Last day 90 min')).toBeOnTheScreen();
     expect(screen.getByLabelText('Last day 90 min')).toBeOnTheScreen();
+  });
+
+  it('marks only the stored day count as picked', async () => {
+    await start();
+    await press('Edit Days per week');
+    const picked = screen.getAllByRole('radio').filter((r) => r.props.accessibilityState.checked);
+    expect(picked.map((r) => r.props.accessibilityLabel)).toEqual([days(3)]);
   });
 
   /** Weekday 60, last day 120, six days: the real profile's shape. */

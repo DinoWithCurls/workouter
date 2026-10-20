@@ -1,10 +1,11 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDayLog, useDayPlan, useWeek, useWeeks } from '@/api/query';
 import type { Week } from '@/api/schema';
 import { PageHeader } from '@/components/ui/page-header';
+import { Txt } from '@/components/ui/txt';
 import { historyDay, weekKind, weekLine, type Tone } from '@/store/history';
 import { sepLineStyle, type Paint } from '@/theme/looks';
 import { useLook } from '@/theme/look';
@@ -21,7 +22,7 @@ const TONE: Record<Tone, Paint> = { ink: 'ink', changed: 'changed', muted: 'inkM
 export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWeekParams>) {
   const { week } = route.params;
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const view = useWeek(week);
   const row = useWeeks().data?.weeks.find((w) => w.week === week);
@@ -33,19 +34,17 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <PageHeader back="History" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + bottom }}>
-        <Text
-          accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, lineHeight: 32, color: color('ink') }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink" style={{ lineHeight: 32 }}>
           Week {week}
           {kind ? ` · ${kind}` : ''}
-        </Text>
+        </Txt>
         {row ? (
-          <Text style={{ ...font('num', 400), marginTop: 4, fontSize: 15, color: color('inkMuted') }}>{weekLine(row)}</Text>
+          <Txt num size={15} tone="inkMuted" style={{ marginTop: 4 }}>{weekLine(row)}</Txt>
         ) : null}
         {view.isError && !view.data ? (
-          <Text style={{ ...font('text', 400), marginTop: 20, fontSize: 15, lineHeight: 22, color: color('inkMuted') }}>
+          <Txt size={15} tone="inkMuted" style={{ marginTop: 20, lineHeight: 22 }}>
             Can’t reach the server, and this phone hasn’t read Week {week} yet.
-          </Text>
+          </Txt>
         ) : null}
         {days.map((d) => (
           <Day key={d.day} week={week} day={d} />
@@ -56,7 +55,7 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
 }
 
 function Day({ week, day }: { week: number; day: Week['days'][number] }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const plan = useDayPlan(week, day.day);
   const log = useDayLog(week, day.day);
   const shown = plan.isSuccess && log.isSuccess ? historyDay(plan.data ?? null, log.data?.log ?? null) : null;
@@ -64,26 +63,23 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
 
   return (
     <View style={{ marginTop: 20, gap: 6 }}>
-      <Text
+      <Txt
         accessibilityRole="header"
-        style={{
-          ...font('text', 700, tokens.headW),
-          fontSize: 18,
-          paddingBottom: 6,
-          color: color('ink'),
-          borderBottomWidth: tokens.headRule,
-          borderColor: color('ink'),
-        }}>
+        weight={700}
+        width={tokens.headW}
+        size={18}
+        tone="ink"
+        style={{ paddingBottom: 6, borderBottomWidth: tokens.headRule, borderColor: color('ink') }}>
         {title}
-      </Text>
+      </Txt>
       {!shown && (plan.isError || log.isError) ? (
         <View style={{ minHeight: 48 }} className="justify-center">
-          <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>Can’t reach the server for this day.</Text>
+          <Txt size={15} tone="inkMuted">Can’t reach the server for this day.</Txt>
         </View>
       ) : null}
       {shown?.kind === 'empty' ? (
         <View style={{ minHeight: 48 }} className="justify-center">
-          <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{shown.text}</Text>
+          <Txt size={15} tone="inkMuted">{shown.text}</Txt>
         </View>
       ) : null}
       {shown?.kind === 'rows'
@@ -94,17 +90,16 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
               accessibilityLabel={`${r.name}: ${r.done}. ${r.plan}${r.note ? `. Note: ${r.note}` : ''}`}
               style={{ paddingVertical: 8, gap: 2, ...sepLineStyle(tokens, color('rule')) }}>
               <View style={{ gap: 12 }} className="flex-row items-baseline justify-between">
-                <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }} className="flex-shrink">
+                <Txt weight={600} size={16} tone="ink" className="flex-shrink">
                   {r.name}
-                </Text>
-                <Text
-                  style={{ ...font('num', 600), maxWidth: '62%', fontSize: 15, textAlign: 'right', color: color(TONE[r.tone]) }}>
+                </Txt>
+                <Txt num weight={600} size={15} tone={TONE[r.tone]} style={{ maxWidth: '62%', textAlign: 'right' }}>
                   {r.done}
-                </Text>
+                </Txt>
               </View>
-              <Text style={{ ...font('num', 400), fontSize: 13, color: color(TONE[r.tone]) }}>{r.plan}</Text>
+              <Txt num size={13} tone={TONE[r.tone]}>{r.plan}</Txt>
               {r.note ? (
-                <Text style={{ ...font('text', 400), fontSize: 14, lineHeight: 20, color: color('inkMuted') }}>“{r.note}”</Text>
+                <Txt size={14} tone="inkMuted" style={{ lineHeight: 20 }}>“{r.note}”</Txt>
               ) : null}
             </View>
           ))

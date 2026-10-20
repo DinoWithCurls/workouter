@@ -2,13 +2,15 @@ import { useNavigation } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { type AccessibilityState, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import { useCheckPlan, usePutPlan, useWeeks } from '@/api/query';
 import type { PlanFinding } from '@/api/schema';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
+import { Txt } from '@/components/ui/txt';
 import { readTextFile } from '@/lib/export';
 import { classifyPaste, type Paste } from '@/schema/paste';
 import type { Plan, ValidationIssue } from '@/schema';
@@ -22,6 +24,9 @@ const SHOWN = 8;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
+/** Body text on this page. */
+const BODY = { size: 15, tone: 'ink', style: { lineHeight: 21.75 } } as const;
+
 /**
  * Paste a plan: for when the coach can't be reached. The text is checked here (what it
  * is, and whose fix it needs if it isn't a plan) and, when it is one, by the server,
@@ -30,7 +35,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
  */
 export default function ImportScreen() {
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const input = useRef<TextInput>(null);
   const [text, setText] = useState('');
   const [result, setResult] = useState<Paste | null>(null);
@@ -75,27 +80,17 @@ export default function ImportScreen() {
     }
   };
 
-  const secondary = (height: number) => ({
-    height,
-    paddingHorizontal: 16,
-    borderRadius: tokens.rBtn,
-    boxShadow: `inset 0 0 0 1.5px ${color('rule')}`,
-  });
-  const primary = (height: number) => ({ height, borderRadius: tokens.rBtn, backgroundColor: color('action') });
-
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top', 'bottom']}>
       <PageHeader back="Settings" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Text
-            accessibilityRole="header"
-            style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 28, color: color('ink') }}>
+          <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink">
             Paste a plan
-          </Text>
-          <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21.75, color: color('inkMuted') }}>
+          </Txt>
+          <Txt {...BODY} tone="inkMuted">
             For when the coach can&apos;t be reached. Nothing changes until you&apos;ve seen a preview.
-          </Text>
+          </Txt>
 
           <TextInput
             ref={input}
@@ -123,41 +118,24 @@ export default function ImportScreen() {
           />
 
           {result == null ? (
-            <View style={{ gap: 8 }} className="flex-row">
-              <Pressable
-                onPress={onPickFile}
-                disabled={picking}
-                accessibilityRole="button"
-                style={{ ...secondary(56), opacity: picking ? 0.5 : 1 }}
-                className="items-center justify-center">
-                <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Open a file</Text>
-              </Pressable>
-              <Pressable
-                onPress={onCheck}
-                disabled={!text.trim()}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !text.trim() }}
-                style={{ ...primary(56), flex: 1, opacity: text.trim() ? 1 : 0.5 }}
-                className="items-center justify-center">
-                <Text style={{ ...font('text', 700), fontSize: 17, color: color('actionInk') }}>Check the plan</Text>
-              </Pressable>
-            </View>
+            <Pair
+              back={{ label: 'Open a file', onPress: onPickFile, disabled: picking }}
+              go={{ label: 'Check the plan', onPress: onCheck, disabled: !text.trim() }}
+            />
           ) : null}
 
           {result?.kind === 'valid' ? <Preview plan={result.plan} check={check} onCancel={back} /> : null}
 
           {result?.kind === 'cut-short' ? (
             <View style={{ gap: 8 }}>
-              <Text accessibilityRole="header" style={{ ...font('text', 700), fontSize: 20, color: color('changed') }}>
+              <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
                 {result.lastDay != null ? `It stops in the middle of Day ${result.lastDay}…` : 'It stops before the first day…'}
-              </Text>
-              <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 22.5, color: color('ink') }}>
+              </Txt>
+              <Txt size={15} tone="ink" style={{ lineHeight: 22.5 }}>
                 The plan itself may be fine: copy the whole message again, from the first <Text style={MONO}>{'{'}</Text> to the last{' '}
                 <Text style={MONO}>{'}'}</Text>.
-              </Text>
-              <Pressable onPress={pasteAgain} accessibilityRole="button" style={secondary(52)} className="items-center justify-center">
-                <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Paste again</Text>
-              </Pressable>
+              </Txt>
+              <Button variant="outline" label="Paste again" onPress={pasteAgain} height={52} style={{ paddingHorizontal: 16 }} />
             </View>
           ) : null}
 
@@ -174,7 +152,7 @@ export default function ImportScreen() {
  */
 function Preview({ plan, check, onCancel }: { plan: Plan; check: ReturnType<typeof useCheckPlan>; onCancel: () => void }) {
   const navigation = useNavigation();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const weeks = useWeeks();
   const put = usePutPlan();
 
@@ -192,107 +170,92 @@ function Preview({ plan, check, onCancel }: { plan: Plan; check: ReturnType<type
 
   return (
     <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={{ ...font('text', 700), fontSize: 20, color: color('ink') }}>
+      <Txt accessibilityRole="header" weight={700} size={20} tone="ink">
         {`Week ${plan.week} · ${weekKind(plan.phase) ?? plan.phase} · ${plural(plan.days.length, 'training day')}`}
-      </Text>
+      </Txt>
       <View>
         {plan.days.map((day) => (
           <View
             key={day.dayNumber}
             style={{ minHeight: 40, ...sepLineStyle(tokens, color('rule')) }}
             className="flex-row items-center">
-            <Text style={{ ...font('num', 400), width: 32, fontSize: 15, color: color('inkMuted') }}>{day.dayNumber}</Text>
-            <Text numberOfLines={1} style={{ ...font('text', 600), fontSize: 15, color: color('ink') }} className="flex-1">
+            <Txt num size={15} tone="inkMuted" style={{ width: 32 }}>{day.dayNumber}</Txt>
+            <Txt numberOfLines={1} weight={600} size={15} tone="ink" className="flex-1">
               {day.label}
-            </Text>
-            <Text style={{ ...font('text', 400), fontSize: 15, color: color('inkMuted') }}>{plural(day.exercises.length, 'exercise')}</Text>
+            </Txt>
+            <Txt size={15} tone="inkMuted">{plural(day.exercises.length, 'exercise')}</Txt>
           </View>
         ))}
       </View>
 
       <View style={{ gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: tokens.r, backgroundColor: color('surfaceStrong') }}>
         {exists ? (
-          <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21.75, color: color('ink') }}>
-            {`This replaces Week ${plan.week}'s plan. Anything you logged against it is kept, marked off-plan.`}
-          </Text>
+          <Txt {...BODY}>{`This replaces Week ${plan.week}'s plan. Anything you logged against it is kept, marked off-plan.`}</Txt>
         ) : null}
         <Findings check={check} />
       </View>
 
       {put.error ? (
-        <Text accessibilityRole="alert" style={{ ...font('text', 600), fontSize: 15, lineHeight: 22, color: color('changed') }}>
+        <Txt accessibilityRole="alert" weight={600} size={15} tone="changed" style={{ lineHeight: 22 }}>
           {saveFailure(put.error)}
-        </Text>
+        </Txt>
       ) : null}
 
-      <View style={{ gap: 8 }} className="flex-row">
-        <Pressable
-          onPress={onCancel}
-          disabled={put.isPending}
-          accessibilityRole="button"
-          style={{ height: 56, paddingHorizontal: 16, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Cancel</Text>
-        </Pressable>
-        <Pressable
-          onPress={use}
-          disabled={!checked || put.isPending}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !checked || put.isPending, busy: put.isPending }}
-          style={{ height: 56, flex: 1, borderRadius: tokens.rBtn, backgroundColor: color('action'), opacity: checked && !put.isPending ? 1 : 0.5 }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 700), fontSize: 17, color: color('actionInk') }}>{put.isPending ? 'Saving…' : 'Use this plan'}</Text>
-        </Pressable>
-      </View>
+      <Pair
+        back={{ label: 'Cancel', onPress: onCancel, disabled: put.isPending }}
+        go={{
+          label: put.isPending ? 'Saving…' : 'Use this plan',
+          onPress: use,
+          disabled: !checked || put.isPending,
+          accessibilityState: { busy: put.isPending },
+        }}
+      />
     </View>
   );
 }
 
 /** The server's words about the plan: still being asked, what it found, or why there is no answer. */
 function Findings({ check }: { check: ReturnType<typeof useCheckPlan> }) {
-  const { color, font } = useLook();
-  const text = { ...font('text', 400), fontSize: 15, lineHeight: 21.75, color: color('ink') };
-
-  if (check.isPending) return <Text style={text}>Checking the plan with the server…</Text>;
+  if (check.isPending) return <Txt {...BODY}>Checking the plan with the server…</Txt>;
 
   if (check.isError) {
     const e = check.error;
     // No answer, or one that isn't the server's: nothing to store it on yet.
     const silent = !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.code === 'bad_response';
     return (
-      <Text style={text}>
+      <Txt {...BODY}>
         {silent
           ? "The server can't be reached, so this plan can't be used yet. You can use it once the server is reachable."
           : `The server won't take this plan: ${e.message}`}
-      </Text>
+      </Txt>
     );
   }
 
   const findings = check.data?.findings ?? [];
-  if (findings.length === 0) return <Text style={text}>The server&apos;s checks found nothing to flag.</Text>;
+  if (findings.length === 0) return <Txt {...BODY}>The server&apos;s checks found nothing to flag.</Txt>;
   return (
     <View style={{ gap: 8 }}>
       {findings.slice(0, SHOWN).map((f, i) => (
         <Finding key={i} finding={f} />
       ))}
-      {findings.length > SHOWN ? <Text style={text}>{`and ${findings.length - SHOWN} more`}</Text> : null}
+      {findings.length > SHOWN ? <Txt {...BODY}>{`and ${findings.length - SHOWN} more`}</Txt> : null}
     </View>
   );
 }
 
 function Finding({ finding }: { finding: PlanFinding }) {
-  const { color, font } = useLook();
+  const { color } = useLook();
   return (
     <View style={{ gap: 2 }}>
       <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{`${finding.severity} · ${finding.where}`}</Text>
-      <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21.75, color: color('ink') }}>{finding.message}</Text>
+      <Txt {...BODY}>{finding.message}</Txt>
     </View>
   );
 }
 
 /** A plan that is wrong: its problems by path, and every one of them to send back to the coach. */
 function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () => void }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -306,45 +269,41 @@ function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () =>
 
   return (
     <View style={{ gap: 8 }}>
-      <Text accessibilityRole="header" style={{ ...font('text', 700), fontSize: 20, color: color('changed') }}>
+      <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
         The paste is complete, but the plan is wrong
-      </Text>
-      <Text style={{ ...font('text', 400), fontSize: 15, lineHeight: 21.75, color: color('inkMuted') }}>
-        {`${plural(issues.length, 'problem')}. This is the coach's to fix: send these back.`}
-      </Text>
+      </Txt>
+      <Txt {...BODY} tone="inkMuted">{`${plural(issues.length, 'problem')}. This is the coach's to fix: send these back.`}</Txt>
       <View>
         {issues.slice(0, SHOWN).map((issue, i) => (
           <View
             key={i}
             style={{ gap: 2, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}>
             <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{issue.path}</Text>
-            <Text style={{ ...font('text', 400), fontSize: 15, color: color('ink') }}>{issue.message}</Text>
+            <Txt size={15} tone="ink">{issue.message}</Txt>
           </View>
         ))}
         {issues.length > SHOWN ? (
-          <Text style={{ ...font('text', 400), paddingVertical: 10, fontSize: 15, color: color('inkMuted') }}>
-            {`and ${issues.length - SHOWN} more`}
-          </Text>
+          <Txt size={15} tone="inkMuted" style={{ paddingVertical: 10 }}>{`and ${issues.length - SHOWN} more`}</Txt>
         ) : null}
       </View>
-      <View style={{ gap: 8 }} className="flex-row">
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          style={{ height: 52, paddingHorizontal: 16, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 600), fontSize: 15, color: color('ink') }}>Back</Text>
-        </Pressable>
-        <Pressable
-          onPress={copyAll}
-          accessibilityRole="button"
-          style={{ height: 52, flex: 1, borderRadius: tokens.rBtn, backgroundColor: color('action') }}
-          className="items-center justify-center">
-          <Text style={{ ...font('text', 700), fontSize: 16, color: color('actionInk') }}>
-            {copied ? 'Copied' : `Copy all ${issues.length} for the coach`}
-          </Text>
-        </Pressable>
-      </View>
+      <Pair
+        height={52}
+        size={16}
+        back={{ label: 'Back', onPress: onBack }}
+        go={{ label: copied ? 'Copied' : `Copy all ${issues.length} for the coach`, onPress: copyAll }}
+      />
+    </View>
+  );
+}
+
+type PairButton = { label: string; onPress: () => void; disabled?: boolean; accessibilityState?: AccessibilityState };
+
+/** The quieter way back, and the way on across the rest. */
+function Pair({ back, go, height = 56, size = 17 }: { back: PairButton; go: PairButton; height?: number; size?: number }) {
+  return (
+    <View style={{ gap: 8 }} className="flex-row">
+      <Button variant="outline" {...back} height={height} style={{ paddingHorizontal: 16 }} />
+      <Button variant="primary" {...go} weight={700} size={size} height={height} className="flex-1" />
     </View>
   );
 }

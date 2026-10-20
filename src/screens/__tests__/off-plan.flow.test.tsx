@@ -37,6 +37,17 @@ const diagramsIn = (el: ReturnType<typeof screen.getByRole>) =>
   el.queryAll((n) => typeof n.type === 'string' && n.type.startsWith('RNSVGSvgView')).length;
 const stored = async () => JSON.parse((await AsyncStorage.getItem('workouter:draft:3')) ?? '{}');
 
+it('picks one muscle at a time: All lets go when another is picked', async () => {
+  await seed();
+  await renderApp();
+  await fireEvent.press(await screen.findByRole('tab', { name: /^Day 2,/ }));
+  await fireEvent.press(button('+ Add off-plan'));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Arms' }));
+  const picked = screen.getAllByRole('radio').filter((r) => r.props.accessibilityState.checked);
+  expect(picked).toHaveLength(1);
+  expect(screen.getByRole('radio', { name: 'All' })).not.toBeChecked();
+});
+
 it('adds an exercise from Week, logs it, and Week shows it as off-plan', async () => {
   await seed();
   await renderApp();

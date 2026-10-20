@@ -1,12 +1,14 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Diagram } from '@/components/diagrams';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
+import { Txt } from '@/components/ui/txt';
 import type { RootStackParamList } from '@/navigation/tabs';
 import type { PlanDay } from '@/schema';
 import { dayTint, dayTitle } from '@/store/logging';
@@ -38,7 +40,7 @@ export default function ReviewScreen({ route }: StaticScreenProps<ReviewParams>)
 
 function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day: PlanDay | undefined }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   const { top, bottom } = useSafeAreaInsets();
   const { draft } = useStore();
   const { lookedOver } = usePlanning();
@@ -60,14 +62,18 @@ function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day
       <PageHeader back={`Week ${week}`} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Text
+        <Txt
           accessibilityRole="header"
-          style={{ ...font('text', tokens.titleFw, tokens.headW), paddingHorizontal: 4, fontSize: 28, color: color(tokens.dayCol) }}>
+          weight={tokens.titleFw}
+          width={tokens.headW}
+          size={28}
+          tone={tokens.dayCol}
+          style={{ paddingHorizontal: 4 }}>
           {day ? dayTitle(day) : `Day ${dayNumber}`}
-        </Text>
-        <Text style={{ ...font('text', 400), marginTop: 4, paddingHorizontal: 4, fontSize: 15, color: color('inkMuted') }}>
+        </Txt>
+        <Txt size={15} tone="inkMuted" style={{ marginTop: 4, paddingHorizontal: 4 }}>
           {day ? reviewSub(day) : 'Getting the plan from the server.'}
-        </Text>
+        </Txt>
 
         <View
           style={{
@@ -87,21 +93,9 @@ function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day
 
       <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 14 + bottom, gap: 8 }} className="flex-row">
         {day && draft && !hasSets(day, draft) ? (
-          <Pressable
-            onPress={() => setAsking(true)}
-            accessibilityRole="button"
-            style={{ height: 60, paddingHorizontal: 18, borderRadius: tokens.rBtn, boxShadow: `inset 0 0 0 1.5px ${color('rule')}` }}
-            className="items-center justify-center">
-            <Text style={{ ...font('text', 600), fontSize: 16, color: color('ink') }}>Plan again</Text>
-          </Pressable>
+          <Button variant="outline" label="Plan again" size={16} onPress={() => setAsking(true)} height={60} style={{ paddingHorizontal: 18 }} />
         ) : null}
-        <Pressable
-          onPress={gotIt}
-          accessibilityRole="button"
-          style={{ height: 60, borderRadius: tokens.rBtn, backgroundColor: color('action') }}
-          className="flex-1 items-center justify-center">
-          <Text style={{ ...font('text', 700), fontSize: 18, color: color('actionInk') }}>Got it</Text>
-        </Pressable>
+        <Button variant="primary" label="Got it" weight={700} size={18} onPress={gotIt} height={60} className="flex-1" />
       </View>
 
       <Dialog
@@ -120,7 +114,7 @@ function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day
 }
 
 function Row({ row }: { row: ReviewRow }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   return (
     <View
       style={{ gap: 12, paddingVertical: 10, ...sepLineStyle(tokens, color('rule')) }}
@@ -131,19 +125,17 @@ function Row({ row }: { row: ReviewRow }) {
         <Diagram patternId={row.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} />
       </View>
       <View style={{ gap: 3, paddingTop: 4 }} className="min-w-0 flex-1">
-        <Text style={{ ...font('text', 600, tokens.headW), fontSize: 17, color: color('ink') }}>{row.name}</Text>
-        <Text style={{ ...font('num', 400), fontSize: 14, color: color('inkMuted') }}>{row.sub}</Text>
+        <Txt weight={600} width={tokens.headW} size={17} tone="ink">{row.name}</Txt>
+        <Txt num size={14} tone="inkMuted">{row.sub}</Txt>
         {row.note ? (
-          <Text style={{ ...font('text', 400), marginTop: 2, fontSize: 14, lineHeight: 20, color: color('note') }}>{row.note}</Text>
+          <Txt size={14} tone="note" style={{ marginTop: 2, lineHeight: 20 }}>{row.note}</Txt>
         ) : null}
       </View>
       {row.load ? (
-        <Text
-          numberOfLines={1}
-          style={{ ...font('num', 800, tokens.loadW), paddingTop: 8, fontSize: tokens.loadFs, color: color('ink') }}>
+        <Txt num numberOfLines={1} weight={800} width={tokens.loadW} size={tokens.loadFs} tone="ink" style={{ paddingTop: 8 }}>
           {row.load.value}
-          {row.load.unit ? <Text style={{ ...font('num', 500), fontSize: 13, color: color('inkMuted') }}> {row.load.unit}</Text> : null}
-        </Text>
+          {row.load.unit ? <Txt num weight={500} size={13} tone="inkMuted"> {row.load.unit}</Txt> : null}
+        </Txt>
       ) : null}
     </View>
   );

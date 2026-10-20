@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import type { Paint } from '@/theme/looks';
-import { useLook } from '@/theme/look';
 
 /**
  * The 56 dp bar over a page that isn't a tab: a back link ("← You") and, on the
@@ -22,23 +23,16 @@ export function PageHeader({
   backPaint?: Paint;
   right?: React.ReactNode;
 }) {
-  const { color, font } = useLook();
   return (
-    <View
-      style={{ height: 56, paddingHorizontal: 4 }}
-      className="flex-row items-center justify-between">
-      <Pressable
+    <View style={{ height: 56, paddingHorizontal: 4 }} className="flex-row items-center justify-between">
+      <Button
         onPress={onBack}
-        accessibilityRole="button"
         accessibilityLabel={label ?? `Back to ${back}`}
-        style={{ height: 48, paddingHorizontal: 12 }}
-        className="justify-center">
-        <Text
-          numberOfLines={1}
-          style={{ ...font('text', 600), fontSize: 16, color: color(backPaint) }}>
-          ← {back}
-        </Text>
-      </Pressable>
+        height={48}
+        style={{ paddingHorizontal: 12 }}
+        className="flex-shrink">
+        <Txt weight={600} size={16} tone={backPaint} numberOfLines={1}>← {back}</Txt>
+      </Button>
       {right}
     </View>
   );

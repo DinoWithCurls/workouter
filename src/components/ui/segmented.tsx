@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 
 /**
@@ -24,7 +25,7 @@ export function Segmented<T extends string>({
   fontSize?: number;
   accessibilityLabel: string;
 }) {
-  const { tokens, color, font } = useLook();
+  const { tokens, color } = useLook();
   return (
     <View
       accessibilityRole="radiogroup"
@@ -52,15 +53,9 @@ export function Segmented<T extends string>({
                 !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
             }}
             className="flex-1 items-center justify-center">
-            <Text
-              numberOfLines={1}
-              style={{
-                ...font('text', 600),
-                fontSize,
-                color: color(selected ? tokens.onFg : 'ink'),
-              }}>
+            <Txt numberOfLines={1} weight={600} size={fontSize} tone={selected ? tokens.onFg : 'ink'}>
               {o.label}
-            </Text>
+            </Txt>
           </Pressable>
         );
       })}

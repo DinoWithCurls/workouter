@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -22,6 +21,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
 import { edgeShadow } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
@@ -69,7 +70,7 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const { look, scheme, tint, tokens, color, font } = useLook();
+  const { look, scheme, tint, tokens, color } = useLook();
   const { bottom } = useSafeAreaInsets();
   // With the keyboard up the navigation bar is under it, so its inset is not padding.
   const [typing, setTyping] = useState(false);
@@ -117,18 +118,10 @@ export function Sheet({
                 gap: 12,
               }}>
               <View style={{ minHeight: 48 }} className="flex-row items-center justify-between">
-                <Text
-                  accessibilityRole="header"
-                  style={{ ...font('text', tokens.titleFw, tokens.headW), fontSize: 20, color: color('ink') }}>
+                <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink">
                   {title}
-                </Text>
-                <Pressable
-                  onPress={onClose}
-                  accessibilityRole="button"
-                  style={{ height: 48, paddingHorizontal: 4 }}
-                  className="justify-center">
-                  <Text style={{ ...font('text', 600), fontSize: 15, color: color('inkMuted') }}>Close</Text>
-                </Pressable>
+                </Txt>
+                <Button label="Close" tone="inkMuted" onPress={onClose} />
               </View>
               {children}
             </ScrollView>
