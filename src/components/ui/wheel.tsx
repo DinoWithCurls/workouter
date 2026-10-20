@@ -1,11 +1,14 @@
 import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, withTiming } from 'react-native-reanimated';
 
+import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 
 export type WheelDirection = 'up' | 'down' | null;
 
 const EASE = Easing.out(Easing.ease);
+
+const AnimatedTxt = Animated.createAnimatedComponent(Txt);
 
 /** The new value slides in from the side it moved toward. */
 const fromAbove = () => {
@@ -62,7 +65,7 @@ export function Wheel({
   direction: WheelDirection;
   reduceMotion: boolean;
 }) {
-  const { tokens, size, color, font } = useLook();
+  const { tokens, size, color } = useLook();
 
   const step = (glyph: string, text: string | null, onPress: () => void, hint: string) => (
     <Pressable
@@ -76,15 +79,9 @@ export function Wheel({
       {text == null ? null : (
         <>
           <Text style={{ fontSize: 9, color: color('inkFaint') }}>{glyph}</Text>
-          <Text
-            style={{
-              ...font('num', 700, tokens.loadW),
-              fontSize: size.wheelNbFs,
-              color: color('inkMuted'),
-              fontVariant: ['tabular-nums'],
-            }}>
+          <Txt num weight={700} width={tokens.loadW} size={size.wheelNbFs} tone="inkMuted" style={{ fontVariant: ['tabular-nums'] }}>
             {text}
-          </Text>
+          </Txt>
         </>
       )}
     </Pressable>
@@ -111,33 +108,24 @@ export function Wheel({
       className="flex-1 items-center">
       {step('▲', above, onUp, `${label} up to ${above}`)}
       <View style={{ height: size.wheelMidH, gap: 6 }} className="flex-row items-center overflow-hidden">
-        <Animated.Text
+        <AnimatedTxt
           key={value}
           entering={reduceMotion || direction == null ? undefined : direction === 'up' ? fromAbove : fromBelow}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          style={{
-            ...font('num', 800, tokens.numW),
-            fontSize: size.bigFs,
-            lineHeight: Math.round(size.bigFs * 0.9),
-            fontVariant: ['tabular-nums'],
-            color: color(changed ? 'changed' : 'ink'),
-          }}>
+          num
+          weight={800}
+          width={tokens.numW}
+          size={size.bigFs}
+          tone={changed ? 'changed' : 'ink'}
+          style={{ lineHeight: Math.round(size.bigFs * 0.9), fontVariant: ['tabular-nums'] }}>
           {value}
-        </Animated.Text>
+        </AnimatedTxt>
         {unit ? (
-          <Text
-            numberOfLines={1}
-            style={{
-              ...font('text', 500),
-              fontSize: 15,
-              color: color('inkMuted'),
-              alignSelf: 'flex-end',
-              paddingBottom: 14,
-            }}>
+          <Txt numberOfLines={1} weight={500} size={15} tone="inkMuted" style={{ alignSelf: 'flex-end', paddingBottom: 14 }}>
             {unit}
-          </Text>
+          </Txt>
         ) : null}
       </View>
       {step('▼', below, onDown, `${label} down to ${below}`)}
