@@ -80,7 +80,7 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
   const source = useSource(plan, day.dayNumber);
   const swapped = insteadOf != null ? day.exercises[insteadOf] : undefined;
   const swappedName = swapped ? (getPattern(swapped.patternId)?.name ?? swapped.patternId) : undefined;
-  const options = source ? offPlanOptions(source, tint, plan, draft, day.dayNumber, swapped?.patternId) : [];
+  const options = source ? offPlanOptions(source, tint, plan, draft, day.dayNumber) : [];
   const chips = muscleChips(options);
   const shown = filterOptions(options, query, chips.includes(muscle) ? muscle : 'All');
 

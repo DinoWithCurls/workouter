@@ -78,8 +78,8 @@ const implementOf = (patternId: string, last?: string): ImplementId | undefined 
 /**
  * Every movement this day offers, by name. From the server, what the coach allows;
  * without it, the library's movements for the day's type. A day never holds the same
- * movement twice, so what the day already has, planned or added, is left out;
- * `excluding` is the planned movement being swapped out.
+ * movement twice, so what the day already has, planned or added, is left out; a swap's
+ * planned movement is left out because it is on the day.
  */
 export function offPlanOptions(
   source: OffPlanSource,
@@ -87,7 +87,6 @@ export function offPlanOptions(
   plan: Plan,
   draft: WeekDraft,
   dayNumber: number,
-  excluding?: string,
 ): OffPlanOption[] {
   const onDay = new Set([
     ...(plan.days.find((d) => d.dayNumber === dayNumber)?.exercises ?? []).map((e) => e.patternId),
@@ -102,7 +101,7 @@ export function offPlanOptions(
         ).map((pattern) => ({ pattern, server: undefined }));
 
   return fromServer
-    .filter((o): o is typeof o & { pattern: MovementPattern } => o.pattern != null && o.pattern.id !== excluding && !onDay.has(o.pattern.id))
+    .filter((o): o is typeof o & { pattern: MovementPattern } => o.pattern != null && !onDay.has(o.pattern.id))
     .map(({ pattern, server }): OffPlanOption => {
       const mine = lastThisWeek(plan, draft, pattern.id);
       const theirs = server?.last;

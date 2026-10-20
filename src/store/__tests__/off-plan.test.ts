@@ -51,10 +51,6 @@ describe('offPlanOptions from the server', () => {
     expect(entryFor(face, 1)).toEqual({ patternId: 'face_pull', implement: 'pin_stack', insteadOf: 1, startWeightKg: 15 });
   });
 
-  it('leaves out the movement being swapped', () => {
-    expect(offPlanOptions(source, 'pull', validPlan, none, 2, 'face_pull').map((o) => o.patternId)).not.toContain('face_pull');
-  });
-
   describe('a day never holds the same exercise twice', () => {
     const withDay = server([
       { patternId: 'lat_pulldown', implements: ['pin_stack'] },
@@ -83,7 +79,7 @@ describe('offPlanOptions from the server', () => {
         { patternId: 'bicep_curl', implements: ['dumbbell'] },
         { patternId: 'face_pull', implements: ['pin_stack'] },
       ]);
-      expect(ids(offPlanOptions(day1, 'pull', validPlan, added, 1, 'shrug'))).toEqual(['face_pull']);
+      expect(ids(offPlanOptions(day1, 'pull', validPlan, added, 1))).toEqual(['face_pull']);
     });
   });
 
