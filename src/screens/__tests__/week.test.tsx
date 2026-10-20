@@ -18,10 +18,13 @@ jest.mock('@/store/store', () => ({
 
 let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.Mock };
 
+let mockFailure: 'failed' | 'offline' | null = null;
+let mockCompleted = false;
+
 jest.mock('@/sync/server-sync', () => ({
   useServerStatus: () => mockServer,
-  useSendFailure: () => null,
-  useDayCompleted: () => false,
+  useSendFailure: () => mockFailure,
+  useDayCompleted: () => mockCompleted,
   useSendLock: () => ({ locked: false, start: jest.fn() }),
   useServerDays: () => undefined,
   useIsServerWeek: () => false,
@@ -38,8 +41,9 @@ beforeEach(() => {
   mockServer = { status: 'ready', retry: jest.fn() };
 });
 
+const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: jest.fn() }),
+  useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
 /** Week 5's plan, with days 1 and 2 fully logged so the screen opens on day 3. */
@@ -119,4 +123,43 @@ describe('WeekScreen with nothing on the phone', () => {
     expect(getByText('No plan yet')).toBeTruthy();
     expect(getByText('PASTE A PLAN')).toBeTruthy();
   });
+
+  it('draws both answers as buttons, so a screen reader says what they are', async () => {
+    mockServer.status = 'error';
+    const { getByRole, rerender } = await renderWithProviders(<WeekScreen />);
+    await fireEvent.press(getByRole('button', { name: 'TRY AGAIN' }));
+    expect(mockServer.retry).toHaveBeenCalled();
+
+    mockServer.status = 'empty';
+    await rerender(<WeekScreen />);
+    await fireEvent.press(getByRole('button', { name: 'PASTE A PLAN' }));
+    expect(mockNavigate).toHaveBeenCalledWith('PasteAPlan');
+  });
 });
+
+/** A completed day whose sets haven't reached the server. */
+describe('WeekScreen after a day is completed', () => {
+  beforeEach(() => {
+    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained() };
+    mockCompleted = true;
+  });
+  afterEach(() => {
+    mockFailure = null;
+    mockCompleted = false;
+  });
+
+  it('offers Retry when the send failed', async () => {
+    mockFailure = 'failed';
+    const { getByRole, getByText } = await renderWithProviders(<WeekScreen />);
+    expect(getByText("Couldn't send Day 3's sets. Trying again on its own.")).toBeTruthy();
+    expect(getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('offers nothing to press while it waits for signal', async () => {
+    mockFailure = 'offline';
+    const { queryByRole, getByText } = await renderWithProviders(<WeekScreen />);
+    expect(getByText("Day 3's sets are saved on this phone. They'll send on their own when there's signal.")).toBeTruthy();
+    expect(queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+});
+

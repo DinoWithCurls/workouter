@@ -102,6 +102,14 @@ it('names a lighter week beside its number', async () => {
   expect(screen.queryByText('ease')).toBeNull();
 });
 
+it('Resume names the exercise on the left and its set on the right', async () => {
+  await seed();
+  await renderApp();
+  const button = await screen.findByRole('button', { name: 'Resume Lateral Raise, set 1' });
+  expect(within(button).getByText('Lateral Raise')).toBeOnTheScreen();
+  expect(within(button).getByText('set 1 ›')).toBeOnTheScreen();
+});
+
 it('Resume and the rows open Logging, and the day follows what was logged', async () => {
   await seed();
   await renderApp();

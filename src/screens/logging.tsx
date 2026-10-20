@@ -1,15 +1,16 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Diagram } from '@/components/diagrams';
 import { Beads } from '@/components/logging/beads';
 import { EquipmentSheet, HowToSheet } from '@/components/logging/sheets';
-import { Button } from '@/components/ui/button';
+import { BigButton, Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
-import { Txt } from '@/components/ui/txt';
+import { CoachNote, Txt } from '@/components/ui/txt';
 import { Wheel, type WheelDirection } from '@/components/ui/wheel';
 import {
   defaultImplementFor,
@@ -302,21 +303,18 @@ function ExerciseLog({
     // this view, and a SafeAreaView draws its first frame without the inset, so the
     // whole page jumped up under the status bar and back.
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
-      <View style={{ height: 56, paddingHorizontal: 4 }} className="flex-row items-center justify-between">
-        <Button
-          onPress={onBack}
-          accessibilityLabel={`Back to ${dayTitle(day)}`}
-          height={48}
-          style={{ paddingHorizontal: 12 }}
-          className="flex-shrink">
-          <Txt weight={600} size={16} tone={tokens.dayCol} numberOfLines={1}>← {dayTitle(day)}</Txt>
-        </Button>
-        <View className="flex-row items-center">
-          <PageButton label="Previous exercise" glyph="‹" disabled={pos <= 0} onPress={() => onPage(real[pos - 1].index)} />
-          <Txt num size={15} tone="inkMuted">{pos + 1} / {count}</Txt>
-          <PageButton label="Next exercise" glyph="›" disabled={pos >= count - 1} onPress={() => onPage(real[pos + 1].index)} />
-        </View>
-      </View>
+      <PageHeader
+        back={dayTitle(day)}
+        backPaint={tokens.dayCol}
+        onBack={onBack}
+        right={
+          <View className="flex-row items-center">
+            <PageButton label="Previous exercise" glyph="‹" disabled={pos <= 0} onPress={() => onPage(real[pos - 1].index)} />
+            <Txt num size={15} tone="inkMuted">{pos + 1} / {count}</Txt>
+            <PageButton label="Next exercise" glyph="›" disabled={pos >= count - 1} onPress={() => onPage(real[pos + 1].index)} />
+          </View>
+        }
+      />
 
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView
@@ -352,7 +350,6 @@ function ExerciseLog({
 
           <Button
             onPress={canChange ? () => setSheet('equipment') : undefined}
-            disabled={!canChange}
             accessibilityRole={canChange ? 'button' : 'text'}
             accessibilityHint={canChange ? 'Change the equipment' : undefined}
             style={{ marginTop: 12, minHeight: 44, gap: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -377,14 +374,11 @@ function ExerciseLog({
           </View>
 
           {exercise.notes ? (
-            <Txt size={16} tone="note" style={{ marginTop: 12, lineHeight: 23 }}>
-              <Txt weight={700}>Coach: </Txt>
-              {exercise.notes}
-            </Txt>
+<CoachNote text={exercise.notes} style={{ marginTop: 12 }} />
           ) : null}
 
           <Beads beads={beads(planned, sets, working, editIndex, measure)} onPick={onPick} reduceMotion={reduceMotion} />
-          <Button label="+ Add a set" onPress={() => backToNext(sets)} height={44} style={{ marginTop: 4 }} className="self-start" />
+          <Button label="+ Add a set" onPress={() => backToNext(sets)} style={{ marginTop: 4 }} className="self-start" />
 
           <View style={{ marginTop: 14, gap: 16 }}>
             <View style={{ gap: 8 }}>
@@ -422,11 +416,11 @@ function ExerciseLog({
             />
             {pattern ? (
               <View style={{ gap: 8 }} className="flex-row">
-                <FieldButton label="Spot it · cues · video" onPress={() => setSheet('how')} />
+                <Button variant="field" label="Spot it · cues · video" onPress={() => setSheet('how')} className="flex-1" />
                 {swap ? (
-                  <FieldButton label="Machine busy? Swap" onPress={onSwap} />
+                  <Button variant="field" label="Machine busy? Swap" onPress={onSwap} className="flex-1" />
                 ) : removable ? (
-                  <FieldButton label="Remove from today" tone="changed" onPress={onTakeOff} />
+                  <Button variant="field" label="Remove from today" tone="changed" onPress={onTakeOff} className="flex-1" />
                 ) : null}
               </View>
             ) : null}
@@ -544,25 +538,19 @@ function ExerciseLog({
               </Txt>
             ) : null}
 
-            <LogSetButton
+            <BigButton
+              variant={button.quiet ? 'strong' : 'primary'}
               label={button.label}
               value={logValue(working, measure)}
-              quiet={button.quiet}
               disabled={!canLog(working, measure)}
               onPress={onLog}
-              reduceMotion={reduceMotion}
+              accessibilityLabel={`${button.label}, ${logValue(working, measure)}`}
             />
 
             {editing ? (
               <View style={{ marginTop: -4 }} className="flex-row justify-between">
-                <Button
-                  label={`Remove set ${editIndex + 1}`}
-                  tone="changed"
-                  onPress={onRemove}
-                  height={44}
-                  style={{ paddingHorizontal: 6 }}
-                />
-                <Button label="Cancel" onPress={() => backToNext(sets)} height={44} style={{ paddingHorizontal: 6 }} />
+                <Button label={`Remove set ${editIndex + 1}`} tone="changed" onPress={onRemove} />
+                <Button label="Cancel" onPress={() => backToNext(sets)} />
               </View>
             ) : null}
           </View>
@@ -597,75 +585,12 @@ function ExerciseLog({
   );
 }
 
-/** Label on the left, what it will save on the right. Presses in to 0.98. */
-function LogSetButton({
-  label,
-  value,
-  quiet,
-  disabled,
-  onPress,
-  reduceMotion,
-}: {
-  label: string;
-  value: string;
-  quiet: boolean;
-  disabled: boolean;
-  onPress: () => void;
-  reduceMotion: boolean;
-}) {
-  const { tokens, size } = useLook();
-  const scale = useSharedValue(1);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const press = (to: number) => {
-    if (!reduceMotion) scale.set(withTiming(to, { duration: 90 }));
-  };
-  const text = { weight: tokens.logFw, width: tokens.logW, size: tokens.logFs, tone: quiet ? 'ink' : 'actionInk', numberOfLines: 1 } as const;
-
-  return (
-    <Animated.View style={style}>
-      <Button
-        variant={quiet ? 'strong' : 'primary'}
-        onPress={onPress}
-        onPressIn={() => press(0.98)}
-        onPressOut={() => press(1)}
-        disabled={disabled}
-        accessibilityLabel={`${label}, ${value}`}
-        height={size.logH}
-        style={{ paddingHorizontal: 22, opacity: disabled ? 0.5 : 1, flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt {...text}>{label}</Txt>
-        <Txt {...text} num style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
-      </Button>
-    </Animated.View>
-  );
-}
-
 /** The pager's ‹ and ›, faded at either end. */
 function PageButton({ label, glyph, disabled, onPress }: { label: string; glyph: string; disabled: boolean; onPress: () => void }) {
   const { color } = useLook();
   return (
-    <Button
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityLabel={label}
-      height={48}
-      style={{ width: 48, alignItems: 'center', opacity: disabled ? 0.3 : 1 }}>
+    <Button onPress={onPress} disabled={disabled} accessibilityLabel={label} height={48} style={{ width: 48, alignItems: 'center' }}>
       <Text style={{ fontSize: 22, color: color('ink') }}>{glyph}</Text>
     </Button>
-  );
-}
-
-/** Spot it, Swap and Remove: on the field colour, at the field's corner. */
-function FieldButton({ label, tone, onPress }: { label: string; tone?: 'changed'; onPress: () => void }) {
-  const { tokens } = useLook();
-  return (
-    <Button
-      variant="field"
-      label={label}
-      tone={tone}
-      onPress={onPress}
-      height={52}
-      style={{ borderRadius: tokens.r }}
-      className="flex-1"
-    />
   );
 }

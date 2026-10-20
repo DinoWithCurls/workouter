@@ -41,8 +41,6 @@ export function HowToSheet({
         <Button
           variant="field"
           label="Watch on YouTube ↗"
-          size={16}
-          height={52}
           onPress={() => Linking.openURL(youtube)}
           accessibilityRole="link"
         />
@@ -87,6 +85,13 @@ export function EquipmentSheet({
     return { id, label: mark(copy.label, id === planned), detail: copy.basis };
   });
   const romChoices = romVariants.map((v) => ({ id: v.id, label: mark(v.label, v.id === plannedRom) }));
+  const { tokens } = useLook();
+  const pick = {
+    ringed: true,
+    weight: 700,
+    size: 16,
+    style: { minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderRadius: tokens.r },
+  };
 
   return (
     <Sheet visible={visible} title="Equipment" onClose={onClose}>
@@ -95,7 +100,7 @@ export function EquipmentSheet({
           <>
             <Txt size={14} tone="inkMuted">Switching is recorded. The weights on offer change with it.</Txt>
             {implementChoices.map((c) => (
-              <Choice key={c.id} {...c} selected={c.id === implement} onPress={() => onPickImplement(c.id)} />
+              <Choice key={c.id} {...c} {...pick} selected={c.id === implement} onPress={() => onPickImplement(c.id)} />
             ))}
           </>
         ) : null}
@@ -105,7 +110,7 @@ export function EquipmentSheet({
               Range of motion
             </Txt>
             {romChoices.map((c) => (
-              <Choice key={c.id} {...c} selected={c.id === romVariant} onPress={() => onPickRom(c.id)} />
+              <Choice key={c.id} {...c} {...pick} selected={c.id === romVariant} onPress={() => onPickRom(c.id)} />
             ))}
           </>
         ) : null}

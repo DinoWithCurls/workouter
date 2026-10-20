@@ -30,3 +30,13 @@ export function Txt({
     />
   );
 }
+
+/** A note from the coach, as Logging and Week show it. */
+export function CoachNote({ text, style }: { text: string; style?: TextProps['style'] }) {
+  return (
+    <Txt size={16} tone="note" style={[{ lineHeight: 23 }, style]}>
+      <Txt weight={700}>Coach: </Txt>
+      {text}
+    </Txt>
+  );
+}
