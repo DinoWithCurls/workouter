@@ -158,6 +158,23 @@ describe('a screen that throws', () => {
     expect(await screen.findByText('Copied. Paste it into a bug report.')).toBeOnTheScreen();
     copy.mockRestore();
   });
+
+  it('Copy details says it could not copy when the clipboard refuses', async () => {
+    await seed();
+    const copy = jest.spyOn(Clipboard, 'setStringAsync').mockRejectedValueOnce(new Error('clipboard unavailable'));
+    await renderApp();
+    await screen.findByRole('header', { name: 'Week 3' });
+    armThrowOnNextScreen();
+    await openLogging(2);
+    await screen.findByRole('header', { name: 'Something broke showing Day 2' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Copy details' }));
+
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Couldn't copy")).toBeOnTheScreen();
+    expect(screen.queryByText('Copied. Paste it into a bug report.')).toBeNull();
+    copy.mockRestore();
+  });
 });
 
 describe('the development row in Settings', () => {
