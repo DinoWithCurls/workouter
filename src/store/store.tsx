@@ -140,19 +140,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [unsent, setUnsent] = useState<Record<string, number>>({});
   const [completed, setCompleted] = useState<string[]>([]);
 
-  // Read by the actions, which are created once.
-  const week = useRef<number | null>(null);
-  useEffect(() => {
-    week.current = draft?.week ?? null;
-  }, [draft?.week]);
+  // The actions are created once; these let them read the latest committed plan and draft.
   const planned = useRef<Plan | null>(null);
-  useEffect(() => {
-    planned.current = plan;
-  }, [plan]);
   const current = useRef<WeekDraft | null>(null);
   useEffect(() => {
+    planned.current = plan;
     current.current = draft;
-  }, [draft]);
+  }, [plan, draft]);
   // Written the moment a day is completed, so a second press before the next render finds it.
   const finished = useRef<string[]>([]);
 
@@ -227,8 +221,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const actions = useMemo<StoreActions>(() => {
     const touch = (dayNumber: number) => {
-      if (week.current != null) {
-        const k = `${week.current}:${dayNumber}`;
+      const week = current.current?.week ?? null;
+      if (week != null) {
+        const k = `${week}:${dayNumber}`;
         setUnsent((u) => ({ ...u, [k]: (u[k] ?? 0) + 1 }));
       }
     };
@@ -329,8 +324,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setWeekMeta: (patch) => setDraft((prev) => (prev ? { ...prev, ...patch } : prev)),
 
       completeDay: (dayNumber) => {
-        const key = `${week.current}:${dayNumber}`;
-        if (week.current == null || finished.current.includes(key)) return;
+        const week = current.current?.week ?? null;
+        const key = `${week}:${dayNumber}`;
+        if (week == null || finished.current.includes(key)) return;
         finished.current = [...finished.current, key];
         setCompleted(finished.current);
         touch(dayNumber);
