@@ -118,6 +118,15 @@ describe('useRestClock', () => {
     expect(result.current).toMatchObject({ text: 'done · 1:30', done: true });
   });
 
+  it('starts counting when the first set starts a rest', async () => {
+    const { result, rerender } = await renderHook(({ at }: { at?: number }) => useRestClock(at, exercise), {
+      initialProps: {},
+    });
+    await rerender({ at: Date.now() });
+    await advance(3_000);
+    expect(result.current).toMatchObject({ text: '0:03 of 1:30' });
+  });
+
   it('leaves no timer running once the screen is left', async () => {
     const startedAt = Date.now();
     const { unmount } = await renderHook(() => useRestClock(startedAt, exercise));
@@ -211,6 +220,15 @@ describe('useSetEntry', () => {
     await act(async () => result.current.onPick(1));
     expect(result.current.editIndex).toBeNull();
     expect(result.current.working).toEqual({ weightKg: 7.5, reps: 12 });
+  });
+
+  it('after a correction, the wheels follow the set as corrected', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.onPick(1));
+    await act(async () => result.current.setWorking({ weightKg: 10, reps: 10 }));
+    await act(async () => result.current.onLog());
+    expect(result.current.editIndex).toBeNull();
+    expect(result.current.working).toEqual({ weightKg: 10, reps: 10 });
   });
 
   it('stores no change when the planned implement is picked again after a switch', async () => {
