@@ -1,15 +1,19 @@
 import {
+  defaultImplementFor,
+  defaultRomVariantFor,
   getImplement,
+  implementsFor,
   isLoaded,
   nextRung,
   prevRung,
+  romVariantsFor,
   snapToRung,
   type ImplementId,
 } from '@/data';
 import type { LoggedSet, PlanDay, PlanExercise } from '@/schema';
 import type { DayTint } from '@/theme/palettes';
 
-import { parseTargetReps } from './log';
+import { parseTargetReps, type ExerciseDraft } from './log';
 
 /**
  * The rules of the Logging screen, as pure functions: what the wheels offer, what
@@ -94,6 +98,39 @@ export function equipmentLine(
   const changed = implement != null && planned != null && implement !== planned;
   if (!changed) return { text: e.basis ? `${e.label} · ${e.basis}` : e.label, changed };
   return { text: `${e.label} (plan: ${copyFor(planned).label.toLowerCase()}) · ${e.basis}`, changed };
+}
+
+export type Equipment = ReturnType<typeof resolveEquipment>;
+
+/** What an exercise is done on and how it is measured: the plan's, then the lifter's switches. */
+export function resolveEquipment(
+  exercise: PlanExercise,
+  draft: Pick<ExerciseDraft, 'implement' | 'romVariant'>,
+  offPlan: boolean,
+) {
+  const plannedImplement = exercise.implement ?? defaultImplementFor(exercise.patternId);
+  // Off-plan work had no plan, so a different equipment isn't a change from it.
+  const asPlanned = offPlan ? undefined : plannedImplement;
+  const implement: ImplementId | undefined = draft.implement ?? plannedImplement;
+  const romOptions = romVariantsFor(exercise.patternId) ?? {};
+  const plannedRom = exercise.romVariant ?? defaultRomVariantFor(exercise.patternId);
+  const measure = measureOf(exercise, implement);
+  // The target is the plan's number, so it reads in the plan's unit: 30 kg of help stays
+  // help after a switch to bodyweight, where the same number would mean weight added.
+  const planMeasure = measureOf(exercise, plannedImplement);
+  return {
+    plannedImplement,
+    asPlanned,
+    implement,
+    implementOptions: implementsFor(exercise.patternId),
+    romOptions,
+    plannedRom,
+    romVariant: draft.romVariant ?? plannedRom,
+    measure,
+    copy: equipmentCopy(implement, measure),
+    planMeasure,
+    planUnit: equipmentCopy(plannedImplement, planMeasure).unit,
+  };
 }
 
 /* ------------------------------------------------------------------ wheels */
@@ -300,7 +337,7 @@ export const restSecondsOf = (exercise: PlanExercise) => exercise.restSeconds ||
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-type Rest = { text: string; fraction: number; done: boolean };
+export type Rest = { text: string; fraction: number; done: boolean };
 
 /**
  * How long the rest has run, from when the last set was logged. Computed from the
