@@ -12,7 +12,7 @@ import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
 import { PlanningLine } from '@/components/week/planning-line';
 import { WeekMenu, type MenuItem } from '@/components/week/week-menu';
-import type { Plan } from '@/schema';
+import type { Plan, PlanDay } from '@/schema';
 import { dayItems, type WeekDraft } from '@/store/log';
 import { dayTint, dayTitle } from '@/store/logging';
 import { weekKind } from '@/store/history';
@@ -31,7 +31,10 @@ import {
   strip,
   unplannedDay,
   weekDone,
+  type MissingFeel,
+  type Resume,
   type ServerDay,
+  type Unplanned,
 } from '@/store/week';
 import { useJobOutcome, usePlanning, useStartPlanning } from '@/sync/planning';
 import {
@@ -132,7 +135,6 @@ function WeekDay({
   onSelect: (dayNumber: number) => void;
 }) {
   const navigation = useNavigation();
-  const { tokens, color } = useLook();
   const failure = useSendFailure(plan.week, selected);
   const completed = useDayCompleted(plan.week, selected);
   const lock = useSendLock(plan.week, selected);
@@ -148,7 +150,6 @@ function WeekDay({
   const next = useJobOutcome(plan.week + 1, 1);
 
   const day = plan.days.find((d) => d.dayNumber === selected);
-  const items = day ? dayItems(day, draft) : [];
   const unplanned = day ? null : unplannedDay(selected, server);
   const open = (exerciseIndex: number) => navigation.navigate('Logging', { day: selected, exerciseIndex });
   const missing = day ? missingFeel(plan, draft, selected) : null;
@@ -186,39 +187,11 @@ function WeekDay({
       ? [{ label: `Start Week ${plan.week + 1} now`, onPress: fromMenu(() => setConfirm('week')) }]
       : []),
   ];
-  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
-  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
-        <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center justify-between">
-          <View style={{ gap: 10 }} className="flex-row items-baseline">
-            <Txt
-              accessibilityRole="header"
-              weight={tokens.titleFw}
-              width={tokens.titleW}
-              size={tokens.titleFs}
-              tone="ink"
-              style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
-              Week {plan.week}
-            </Txt>
-            {weekKind(plan.phase) ? (
-              <Txt weight={600} size={17} tone={tokens.phaseCol}>{weekKind(plan.phase)}</Txt>
-            ) : null}
-          </View>
-          {menuItems.length > 0 ? (
-            <Button
-              label="⋯"
-              weight={400}
-              size={22}
-              tone="inkMuted"
-              onPress={() => setMenu(true)}
-              accessibilityLabel="More"
-              style={{ width: 48, alignItems: 'center' }}
-            />
-          ) : null}
-        </View>
+        <WeekHeader week={plan.week} phase={plan.phase} hasMenu={menuItems.length > 0} onMenu={() => setMenu(true)} />
 
         <DayStrip tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} />
 
@@ -230,66 +203,23 @@ function WeekDay({
           <StartWeekCard week={plan.week} onStart={() => setConfirm('week')} />
         ) : null}
 
-        <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
-          <Txt
-            accessibilityRole="header"
-            weight={tokens.titleFw}
-            width={tokens.headW}
-            size={24}
-            tone={tokens.dayCol}
-            className="flex-shrink">
-            {day ? dayTitle(day) : unplanned?.title}
-          </Txt>
-          <Txt size={15} tone="inkMuted" numberOfLines={1}>
-            {day ? dayStatus(dayStats(day, draft)) : unplanned?.status}
-          </Txt>
-        </View>
-
-        {missing ? (
-          <Pressable
-            onPress={() => open(missing.exerciseIndex)}
-            accessibilityRole="button"
-            style={{ ...card, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4, backgroundColor: color('surface') }}>
-            <Txt size={15} tone="ink" style={{ lineHeight: 21 }}>{missing.text}</Txt>
-            <Txt weight={700} size={15} tone={tokens.sigText}>{missing.cta} ›</Txt>
-          </Pressable>
-        ) : null}
+        <DayHeading
+          title={day ? dayTitle(day) : unplanned?.title}
+          status={day ? dayStatus(dayStats(day, draft)) : unplanned?.status}
+          missing={missing}
+          onOpen={open}
+        />
 
         {day ? (
-          <View
-            style={{
-              marginTop: 10,
-              borderRadius: tokens.rL,
-              paddingVertical: tokens.listPad[0],
-              paddingHorizontal: tokens.listPad[1],
-              backgroundColor: color(tokens.listBg),
-              borderTopWidth: tokens.headRule,
-              borderColor: color('ink'),
-            }}>
-            {items.map((item) => {
-              const row = exerciseRow(selected, item, items, draft);
-              return (
-                <ExerciseRow
-                  key={`${item.exercise.patternId}-${item.ref}`}
-                  patternId={item.exercise.patternId}
-                  row={row}
-                  onPress={() => open(row.opens)}
-                />
-              );
-            })}
-          </View>
+          <ExerciseList day={day} draft={draft} onOpen={open} />
         ) : (
-          <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
-            <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>{unplanned?.text}</Txt>
-            {serverWeek && unplanned ? (
-              <PlanAction
-                state={unplanned.state}
-                running={running}
-                onPlan={() => begin(plan.week, selected)}
-                onSteps={() => steps(plan.week, selected)}
-              />
-            ) : null}
-          </View>
+          <UnplannedCard
+            unplanned={unplanned}
+            serverWeek={serverWeek}
+            running={running}
+            onPlan={() => begin(plan.week, selected)}
+            onSteps={() => steps(plan.week, selected)}
+          />
         )}
 
         {day ? (
@@ -302,26 +232,7 @@ function WeekDay({
         ) : null}
 
         {day && completed && (failure || (lock.sending && !lock.locked)) ? (
-          <View style={{ marginTop: 6, gap: 10 }} className="flex-row items-start">
-            <View
-              style={{
-                width: 8,
-                height: 8,
-                marginTop: 6,
-                borderRadius: 4,
-                boxShadow: `inset 0 0 0 1.5px ${color(failure === 'failed' ? 'changed' : 'inkMuted')}`,
-              }}
-            />
-            <Txt size={14} tone={failure === 'failed' ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
-              {failure === 'failed'
-                ? `Couldn't send Day ${selected}'s sets. Trying again on its own.`
-                : failure === 'offline'
-                  ? `Day ${selected}'s sets are saved on this phone. They'll send on their own when there's signal.`
-                  : `Sending Day ${selected}'s sets…`}
-            </Txt>
-            {/* Its label sits on the message's first line. */}
-            {failure === 'failed' ? <Button label="Retry" onPress={() => retrySends()} style={{ marginTop: -14 }} /> : null}
-          </View>
+          <SendStatus day={selected} failure={failure} />
         ) : null}
 
         {canComplete && resume ? (
@@ -337,75 +248,360 @@ function WeekDay({
         {plan.coachNotes ? <CoachNote text={plan.coachNotes} style={{ marginTop: 14 }} /> : null}
       </ScrollView>
 
-      {canComplete && !resume ? (
-        <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <BigButton label={`Complete Day ${selected}`} onPress={complete} />
-        </View>
-      ) : resume ? (
-        <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <BigButton
-            label={resume.name}
-            value={`set ${resume.set} ›`}
-            onPress={() => open(resume.exerciseIndex)}
-            accessibilityLabel={`Resume ${resume.name}, set ${resume.set}`}
-          />
-        </View>
-      ) : null}
+      <DayFooter day={selected} canComplete={canComplete} resume={resume} onComplete={complete} onOpen={open} />
 
       {day ? (
-        <Dialog
+        <EndDayDialog
+          plan={plan}
+          draft={draft}
+          day={day}
           visible={asking}
-          title={`End Day ${selected} here?`}
-          supportingText={endDayText(plan, draft, day)}
-          actions={[
-            { label: 'Keep going', onPress: () => setAsking(false) },
-            { label: 'End day and send', onPress: complete, tone: 'action' },
-          ]}
-          onDismiss={() => setAsking(false)}
+          onEnd={complete}
+          onClose={() => setAsking(false)}
         />
       ) : null}
 
       <WeekMenu visible={menu} title={`Week ${plan.week}`} items={menuItems} onClose={() => setMenu(false)} />
-      <Dialog
+      <ReplanDialog
+        day={selected}
         visible={confirm === 'replan'}
-        title={`Plan Day ${selected} again from scratch?`}
-        supportingText="The coach replaces today's plan."
-        actions={[
-          { label: 'Keep it', onPress: () => setConfirm(null) },
-          { label: 'Plan again', onPress: () => begin(plan.week, selected), tone: 'action' },
-        ]}
-        onDismiss={() => setConfirm(null)}
+        onReplan={() => begin(plan.week, selected)}
+        onClose={() => setConfirm(null)}
       />
-      <Dialog
+      <StartWeekDialog
+        week={plan.week}
         visible={confirm === 'week'}
-        title={`Start Week ${plan.week + 1}?`}
-        supportingText={`Its Day 1 is planned now. Days of Week ${plan.week} not trained stay in History as not logged.`}
-        actions={[{ label: 'Not now', onPress: () => setConfirm(null) }]}
-        onDismiss={() => setConfirm(null)}>
-        <DialogOption
-          label="Normal week"
-          description="Loads go up where you've earned it."
-          onPress={() => begin(plan.week + 1, 1, 'build')}
-        />
-        <DialogOption
-          label="Lighter week"
-          description="For pain or real soreness, not a missed day. Lighter loads, 12-15 reps."
-          onPress={() => begin(plan.week + 1, 1, 'ease')}
-        />
-      </Dialog>
+        onStart={(phase) => begin(plan.week + 1, 1, phase)}
+        onClose={() => setConfirm(null)}
+      />
       {starter.dialog}
 
-      {lock.locked ? (
-        <View
-          onStartShouldSetResponder={() => true}
-          accessibilityViewIsModal
-          style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
-          className="items-center justify-center">
-          <View style={{ borderRadius: tokens.r, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
-            <Txt weight={600} size={17} tone="ink">{`Sending Day ${selected}…`}</Txt>
-          </View>
-        </View>
-      ) : null}
+      {lock.locked ? <SendingLock day={selected} /> : null}
     </SafeAreaView>
+  );
+}
+
+/** The week's title and kind, and the ⋯ that opens its menu when there is anything in it. */
+function WeekHeader({
+  week,
+  phase,
+  hasMenu,
+  onMenu,
+}: {
+  week: number;
+  phase: string;
+  hasMenu: boolean;
+  onMenu: () => void;
+}) {
+  const { tokens, color } = useLook();
+  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
+
+  return (
+    <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center justify-between">
+      <View style={{ gap: 10 }} className="flex-row items-baseline">
+        <Txt
+          accessibilityRole="header"
+          weight={tokens.titleFw}
+          width={tokens.titleW}
+          size={tokens.titleFs}
+          tone="ink"
+          style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
+          Week {week}
+        </Txt>
+        {weekKind(phase) ? (
+          <Txt weight={600} size={17} tone={tokens.phaseCol}>{weekKind(phase)}</Txt>
+        ) : null}
+      </View>
+      {hasMenu ? (
+        <Button
+          label="⋯"
+          weight={400}
+          size={22}
+          tone="inkMuted"
+          onPress={onMenu}
+          accessibilityLabel="More"
+          style={{ width: 48, alignItems: 'center' }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** The selected day's title and status, and the way to the exercise still missing How it felt. */
+function DayHeading({
+  title,
+  status,
+  missing,
+  onOpen,
+}: {
+  title: string | undefined;
+  status: string | undefined;
+  missing: MissingFeel | null;
+  onOpen: (exerciseIndex: number) => void;
+}) {
+  const { tokens, color } = useLook();
+  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
+
+  return (
+    <>
+      <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
+        <Txt
+          accessibilityRole="header"
+          weight={tokens.titleFw}
+          width={tokens.headW}
+          size={24}
+          tone={tokens.dayCol}
+          className="flex-shrink">
+          {title}
+        </Txt>
+        <Txt size={15} tone="inkMuted" numberOfLines={1}>
+          {status}
+        </Txt>
+      </View>
+
+      {missing ? (
+        <Pressable
+          onPress={() => onOpen(missing.exerciseIndex)}
+          accessibilityRole="button"
+          style={{ ...card, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4, backgroundColor: color('surface') }}>
+          <Txt size={15} tone="ink" style={{ lineHeight: 21 }}>{missing.text}</Txt>
+          <Txt weight={700} size={15} tone={tokens.sigText}>{missing.cta} ›</Txt>
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+/** The day's exercises, in the order they are trained. */
+function ExerciseList({
+  day,
+  draft,
+  onOpen,
+}: {
+  day: PlanDay;
+  draft: WeekDraft;
+  onOpen: (exerciseIndex: number) => void;
+}) {
+  const { tokens, color } = useLook();
+  const items = dayItems(day, draft);
+
+  return (
+    <View
+      style={{
+        marginTop: 10,
+        borderRadius: tokens.rL,
+        paddingVertical: tokens.listPad[0],
+        paddingHorizontal: tokens.listPad[1],
+        backgroundColor: color(tokens.listBg),
+        borderTopWidth: tokens.headRule,
+        borderColor: color('ink'),
+      }}>
+      {items.map((item) => {
+        const row = exerciseRow(day.dayNumber, item, items, draft);
+        return (
+          <ExerciseRow
+            key={`${item.exercise.patternId}-${item.ref}`}
+            patternId={item.exercise.patternId}
+            row={row}
+            onPress={() => onOpen(row.opens)}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** What stands where a day has no plan: what became of it, and how to plan it when the server can. */
+function UnplannedCard({
+  unplanned,
+  serverWeek,
+  running,
+  onPlan,
+  onSteps,
+}: {
+  unplanned: Unplanned | null;
+  serverWeek: boolean;
+  running: boolean;
+  onPlan: () => void;
+  onSteps: () => void;
+}) {
+  const { tokens, color } = useLook();
+  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
+
+  return (
+    <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
+      <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>{unplanned?.text}</Txt>
+      {serverWeek && unplanned ? (
+        <PlanAction state={unplanned.state} running={running} onPlan={onPlan} onSteps={onSteps} />
+      ) : null}
+    </View>
+  );
+}
+
+/** Under a completed day: that its sets are on their way, or why they are not. */
+function SendStatus({ day, failure }: { day: number; failure: 'offline' | 'failed' | null }) {
+  const { color } = useLook();
+
+  return (
+    <View style={{ marginTop: 6, gap: 10 }} className="flex-row items-start">
+      <View
+        style={{
+          width: 8,
+          height: 8,
+          marginTop: 6,
+          borderRadius: 4,
+          boxShadow: `inset 0 0 0 1.5px ${color(failure === 'failed' ? 'changed' : 'inkMuted')}`,
+        }}
+      />
+      <Txt size={14} tone={failure === 'failed' ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
+        {failure === 'failed'
+          ? `Couldn't send Day ${day}'s sets. Trying again on its own.`
+          : failure === 'offline'
+            ? `Day ${day}'s sets are saved on this phone. They'll send on their own when there's signal.`
+            : `Sending Day ${day}'s sets…`}
+      </Txt>
+      {/* Its label sits on the message's first line. */}
+      {failure === 'failed' ? <Button label="Retry" onPress={() => retrySends()} style={{ marginTop: -14 }} /> : null}
+    </View>
+  );
+}
+
+/** Covers the screen while the day is being sent, so nothing is pressed under it. */
+function SendingLock({ day }: { day: number }) {
+  const { tokens, color } = useLook();
+
+  return (
+    <View
+      onStartShouldSetResponder={() => true}
+      accessibilityViewIsModal
+      style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
+      className="items-center justify-center">
+      <View style={{ borderRadius: tokens.r, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
+        <Txt weight={600} size={17} tone="ink">{`Sending Day ${day}…`}</Txt>
+      </View>
+    </View>
+  );
+}
+
+/** Pinned below the day: Complete once every exercise is done, otherwise Resume where it stopped. */
+function DayFooter({
+  day,
+  canComplete,
+  resume,
+  onComplete,
+  onOpen,
+}: {
+  day: number;
+  canComplete: boolean;
+  resume: Resume | null;
+  onComplete: () => void;
+  onOpen: (exerciseIndex: number) => void;
+}) {
+  if (canComplete && !resume) {
+    return (
+      <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+        <BigButton label={`Complete Day ${day}`} onPress={onComplete} />
+      </View>
+    );
+  }
+  if (!resume) return null;
+  return (
+    <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 12 }}>
+      <BigButton
+        label={resume.name}
+        value={`set ${resume.set} ›`}
+        onPress={() => onOpen(resume.exerciseIndex)}
+        accessibilityLabel={`Resume ${resume.name}, set ${resume.set}`}
+      />
+    </View>
+  );
+}
+
+/** Ending a day before every exercise is done asks first. */
+function EndDayDialog({
+  plan,
+  draft,
+  day,
+  visible,
+  onEnd,
+  onClose,
+}: {
+  plan: Plan;
+  draft: WeekDraft;
+  day: PlanDay;
+  visible: boolean;
+  onEnd: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      visible={visible}
+      title={`End Day ${day.dayNumber} here?`}
+      supportingText={endDayText(plan, draft, day)}
+      actions={[
+        { label: 'Keep going', onPress: onClose },
+        { label: 'End day and send', onPress: onEnd, tone: 'action' },
+      ]}
+      onDismiss={onClose}
+    />
+  );
+}
+
+/** Planning a day again replaces the plan it has. */
+function ReplanDialog({
+  day,
+  visible,
+  onReplan,
+  onClose,
+}: {
+  day: number;
+  visible: boolean;
+  onReplan: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      visible={visible}
+      title={`Plan Day ${day} again from scratch?`}
+      supportingText="The coach replaces today's plan."
+      actions={[
+        { label: 'Keep it', onPress: onClose },
+        { label: 'Plan again', onPress: onReplan, tone: 'action' },
+      ]}
+      onDismiss={onClose}
+    />
+  );
+}
+
+/** Starting the next week early, as a normal week or a lighter one. */
+function StartWeekDialog({
+  week,
+  visible,
+  onStart,
+  onClose,
+}: {
+  week: number;
+  visible: boolean;
+  onStart: (phase: Phase) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      visible={visible}
+      title={`Start Week ${week + 1}?`}
+      supportingText={`Its Day 1 is planned now. Days of Week ${week} not trained stay in History as not logged.`}
+      actions={[{ label: 'Not now', onPress: onClose }]}
+      onDismiss={onClose}>
+      <DialogOption
+        label="Normal week"
+        description="Loads go up where you've earned it."
+        onPress={() => onStart('build')}
+      />
+      <DialogOption
+        label="Lighter week"
+        description="For pain or real soreness, not a missed day. Lighter loads, 12-15 reps."
+        onPress={() => onStart('ease')}
+      />
+    </Dialog>
   );
 }
