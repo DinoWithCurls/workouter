@@ -14,3 +14,11 @@ jest.mock('@react-native-community/netinfo', () =>
 // The movement library comes from the server in the app. Tests never reach one, so
 // every test starts with a full copy held, as the app is once it has read the server.
 require('@/data').setLibrary(require('@/data/__fixtures__/library.json'));
+
+// The share sheet and the file system are native. The share sheet is there and does
+// nothing until a test says otherwise; files live in memory.
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => {}),
+}));
+jest.mock('expo-file-system', () => require('@/lib/__fixtures__/file-system'));
