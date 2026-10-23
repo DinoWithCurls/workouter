@@ -208,6 +208,16 @@ describe('buildLogJson', () => {
       },
     ]);
   });
+
+  it('exports off-plan work with only a note as not finished', () => {
+    const d = week(
+      { [exerciseKey(1, 'x1')]: ex({ notes: 'machine taken' }) },
+      { '1': [{ id: 'x1', patternId: 'face_pull' }] },
+    );
+    expect(buildLogJson(validPlan, d, '2026-10-08').days[0].exercises).toEqual([
+      expect.objectContaining({ patternId: 'face_pull', setsLogged: [], unplanned: true, completed: false }),
+    ]);
+  });
 });
 
 describe('normalizeWeekDraft', () => {
