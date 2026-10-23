@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Linking } from 'react-native';
+import { AppState, Dimensions, Linking } from 'react-native';
 
 import { getPattern } from '@/data';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
@@ -295,4 +295,154 @@ it('+ Add a set leaves a correction and goes to the next set', async () => {
   await fireEvent.press(screen.getByRole('button', { name: '+ Add a set' }));
   expect(logButton()).toHaveAccessibleName('Log set 2, 5 × 15');
   expect(bead('Set 2')).toHaveAccessibleName('Set 2, now');
+});
+
+/* --------------------------------------------------------------- rest bar */
+
+describe('the rest bar', () => {
+  const rest = () => screen.queryByLabelText(/^Rest /);
+
+  it('appears when a set is logged, and not before', async () => {
+    await openLateralRaise();
+    expect(rest()).not.toBeOnTheScreen();
+
+    await fireEvent.press(logButton());
+    expect(rest()).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Rest 0:0\d of 1:00$/)).toBeOnTheScreen();
+  });
+
+  it('stays out of the way with the rest timer turned off, however many sets are in', async () => {
+    await AsyncStorage.setItem('workouter.restTimer', 'off');
+    await openLateralRaise();
+
+    await fireEvent.press(logButton());
+    await fireEvent.press(logButton());
+    expect(bead('Set 2')).toHaveAccessibleName('Set 2, 5×15');
+    expect(rest()).not.toBeOnTheScreen();
+    // The clock still runs underneath, so turning the timer back on needs no new set.
+    await waitFor(async () => expect(await stored()).toMatchObject({ restStartedAt: expect.any(Number) }));
+  });
+
+  it('hides while a set is being corrected and comes back when it is left', async () => {
+    await openLateralRaise();
+    await fireEvent.press(logButton());
+    expect(rest()).toBeOnTheScreen();
+
+    await fireEvent.press(bead('Set 1'));
+    expect(rest()).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(rest()).toBeOnTheScreen();
+  });
+
+  it('is not drawn for an exercise whose rest clock is running but has no set in it', async () => {
+    // What is left when the only set was removed.
+    await AsyncStorage.setItem(
+      'workouter:draft:3',
+      JSON.stringify({ week: 3, generalNotes: '', exercises: { '1:0': { sets: [], notes: '', restStartedAt: Date.now() } } }),
+    );
+    await openLateralRaise();
+
+    expect(rest()).not.toBeOnTheScreen();
+    expect(logButton()).toHaveAccessibleName('Log set 1, 5 × 15');
+  });
+
+  it('is drawn for a set that was logged before the app was reopened', async () => {
+    await AsyncStorage.setItem(
+      'workouter:draft:3',
+      JSON.stringify({ week: 3, generalNotes: '', exercises: { '1:0': { sets: [{ weightKg: 5, reps: 15 }], notes: '', restStartedAt: Date.now() } } }),
+    );
+    await renderApp();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Lateral Raise, 1 of 3 sets/ }));
+
+    expect(rest()).toBeOnTheScreen();
+  });
+
+  describe('on a short screen', () => {
+    const windowOf = Dimensions.get('window');
+    beforeEach(() => Dimensions.set({ window: { ...windowOf, width: 360, height: 640 } }));
+    afterEach(() => Dimensions.set({ window: windowOf }));
+
+    it('gives its place to the question of how it felt, and returns once that is answered', async () => {
+      await openLateralRaise();
+      for (let i = 0; i < 3; i++) await fireEvent.press(logButton());
+
+      expect(screen.getByText('All 3 sets logged. How did it feel?')).toBeOnTheScreen();
+      expect(rest()).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'It felt Hard' }));
+      expect(screen.queryByText('All 3 sets logged. How did it feel?')).not.toBeOnTheScreen();
+      expect(rest()).toBeOnTheScreen();
+    });
+
+    it('is shown beside no question while sets are still to log', async () => {
+      await openLateralRaise();
+      await fireEvent.press(logButton());
+
+      expect(screen.queryByText(/How did it feel\?/)).not.toBeOnTheScreen();
+      expect(rest()).toBeOnTheScreen();
+    });
+  });
+
+  it('shares the panel with the question of how it felt on a tall screen', async () => {
+    await openLateralRaise();
+    for (let i = 0; i < 3; i++) await fireEvent.press(logButton());
+
+    expect(screen.getByText('All 3 sets logged. How did it feel?')).toBeOnTheScreen();
+    expect(rest()).toBeOnTheScreen();
+  });
+});
+
+/* ------------------------------------------------------ remove from today */
+
+describe('Remove from today', () => {
+  const offPlanDay = {
+    week: 3,
+    generalNotes: '',
+    exercises: {},
+    offPlan: { '1': [{ id: 'x1', patternId: 'face_pull', implement: 'pin_stack' }] },
+  };
+  const draft = async () => JSON.parse((await AsyncStorage.getItem('workouter:draft:3')) ?? '{}');
+
+  it('takes an off-plan exercise with no sets off the day and goes back to Week', async () => {
+    await AsyncStorage.setItem('workouter:draft:3', JSON.stringify(offPlanDay));
+    await renderApp();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Face Pull, off-plan/ }));
+    expect(screen.getByRole('header', { name: 'Face Pull' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove from today' }));
+
+    expect(screen.getByRole('header', { name: 'Week 3' })).toBeOnTheScreen();
+    expect(appNavigation.getCurrentRoute()?.name).toBe('Week');
+    expect(screen.queryByRole('button', { name: /^Face Pull/ })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Lateral Raise, 0 of 3 sets' })).toBeOnTheScreen();
+    await waitFor(async () => expect((await draft()).offPlan ?? {}).toEqual({}));
+  });
+
+  it('takes off only the one asked, leaving another off-plan exercise on the day', async () => {
+    await AsyncStorage.setItem(
+      'workouter:draft:3',
+      JSON.stringify({
+        ...offPlanDay,
+        offPlan: { '1': [...offPlanDay.offPlan['1'], { id: 'x2', patternId: 'bicep_curl', implement: 'dumbbell' }] },
+      }),
+    );
+    await renderApp();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Face Pull, off-plan/ }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove from today' }));
+
+    expect(screen.getByRole('button', { name: /^Bicep Curl, off-plan/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Face Pull/ })).not.toBeOnTheScreen();
+    await waitFor(async () => expect((await draft()).offPlan['1'].map((e: { id: string }) => e.id)).toEqual(['x2']));
+  });
+
+  it('is never offered on a planned exercise', async () => {
+    await openLateralRaise();
+    expect(screen.queryByRole('button', { name: 'Remove from today' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Machine busy? Swap' })).toBeOnTheScreen();
+
+    // Not after a set either, when the swap has gone.
+    await fireEvent.press(logButton());
+    expect(screen.queryByRole('button', { name: 'Remove from today' })).not.toBeOnTheScreen();
+  });
 });
