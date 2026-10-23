@@ -532,3 +532,190 @@ describe("on a week the server doesn't list", () => {
     expect(screen.queryByRole('button', { name: /^Re-plan/ })).toBeNull();
   });
 });
+
+/* ----------------------------------------------------------- the ⋯ menu */
+
+/** A job the planner has on a day: the phone remembers it and polls it. */
+const jobOn = (week: number, day: number) => ({ [`${week}:${day}`]: { key: `k${week}${day}`, job: 'j1', startedAt: Date.now(), looked: false } });
+const menuIsClosed = () => expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+
+describe('while the planner is on a day', () => {
+  it('offers no Re-plan for it, and the rest of the menu stays', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    world.jobs.j1 = status('j1', 6, 2, 'running', [[2, 'Planning Day 2 · Pull']]);
+    await open(world, { planning: jobOn(6, 2) });
+    expect(await screen.findByRole('button', { name: /^Day 2 planning/ })).toBeOnTheScreen();
+
+    await menu();
+    expect(inMenu('Re-plan Day 2')).toBeNull();
+    expect(inMenu('Add an off-plan exercise')).toBeOnTheScreen();
+    expect(inMenu('Start Week 7 now')).toBeOnTheScreen();
+  });
+
+  it('offers Re-plan again once the job has ended', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    world.jobs.j1 = status('j1', 6, 2, 'done', [[2, 'Planning Day 2 · Pull'], [50, 'Day 2 accepted: 3 exercises']]);
+    await open(world, { planning: jobOn(6, 2) });
+    expect((await screen.findAllByRole('button', { name: /^Day 2 · Pull is ready to look over/ })).length).toBeGreaterThan(0);
+
+    await menu();
+    expect(inMenu('Re-plan Day 2')).toBeOnTheScreen();
+  });
+
+  it('offers Re-plan on a day the planner has never been asked about', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    await open(world);
+
+    await menu();
+    expect(inMenu('Re-plan Day 2')).toBeOnTheScreen();
+  });
+
+  it("shows an unplanned day's card as See the steps, not Plan this day", async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    world.jobs.j1 = status('j1', 6, 1, 'running', [[2, 'Planning Day 1 · Push']]);
+    await open(world, { planning: jobOn(6, 1) });
+    expect(await screen.findByRole('button', { name: /^Day 1 planning/ })).toBeOnTheScreen();
+
+    await fireEvent.press(tab(1));
+    expect(screen.getByText("Day 1 · Push isn't planned yet.")).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Plan this day' })).toBeNull();
+    await press('See the steps');
+    expect(route()).toMatchObject({ name: 'Planning', params: { week: 6, day: 1 } });
+  });
+
+  it("shows an unplanned day's card as Plan this day once the job has ended, with no steps to see", async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    world.jobs.j1 = status('j1', 6, 1, 'done', [[2, 'Planning Day 1 · Push']]);
+    await open(world, { planning: jobOn(6, 1) });
+    expect((await screen.findAllByRole('button', { name: /ready to look over/ })).length).toBeGreaterThan(0);
+
+    await fireEvent.press(tab(1));
+    expect(screen.getByRole('button', { name: 'Plan this day' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'See the steps' })).toBeNull();
+  });
+
+  it("shows another day's card as Plan this day while a different day is being planned", async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    world.jobs.j1 = status('j1', 6, 1, 'running', [[2, 'Planning Day 1 · Push']]);
+    await open(world, { planning: jobOn(6, 1) });
+    expect(await screen.findByRole('button', { name: /^Day 1 planning/ })).toBeOnTheScreen();
+
+    await fireEvent.press(tab(3));
+    expect(screen.getByRole('button', { name: 'Plan this day' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'See the steps' })).toBeNull();
+  });
+});
+
+describe('while the planner is on next week', () => {
+  const done = () => makeWorld([{ ...PUSH, plan: 'ready' }, PULL, REST]);
+  const text = "Week 6 is done. Start Week 7 when you're ready.";
+
+  it('offers neither the Start Week card nor Start Week 7 now', async () => {
+    const world = done();
+    world.jobs.j1 = status('j1', 7, 1, 'running', [[2, 'Planning Day 1 · Push']]);
+    await open(world, { completed: ['6:1', '6:2'], planning: jobOn(7, 1) });
+    expect(await screen.findByRole('button', { name: /^Week 7 · Day 1 planning/ })).toBeOnTheScreen();
+
+    expect(screen.queryByText(text)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start Week 7' })).toBeNull();
+    await menu();
+    expect(inMenu('Start Week 7 now')).toBeNull();
+    expect(inMenu('Add an off-plan exercise')).toBeOnTheScreen();
+  });
+
+  it('offers both again once that job has ended', async () => {
+    const world = done();
+    world.jobs.j1 = status('j1', 7, 1, 'done', [[2, 'Planning Day 1 · Push'], [50, 'Day 1 accepted: 3 exercises']]);
+    await open(world, { completed: ['6:1', '6:2'], planning: jobOn(7, 1) });
+    expect((await screen.findAllByRole('button', { name: /^Week 7 · Day 1.*ready to look over/ })).length).toBeGreaterThan(0);
+
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start Week 7' })).toBeOnTheScreen();
+    await menu();
+    expect(inMenu('Start Week 7 now')).toBeOnTheScreen();
+  });
+
+  it("is not stopped by the planner being on this week's day", async () => {
+    const world = done();
+    world.jobs.j1 = status('j1', 6, 1, 'running', [[2, 'Planning Day 1 · Push']]);
+    await open(world, { completed: ['6:1', '6:2'], planning: jobOn(6, 1) });
+    expect(await screen.findByRole('button', { name: /^Day 1 planning/ })).toBeOnTheScreen();
+
+    await menu();
+    expect(inMenu('Start Week 7 now')).toBeOnTheScreen();
+  });
+});
+
+describe('choosing from the ⋯ menu', () => {
+  it('Add an off-plan exercise opens the picker for the selected day, and the menu is closed behind it', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    // The picker asks the server what the coach allows.
+    const movements = async () => ({ day: 2, type: 'pull', movements: [{ patternId: 'face_pull', implements: ['pin_stack'] }], leftOut: [] });
+    world.client = { ...world.client, movements } as unknown as Client;
+    await open(world);
+    await menu();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeOnTheScreen();
+
+    await press('Add an off-plan exercise');
+    expect(route()).toMatchObject({ name: 'OffPlan', params: { day: 2 } });
+    expect(await screen.findByRole('header', { name: 'Add off-plan · Day 2' })).toBeOnTheScreen();
+
+    await act(async () => appNavigation.goBack());
+    expect(route()?.name).toBe('Week');
+    menuIsClosed();
+    expect(inMenu('Add an off-plan exercise')).toBeNull();
+  });
+
+  it('closes the menu when Re-plan is picked, leaving its question', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    await open(world);
+    await menu();
+    await press('Re-plan Day 2');
+
+    expect(screen.getByText('Plan Day 2 again from scratch?')).toBeOnTheScreen();
+    expect(inMenu('Re-plan Day 2')).toBeNull();
+    expect(inMenu('Add an off-plan exercise')).toBeNull();
+    menuIsClosed();
+  });
+
+  it('closes the menu when Start Week is picked, leaving its question', async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    await open(world);
+    await menu();
+    await press('Start Week 7 now');
+
+    expect(screen.getByText('Start Week 7?')).toBeOnTheScreen();
+    expect(inMenu('Start Week 7 now')).toBeNull();
+    expect(inMenu('Add an off-plan exercise')).toBeNull();
+    menuIsClosed();
+  });
+
+  it("offers an off-plan exercise on the day on show, not another day's", async () => {
+    const world = makeWorld([PUSH, PULL, LEGS, REST]);
+    await open(world);
+    // An unplanned day has nothing to add an exercise to.
+    await fireEvent.press(tab(1));
+    await menu();
+    expect(inMenu('Add an off-plan exercise')).toBeNull();
+    expect(inMenu('Start Week 7 now')).toBeOnTheScreen();
+  });
+});
+
+describe("on a week the server doesn't list", () => {
+  it('offers no Re-plan and no Start Week, whatever the planner is doing', async () => {
+    await AsyncStorage.clear();
+    await AsyncStorage.multiSet([
+      ['workouter:plan:3', JSON.stringify(validPlanJson)],
+      ['workouter:weeks', JSON.stringify([3])],
+      ['workouter:currentWeek', '3'],
+      ['workouter:draft:3', JSON.stringify({ week: 3, generalNotes: '', exercises: {} })],
+    ]);
+    await renderApp({ ...emptyServer, job: async () => status('j1', 3, 1, 'done') } as unknown as Client);
+    await screen.findByRole('header', { name: 'Week 3' });
+
+    await menu();
+    expect(inMenu('Add an off-plan exercise')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Re-plan/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Start Week/ })).toBeNull();
+  });
+});
