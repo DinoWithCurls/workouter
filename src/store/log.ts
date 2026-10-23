@@ -512,7 +512,12 @@ export function buildLogJson(
                 targetReps: item.exercise.targetReps,
                 targetWeightKg: item.exercise.targetWeightKg,
               }),
-          completed: item.offPlan ? d.outcome === 'completed' || (d.outcome == null && d.sets.length > 0) : d.outcome === 'completed',
+          // The API and the planner read a missing outcome from `completed`, so a row with
+          // no outcome says what the server send derives for it: a planned exercise is
+          // done once every target set is in, an off-plan one once any set is.
+          completed:
+            d.outcome === 'completed' ||
+            (d.outcome == null && (item.offPlan ? d.sets.length > 0 : d.sets.length >= item.exercise.targetSets)),
           // Makes `completed: true` with no sets explicit, so it is not read as a
           // finished lift that produced no numbers.
           ...(d.outcome === 'completed' && d.sets.length === 0 ? { completedWithoutSets: true } : {}),

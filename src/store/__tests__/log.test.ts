@@ -381,6 +381,50 @@ describe('buildLogJson', () => {
     expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
   });
 
+  describe('whether a planned exercise reads as finished', () => {
+    // Lateral raise is planned for 3 sets. The API and the planner read a row with no
+    // outcome from `completed`, so a full exercise must not export as unfinished just
+    // because Outcome was never tapped.
+    const sets = (n: number) => Array.from({ length: n }, () => ({ weightKg: 5, reps: 12 }));
+    const exported = (patch: Partial<ExerciseDraft>) =>
+      buildLogJson(validPlan, { ...emptyWeekDraft(3), exercises: { [exerciseKey(1, 0)]: draftWith(patch) } }, '2026-08-02').days[0]
+        .exercises[0];
+
+    it('is finished when every target set is logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(3) }).completed).toBe(true);
+    });
+
+    it('is finished when more than the target sets are logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(4) }).completed).toBe(true);
+    });
+
+    it('is not finished when fewer than the target sets are logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(2) }).completed).toBe(false);
+    });
+
+    it('is finished when you tapped completed, even with fewer sets than planned', () => {
+      expect(exported({ sets: sets(2), outcome: 'completed' }).completed).toBe(true);
+    });
+
+    it("is not finished when you tapped couldn't complete, even with every set logged", () => {
+      const exercise = exported({ sets: sets(3), outcome: 'incomplete' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBe("couldn't complete");
+    });
+
+    it("keeps how it felt over couldn't complete when both are set", () => {
+      const exercise = exported({ sets: sets(3), outcome: 'incomplete', difficulty: 'hard' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBe('hard');
+    });
+
+    it('is not finished when you tapped skipped, even with every set logged', () => {
+      const exercise = exported({ sets: sets(3), outcome: 'skipped' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBeUndefined();
+    });
+  });
+
   // Pain travels as "couldn't complete" plus notes, which works for any joint. The
   // app records it as an outcome; the exported log has always called it a difficulty.
   it('carries a bad exposure through as difficulty plus notes', () => {
