@@ -18,6 +18,7 @@ import {
   onNewEquipment,
   repsDown,
   repsUp,
+  resolveEquipment,
   restState,
   startingValues,
   targetText,
@@ -263,6 +264,61 @@ describe('the changed line', () => {
 
   it('has nothing to say about a timed hold', () => {
     expect(changedLine(plank, { weightKg: null, reps: 45 }, 'bodyweight', 'bodyweight', held)).toBeNull();
+  });
+});
+
+describe('the equipment an exercise is done on', () => {
+  const pullUp = exercise({ patternId: 'pull_up', implement: 'assist_stack', targetWeightKg: 30 });
+
+  it('is the plan’s: its own implement, or the first the gym offers for the movement', () => {
+    const own = resolveEquipment(pullUp, {}, false);
+    expect(own).toMatchObject({ plannedImplement: 'assist_stack', implement: 'assist_stack', asPlanned: 'assist_stack' });
+    expect(own.implementOptions).toEqual(['bodyweight', 'assist_stack']);
+    expect(resolveEquipment(exercise({ patternId: 'pull_up' }), {}, false).implement).toBe('bodyweight');
+  });
+
+  it('follows the lifter’s switch, and still knows what the plan had', () => {
+    const switched = resolveEquipment(pullUp, { implement: 'bodyweight' }, false);
+    expect(switched).toMatchObject({ plannedImplement: 'assist_stack', implement: 'bodyweight', asPlanned: 'assist_stack' });
+    expect(switched.copy.unit).toBe('kg added');
+  });
+
+  it('keeps the plan’s unit for the target after a switch to bodyweight', () => {
+    const switched = resolveEquipment(pullUp, { implement: 'bodyweight' }, false);
+    expect(switched.planUnit).toBe('kg help');
+    expect(switched.planMeasure.weighted).toBe(true);
+  });
+
+  it('has no plan to differ from for off-plan work', () => {
+    const off = resolveEquipment(exercise({ patternId: 'pull_up', targetSets: 0 }), { implement: 'assist_stack' }, true);
+    expect(off.asPlanned).toBeUndefined();
+    expect(off.implement).toBe('assist_stack');
+  });
+
+  it('measures a timed hold in seconds on any implement, with no weight', () => {
+    const r = resolveEquipment(plank, {}, false);
+    expect(r.measure).toEqual(held);
+    expect(r.copy.unit).toBe('s');
+  });
+
+  it('starts on the movement’s default variant, the plan’s over it, the lifter’s over both', () => {
+    const dip = exercise({ patternId: 'dip' });
+    expect(resolveEquipment(dip, {}, false)).toMatchObject({ plannedRom: 'upright', romVariant: 'upright' });
+    expect(resolveEquipment({ ...dip, romVariant: 'leaning' }, {}, false)).toMatchObject({
+      plannedRom: 'leaning',
+      romVariant: 'leaning',
+    });
+    expect(resolveEquipment(dip, { romVariant: 'leaning' }, false)).toMatchObject({
+      plannedRom: 'upright',
+      romVariant: 'leaning',
+    });
+    expect(Object.keys(resolveEquipment(dip, {}, false).romOptions)).toEqual(['upright', 'leaning']);
+  });
+
+  it('offers no variants for a movement that has none', () => {
+    const r = resolveEquipment(exercise(), {}, false);
+    expect(r.romOptions).toEqual({});
+    expect(r.romVariant).toBeUndefined();
   });
 });
 

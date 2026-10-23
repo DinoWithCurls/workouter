@@ -126,7 +126,7 @@ export function strip(plan: Plan, draft: WeekDraft, server?: ServerDay[]): Tile[
   });
 }
 
-type Unplanned = {
+export type Unplanned = {
   state: Extract<TileState, 'planned' | 'none' | 'planning' | 'failed' | 'rest'>;
   /** Under the tile. */
   label: string;
@@ -267,7 +267,7 @@ export function exerciseRow(dayNumber: number, item: DayItem, items: DayItem[], 
 
 /* ---------------------------------------- what to do next on the day */
 
-type Resume = { exerciseIndex: number; name: string; set: number };
+export type Resume = { exerciseIndex: number; name: string; set: number };
 
 /** The first exercise not yet done, and the set it is on. Null once the day is done. */
 export function resumeTarget(day: PlanDay, draft: WeekDraft): Resume | null {
@@ -280,7 +280,7 @@ export function resumeTarget(day: PlanDay, draft: WeekDraft): Resume | null {
   };
 }
 
-type MissingFeel = { text: string; cta: string; exerciseIndex: number };
+export type MissingFeel = { text: string; cta: string; exerciseIndex: number };
 
 /** "A", "A and B", "A, B and C". */
 const listOf = (names: string[]) =>
