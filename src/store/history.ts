@@ -36,7 +36,7 @@ export function historyWeeks(weeks: Weeks | undefined, current: number | undefin
 
 /** `changed` is off-plan, `faint` is nothing there yet, `muted` a planned one not done. */
 export type Tone = 'ink' | 'changed' | 'muted' | 'faint';
-/** `note` is his note on an entry with no sets: then it is the only record of what happened. */
+/** `note` is the user's note on an entry with no sets: then it is the only record of what happened. */
 type HistoryRow = { name: string; plan: string; done: string; tone: Tone; note?: string };
 type HistoryDay = { kind: 'rows'; rows: HistoryRow[] } | { kind: 'empty'; text: string };
 
@@ -79,8 +79,8 @@ const setsDone = (entry: LogEntry, slot: Slot | undefined) =>
 
 /**
  * An entry with no sets: a cardio block done is "done"; anything else says what
- * became of it, with his note, which is then the only record (the old app let an
- * exercise be ticked done with the sets written in the note).
+ * became of it, with the user's note, which is then the only record (an exercise can
+ * be ticked done with the sets written in the note).
  */
 function withoutSets(entry: LogEntry): Pick<HistoryRow, 'done' | 'tone' | 'note'> {
   if (entry.outcome === 'completed' && isCardio(entry)) return { done: 'done', tone: 'ink' };

@@ -37,8 +37,8 @@ export function Beads({
   reduceMotion: boolean;
 }) {
   const { look, tokens, color } = useLook();
-  // The row spans the screen less its 16 dp gutters (SPEC §7), known on the first
-  // frame; measuring it instead drew the beads squeezed for a frame on every page.
+  // The row spans the screen less its 16 dp gutters, so it is known on the
+  // first frame. Measuring it would draw the beads squeezed for a frame on every page.
   const width = useWindowDimensions().width - GUTTERS;
   const scroll = useRef<ScrollView>(null);
 

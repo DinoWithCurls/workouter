@@ -39,7 +39,7 @@ export function initialDayNumber(plan: Plan, draft: WeekDraft): number {
 /* ---------------------------------------------------------------- one day */
 
 type DayStats = {
-  /** Exercises done, by `isExerciseComplete`. */
+  /** Exercises done, by `isItemDone`. */
   done: number;
   total: number;
   /** A set or an outcome is in. */

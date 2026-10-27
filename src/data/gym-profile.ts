@@ -68,7 +68,7 @@ export const isLoaded = (id: ImplementId) => id !== 'cardio';
 
 const lastRung = (i: Implement) => i.rungs[i.rungs.length - 1];
 
-/** The rung at or immediately above `value`. Unbounded above. */
+/** The rung at or immediately above `value`, in `beyondStep`s past the last rung; the last rung when there are none. */
 export function rungAtOrAbove(implement: ImplementId, value: number): number {
   const i = getImplement(implement);
   const listed = i.rungs.find((r) => r >= value);

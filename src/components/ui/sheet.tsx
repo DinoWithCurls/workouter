@@ -28,21 +28,11 @@ import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
 
 /**
- * A sheet over the screen: a scrim that closes it, and a panel from below with a
- * title and Close. Used for How to, Equipment and the You screen's edits.
- *
- * It is drawn in a `Modal`, a window of its own above the screen, for two reasons: the
- * native tab bar belongs to the screen underneath and would otherwise ride up over the
- * sheet with the keyboard, and the panel needs a `KeyboardAvoidingView` that spans the
- * whole window to stay above the keyboard while a field in it is typed in. Back closes it.
- *
- * The Modal's root first lays out without the system bars and then grows to full height.
- * A Reanimated layout animation (`entering`) pins the panel where the Modal first laid
- * it out, leaving a strip under it as tall as the bars. So the panel slides in with a
- * transform instead, which leaves its position to flex.
- *
- * A Modal is a separate native root, so the palette is applied inside it again. The slide
- * is skipped when the phone's reduce-motion setting is on.
+ * The panel slides in with a transform. The Modal's root first lays out without the
+ * system bars and then grows to full height, and a Reanimated layout animation
+ * (`entering`) would pin the panel where the Modal first laid it out, leaving a strip
+ * under it as tall as the bars. A transform leaves its position to flex. The slide is
+ * skipped when the phone's reduce-motion setting is on.
  */
 function Rising({ style, children }: { style: ViewStyle; children: React.ReactNode }) {
   const { height } = useWindowDimensions();
@@ -59,6 +49,17 @@ function Rising({ style, children }: { style: ViewStyle; children: React.ReactNo
   );
 }
 
+/**
+ * A sheet over the screen: a scrim that closes it, and a panel from below with a
+ * title and Close. Used for How to, Equipment, the Week menu and the You screen's edits.
+ *
+ * It is drawn in a `Modal`, a window of its own above the screen, for two reasons: the
+ * native tab bar belongs to the screen underneath and would otherwise ride up over the
+ * sheet with the keyboard, and the panel needs a `KeyboardAvoidingView` that spans the
+ * whole window to stay above the keyboard while a field in it is typed in. Back closes it.
+ *
+ * A Modal is a separate native root, so the palette is applied inside it again.
+ */
 export function Sheet({
   visible,
   title,

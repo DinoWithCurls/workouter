@@ -23,7 +23,7 @@ export type Entry = {
   startedAt: number;
   /** The result has been looked over (Got it), so its line is gone. */
   looked: boolean;
-  /** The kind of week he picked when starting it; kept so a request cut short is made again as it was. */
+  /** The kind of week the user picked when starting it; kept so a request cut short is made again as it was. */
   phase?: Phase;
 };
 

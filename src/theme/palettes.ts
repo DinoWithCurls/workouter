@@ -117,9 +117,8 @@ const LEDGER: Record<Scheme, PaletteSlots> = {
 };
 
 /**
- * Day colour. The prototype writes these in OKLCH with one hue per day type (push 30,
- * pull 255, legs 150; neutral is the pull hue at 30% chroma); these are its sRGB
- * values.
+ * Day colour. One hue per day type, chosen in OKLCH (push 30, pull 255, legs 150;
+ * neutral is the pull hue at 30% chroma) and stored here as sRGB.
  */
 const DAY: Record<Scheme, Record<DayTint, PaletteSlots>> = {
   light: {

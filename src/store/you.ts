@@ -4,9 +4,9 @@ import { getPattern } from '@/data';
 
 /**
  * The rules of the You screen, as pure functions: each thing in the profile that
- * shapes his training as a card saying what the coach does with it, and the profile
- * itself as rows. The words follow what the planner reads (`dayctx/person.go`):
- * a hold is an instruction it follows, an issue evidence it weighs.
+ * shapes the user's training as a card saying what the coach does with it, and the
+ * profile itself as rows. The words follow what the planner does with each: a hold is
+ * an instruction it follows, an issue evidence it weighs.
  */
 
 export type Line = { label: string; text: string };
@@ -65,8 +65,8 @@ function affects(is: NonNullable<Profile['openIssues']>[number], names?: Names):
 }
 
 /**
- * What is shaping his training right now, in the order the planner weighs it: what
- * he asked for (holds), then open issues. Both can be edited and both end.
+ * What is shaping the training right now, in the order the planner weighs it: what
+ * the user asked for (holds), then open issues. Both can be edited and both end.
  */
 export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
   if (!p) return [];
@@ -102,7 +102,7 @@ export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
   return [...holds, ...issues];
 }
 
-/** What holds until he changes it: movements never planned, then the ones never put first. */
+/** What holds until the user changes it: movements never planned, then the ones never put first. */
 export function alwaysCards(p: Profile | undefined, names?: Names): Card[] {
   if (!p) return [];
   const excluded = (p.excludedMovements ?? []).map(
@@ -197,7 +197,7 @@ export function profileRows(p: Profile | undefined): ProfileRow[] {
 
 /* ------------------------------------------------------------------- saving */
 
-/** What to tell him when a save did not go through: the server's own words when it gave them. */
+/** What to tell the user when a save did not go through: the server's own words when it gave them. */
 export function saveFailure(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0) return 'Can’t reach the server, so nothing was saved.';

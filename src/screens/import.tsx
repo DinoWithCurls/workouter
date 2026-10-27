@@ -24,7 +24,6 @@ const SHOWN = 8;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** Body text on this page. */
 const BODY = { size: 15, tone: 'ink', style: { lineHeight: 21.75 } } as const;
 
 /**

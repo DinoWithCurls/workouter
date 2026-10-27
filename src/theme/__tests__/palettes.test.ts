@@ -64,7 +64,7 @@ describe('tint', () => {
 });
 
 /**
- * Design doc §11: body text at least 4.5:1 against its background in every look and
+ * Body text is at least 4.5:1 (WCAG AA) against its background in every look and
  * scheme. `inkFaint` is exempt: it is only for disabled or decorative text.
  */
 describe('text contrast', () => {

@@ -379,7 +379,7 @@ export function isExerciseComplete(exercise: PlanExercise, draft: ExerciseDraft)
 
 /**
  * A day is done when every exercise in it is done, by the same definition the rest
- * of the app uses (`isExerciseComplete`: an outcome or every planned set logged), so
+ * of the app uses (`isItemDone`: swapped out, an outcome, or every planned set logged), so
  * the exercise rows, the day tiles and `initialDayNumber` agree.
  */
 export function isDayComplete(plan: Plan, draft: WeekDraft, dayNumber: number): boolean {
@@ -513,7 +513,7 @@ export function buildLogJson(
                 targetWeightKg: item.exercise.targetWeightKg,
               }),
           // The API and the planner read a missing outcome from `completed`, so a row with
-          // no outcome says what the server send derives for it: a planned exercise is
+          // no outcome says what the server derives for it: a planned exercise is
           // done once every target set is in, an off-plan one once any set is.
           completed:
             d.outcome === 'completed' ||
@@ -522,7 +522,7 @@ export function buildLogJson(
           // finished lift that produced no numbers.
           ...(d.outcome === 'completed' && d.sets.length === 0 ? { completedWithoutSets: true } : {}),
           ...(rank.has(index) ? { performedOrder: rank.get(index) } : {}),
-          // The exported log carries "couldn't complete" as a difficulty, as it always has.
+          // The exported log carries "couldn't complete" as a difficulty.
           ...(d.difficulty
             ? { difficulty: d.difficulty }
             : d.outcome === 'incomplete'

@@ -106,7 +106,7 @@ describe('when it opens by itself', () => {
 
     await waitFor(() => expect(route()?.name).toBe('Week'));
     expect(putProfile).not.toHaveBeenCalled();
-    // And it does not come back when he moves about.
+    // And it does not come back when the user moves about.
     await act(async () => appNavigation.navigate('Tabs', { screen: 'You', params: { screen: 'YouHome' } }));
     await act(async () => appNavigation.navigate('Tabs', { screen: 'Week' }));
     await settle();
@@ -168,7 +168,7 @@ describe('from Settings, on a stored profile', () => {
 
     await start();
     expect(screen.getByRole('header', { name: 'What are you training for?' })).toBeOnTheScreen();
-    // A stored goal in his own words is an option of its own, selected, and counts as one of the three.
+    // A stored goal in the user's own words is an option of its own, selected, and counts as one of the three.
     expect(screen.getByRole('checkbox', { name: 'build strength' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Muscle' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Strength' })).not.toBeChecked();

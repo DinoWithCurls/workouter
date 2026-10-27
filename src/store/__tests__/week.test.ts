@@ -20,7 +20,8 @@ import {
 
 /**
  * Week 3's fixture: day 1 is Lateral Raise (3 × 12-15, 5 kg, dumbbell) and Shrug;
- * day 2 Lat Pulldown; day 3 Leg Press and Plank (3 × 45s); day 5 one treadmill walk.
+ * day 2 Lat Pulldown; day 3 Leg Press and Plank (3 × 45s); day 4 Seated Chest Press;
+ * day 5 one treadmill walk.
  */
 
 const ex = (patch: Partial<ExerciseDraft>): ExerciseDraft => ({ sets: [], notes: '', ...patch });
@@ -144,7 +145,7 @@ describe('strip', () => {
 });
 
 describe('a day with no plan on this phone', () => {
-  /** A six-day split on the server: day 1 planned, 2 not, 3 being planned, 4 stopped, 5 planned and on its way. */
+  /** A six-day split on the server: day 1 planned, 2 not, 3 being planned, 4 stopped, 5 planned and on its way, 6 not. */
   const server: ServerDay[] = [
     { day: 1, type: 'push', label: 'Push', plan: 'ready' },
     { day: 2, type: 'pull', label: 'Pull', plan: 'none' },

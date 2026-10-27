@@ -129,7 +129,7 @@ const openSettings = async () => {
 };
 
 // A look change lays every screen out again (Android keeps old line breaks
-// otherwise), but where he is stays put: Settings, not back on You.
+// otherwise), but where the user is stays put: Settings, not back on You.
 it('picking a look keeps Settings open and draws it afresh', async () => {
   await seedWeek();
   await renderApp(server());

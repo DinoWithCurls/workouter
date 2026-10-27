@@ -35,7 +35,7 @@ const makeWorld = (): World => ({
   ],
 });
 
-/** The plan he pastes: day 1 has no lateral raise any more. */
+/** The plan the user pastes: day 1 has no lateral raise. */
 const pasted: Plan = {
   week: 6,
   phase: 'build',
@@ -170,7 +170,7 @@ describe('a plan that is valid', () => {
     await waitFor(() => expect(appNavigation.getCurrentRoute()?.name).toBe('Week'));
     expect(await screen.findByRole('button', { name: /^Pec-Deck Fly, 0 of 3 sets/ })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Lateral Raise, 2 of 3/ })).toBeNull();
-    // The set he logged is still there, on the same day, as off-plan work.
+    // The set the user logged is still there, on the same day, as off-plan work.
     expect(await screen.findByRole('button', { name: /^Lateral Raise, off-plan, 2 sets/ })).toBeOnTheScreen();
     await waitFor(async () =>
       expect((await phonePlan()).days[0].exercises.map((e) => e.patternId)).toEqual(['seated_chest_press', 'pec_deck_fly']),

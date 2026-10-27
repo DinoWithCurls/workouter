@@ -27,9 +27,9 @@ const navigation = createNavigationContainerRef();
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 /**
- * The app root. Provider order is load-bearing: the store and the look read the
- * API's cache, and every screen reads all three. Nothing below `LibraryGate` renders
- * until the movement library is held. `src/test-app.tsx` mirrors it.
+ * The app root. Provider order is load-bearing: everything below `ApiProvider` can
+ * read the API's cache, and `Shell` reads the store and the look. Nothing below
+ * `LibraryGate` renders until the movement library is held. `src/test-app.tsx` mirrors it.
  *
  * `SafeAreaProvider` is explicit because React Navigation does not mount one, and
  * every `useSafeAreaInsets` in the app reads through it.

@@ -386,14 +386,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The data. Re-renders when it changes. */
 export function useStore(): StoreState {
   const ctx = useContext(StateContext);
   if (!ctx) throw new Error('useStore must be used inside <StoreProvider>');
   return ctx;
 }
 
-/** The verbs. Stable for the life of the provider, so subscribing costs nothing. */
+/** The actions, stable for the life of the provider, so subscribing costs nothing. */
 export function useStoreActions(): StoreActions {
   const ctx = useContext(ActionsContext);
   if (!ctx) throw new Error('useStoreActions must be used inside <StoreProvider>');

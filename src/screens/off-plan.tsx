@@ -186,10 +186,7 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
   );
 }
 
-/**
- * One movement in the list. The list draws them on one surface: the first row
- * carries its top corners and padding, the last its bottom ones.
- */
+/** The list draws the rows on one surface: the first carries its top corners and padding, the last its bottom ones. */
 const OptionRow = memo(function OptionRow({
   option: o,
   first,

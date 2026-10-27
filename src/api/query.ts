@@ -79,7 +79,7 @@ export function makeQueryClient(client: Client): QueryClient {
   const qc: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        // A week read once is good for the day; it is refreshed on focus anyway.
+        // A read stays fresh for 30 s; after that it is read again on focus.
         staleTime: 30_000,
         gcTime: 7 * 24 * 60 * 60 * 1000,
         retry: (n, e) => transient(e) && n < 3,

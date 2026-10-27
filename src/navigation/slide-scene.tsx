@@ -8,10 +8,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-/**
- * Same motion as the exercise sheet (`SHEET_MOTION`): one deceleration curve
- * across the app.
- */
 const SCENE_MOTION = { duration: 200, easing: Easing.out(Easing.cubic) };
 
 /**

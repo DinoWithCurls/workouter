@@ -26,7 +26,7 @@ const SPLITS: Record<number, SplitOption[]> = Object.fromEntries(
   DAY_COUNTS.map((d) => [d, [{ label: d === 6 ? 'Push, Pull, Legs ×2' : spoken(splitFor(d)), days: splitFor(d) }]]),
 );
 
-/** A split's days as he reads them: "Push, Pull, Legs, Full". */
+/** A split's days as the user reads them: "Push, Pull, Legs, Full". */
 function spoken(days: string[]): string {
   return days.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(', ');
 }
@@ -85,7 +85,7 @@ export const goalOptions = (initial: Answers): string[] => [
   ...initial.goals.filter((g) => !(GOALS as readonly string[]).includes(g)),
 ];
 
-/** The same, for experience: a stored answer in his own words is an option of its own. */
+/** The same, for experience: a stored answer in the user's own words is an option of its own. */
 export const experienceOptions = (initial: Answers): string[] => [
   ...EXPERIENCE,
   ...(initial.experience && !(EXPERIENCE as readonly string[]).includes(initial.experience) ? [initial.experience] : []),
@@ -99,7 +99,7 @@ export const dayCounts = (initial: Answers): number[] =>
 
 const sameDays = (a: string[], b: string[]) => a.length === b.length && a.every((d, i) => d === b[i]);
 
-/** What a split is called: the offered name, or its days spoken when it is one of his own. */
+/** What a split is called: the offered name, or its days spoken when it is the user's own. */
 const splitLabel = (days: number, split: string[]) =>
   SPLITS[days]?.find((o) => sameDays(o.days, split))?.label ?? spoken(split);
 

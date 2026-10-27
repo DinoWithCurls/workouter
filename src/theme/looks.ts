@@ -1,7 +1,6 @@
 /**
  * Everything that changes per look except colour: fonts, corners, sizes and surface
- * treatments. Values are the prototype's (`SHAPE` and `palette()` in
- * `Workouter App.dc.html`), in dp.
+ * treatments. Sizes are in dp.
  *
  * Surface treatments name a palette slot rather than a colour, so they follow the
  * scheme and Day colour's tint; `paint()` turns one into a colour string.
@@ -49,7 +48,7 @@ const FAMILIES: Record<Look, Record<FontRole, FontFamily>> = {
  * The style for a run of text: the look's family for the role, at the width asked
  * for, and the nearest bundled weight. Only Floor has narrower cuts; the other looks
  * draw every width at 100%. A weight that isn't bundled snaps to the nearest one,
- * heavier on a tie (IBM Plex Mono stops at 700, so the spec's 800 draws at 700).
+ * heavier on a tie (IBM Plex Mono stops at 700, so a weight of 800 draws at 700).
  */
 export function font(
   look: Look,
@@ -69,7 +68,7 @@ export function font(
   return { fontFamily, fontWeight: `${nearest}` as FontWeight };
 }
 
-/** A slot, `transparent`, or a literal colour the prototype writes outside the palette. */
+/** A slot, `transparent`, or a literal colour outside the palette. */
 export type Paint = keyof PaletteSlots | 'transparent' | `rgba(${string})`;
 
 /** A token that differs between light and dark. */
@@ -331,7 +330,7 @@ const COMPACT_HEIGHT = 760;
 /** Screen side padding, both sides together. */
 const GUTTERS = 32;
 
-/** The rules that change with the window (SPEC §7). Never hard-code the 412 dp design width. */
+/** The rules that change with the window. Never hard-code the 412 dp design width. */
 export type SizeTokens = {
   compact: boolean;
   /** Day strip gap and tile size: seven tiles always fit across. */

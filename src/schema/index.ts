@@ -4,8 +4,8 @@ import { implementIds, patternIds } from '@/data';
 
 /**
  * How a set of sets felt, as the exported log spells it. "couldn't complete" is an
- * outcome, not a feeling; it is here because the exported log has always carried it
- * as a difficulty, and the planner reads that format.
+ * outcome, not a feeling; it is here because the exported log carries it as a
+ * difficulty, and the planner reads that format.
  */
 const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
 

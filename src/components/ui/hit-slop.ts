@@ -8,7 +8,7 @@
  * painted size rather than picked by eye.
  */
 
-/** Android's minimum touch target. The number every control has to reach. */
+/** Android's minimum touch target. */
 const MIN_TARGET_DP = 48;
 
 /**

@@ -47,7 +47,6 @@ type LookContext = {
   setSchemePreference: (next: SchemePreference) => void;
   /** A slot or paint as a colour string, for native views and style props. */
   color: (p: Paint) => string;
-  /** The look's font for a role, weight and width. */
   font: (role: FontRole, weight: number, width?: Width) => ReturnType<typeof font>;
   /** False until the stored choices have been read. */
   ready: boolean;
@@ -142,7 +141,7 @@ export function LookProvider({ children }: { children: React.ReactNode }) {
  * breaks from the font it was first laid out in: after a switch the box is sized in
  * the new font and the old breaks push a last letter onto a hidden line ("Issu").
  * Remounting lays every text out again. Wrap screens, never a navigator: remounting
- * one would throw away where he is in it.
+ * one would throw away where the user is in it.
  */
 export function Relaid({ children }: { children: React.ReactNode }) {
   const { look } = useLook();

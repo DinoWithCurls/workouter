@@ -10,7 +10,7 @@ const settle = (n: number) => Number(n.toFixed(4));
 /**
  * A number changed by − and +, for where the number is small enough to reach in a few
  * taps: bodyweight, days a week, minutes a day. It stops at `min` and `max`. A value
- * outside them (a profile the server kept before these limits) is shown as it is and
+ * outside them (a profile the server holds from outside these limits) is shown as it is and
  * moves back inside on the first tap.
  */
 export function Stepper({
