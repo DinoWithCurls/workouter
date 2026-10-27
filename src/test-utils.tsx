@@ -16,7 +16,6 @@ const METRICS: Metrics = {
 };
 
 /**
- * Render a component with the look it draws in and the phone's insets.
  * `LookProvider` paints the palette variables, and `useLook` throws outside it.
  *
  * `StoreProvider` is deliberately not here: components take data as props and reach

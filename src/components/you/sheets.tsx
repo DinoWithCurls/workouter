@@ -146,7 +146,6 @@ function SaveSheet({
   );
 }
 
-/** Why the last save failed, if it did. */
 export function SaveFailure({ error }: { error: unknown }) {
   const { tokens, color } = useLook();
   if (!error) return null;
@@ -160,7 +159,6 @@ export function SaveFailure({ error }: { error: unknown }) {
   );
 }
 
-/** A labelled text box. */
 export function Field({
   label,
   value,

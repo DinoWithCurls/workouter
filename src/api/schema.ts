@@ -235,7 +235,7 @@ export const StoredProfileSchema = z.custom<Profile>((v) => ProfileSchema.safePa
 
 /**
  * One thing the server's checks say about a plan. A finding is advice, not a refusal:
- * a plan with errors is still stored when he says so. Go sends no findings as `null`.
+ * a plan with errors is still stored when the user says so. Go sends no findings as `null`.
  */
 export const PlanFindingSchema = z.object({
   severity: z.enum(['error', 'warn']),
@@ -315,7 +315,7 @@ export type DayPlan = z.infer<typeof DayPlanSchema>;
 export type LogEntry = z.infer<typeof LogEntrySchema>;
 export type DayLog = z.infer<typeof DayLogSchema>;
 export type DayLogStored = z.infer<typeof DayLogStoredSchema>;
-/** What a week asks of him: a normal one, or the lighter one he picks for pain or soreness. */
+/** What a week asks of the user: a normal one, or the lighter one picked for pain or soreness. */
 export type Phase = 'build' | 'ease';
 export type Job = z.infer<typeof JobSchema>;
 export type JobStep = z.infer<typeof JobStepSchema>;

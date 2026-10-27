@@ -14,8 +14,8 @@ import Animated, {
 const HALF = { duration: 800, easing: Easing.inOut(Easing.ease) };
 
 /**
- * A 10 dp dot that fades to 20% and back every 1.6 s while something is under way
- * (SPEC §5). Still when the phone's reduce-motion setting is on.
+ * A 10 dp dot that fades to 20% and back every 1.6 s while something is under way.
+ * Still when the phone's reduce-motion setting is on.
  */
 export function PulseDot({ color, style }: { color: string; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();

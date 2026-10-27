@@ -18,7 +18,6 @@ import {
 } from '@/store/logging';
 import { useStoreActions } from '@/store/store';
 
-/** How long the note waits after the last keystroke before it is saved. */
 const NOTE_SAVE_MS = 400;
 
 /** The note being typed, saved shortly after the last keystroke and whenever the screen or the app is left. */

@@ -81,8 +81,8 @@ const isIdKey = (k: string) => k === 'id' || k.endsWith('Id') || k.endsWith('Ids
 
 /**
  * The view as the server makes it: ids inside prose become names, a string that is an
- * id stays, and so does everything under an id key. `namesInIds` is the server before
- * it kept id keys, which named the movement inside a hold's id.
+ * id stays, and so does everything under an id key. `namesInIds` is a server that
+ * names ids under id keys too, so a hold's id reads as the movement's name.
  */
 function viewOf(v: unknown, namesInIds = false): unknown {
   if (typeof v === 'string') {

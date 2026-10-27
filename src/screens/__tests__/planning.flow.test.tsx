@@ -353,7 +353,7 @@ describe('Plan again and Re-plan', () => {
     await press('Keep it');
     expect(world.planDays).not.toHaveBeenCalled();
     await press('Plan again');
-    // The footer's button and the dialog's share a name now; the dialog is drawn last.
+    // The footer's button and the dialog's share a name; the dialog is drawn last.
     await fireEvent.press(screen.getAllByRole('button', { name: 'Plan again' }).at(-1)!);
     await waitFor(() => expect(world.planDays).toHaveBeenCalledWith(6, [2], expect.any(String), undefined));
     await waitFor(() => expect(route()?.name).toBe('Planning'));

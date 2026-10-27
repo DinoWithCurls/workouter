@@ -23,8 +23,8 @@ import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /**
- * You: what is shaping his training, and the profile the coach plans from. Every
- * card says what the coach does with it, so a rule that holds his loads can be seen
+ * You: what is shaping the training, and the profile the coach plans from. Every
+ * card says what the coach does with it, so a rule that holds the loads can be seen
  * here rather than in a file, and can be changed here. The words live in
  * `src/store/you.ts`; the changes in `src/store/profile-edit.ts`.
  *

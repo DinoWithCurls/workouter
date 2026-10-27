@@ -32,7 +32,7 @@ const rise = () => {
 
 /**
  * Planning: what the coach is doing for a day, step by step, as the server writes
- * them. He can leave at any time; the job runs on and Week says when it is ready.
+ * them. The user can leave at any time; the job runs on and Week says when it is ready.
  * What each part says lives in `src/store/planning.ts`.
  */
 export default function PlanningScreen({ route }: StaticScreenProps<PlanningParams>) {

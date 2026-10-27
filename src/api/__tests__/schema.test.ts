@@ -50,7 +50,7 @@ describe('the API examples', () => {
   });
 
   // The copy here must be the API's. Checked where the API repo sits beside this
-  // one (his machine); CI has only this repo and checks the copy alone.
+  // one; CI has only this repo and checks the copy alone.
   (exists(API_EXAMPLES_DIR) ? it : it.skip)('match the API repo', () => {
     expect(listExamples()).toEqual(listExamples(API_EXAMPLES_DIR));
     for (const name of listExamples(API_EXAMPLES_DIR)) {

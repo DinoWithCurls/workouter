@@ -8,8 +8,8 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**
  * First launch, end to end: the real navigator, look, store and sync, with only the
- * network faked. A server with no planned week sends him to You › Settings, where he
- * picks a look and pastes a plan, and the plan lands on Week.
+ * network faked. A server with no planned week sends the user to You › Settings,
+ * where the user picks a look and pastes a plan, and the plan lands on Week.
  */
 
 /** A server with no week until a plan is pasted, and then that plan as its week. */
@@ -58,7 +58,7 @@ async function launch() {
 
 /**
  * The tab bar is a native view with no JS to press, so the tab change goes through
- * the navigator. Everything after it is pressed as he would press it.
+ * the navigator. Everything after it is pressed as the user would press it.
  */
 async function openYou() {
   await act(async () =>

@@ -8,13 +8,12 @@ type NavState = { index?: number; routes: { name: string; state?: NavState }[] }
 /** The part of a route the screen needs; `state` is what a navigator inside it was last in. */
 export type RecoveryRoute = { name: string; params?: object; state?: NavState };
 
-/** "Day 2" for a route whose params name a day. */
 export function dayOf(route: RecoveryRoute): number | undefined {
   const day = (route.params as { day?: unknown } | undefined)?.day;
   return typeof day === 'number' ? day : undefined;
 }
 
-/** The tab on show, or Settings when You is on it: Tabs is one route, but he knows it by what it shows. */
+/** The tab on show, or Settings when You is on it: Tabs is one route, but the user knows it by what it shows. */
 function shownInTabs(route: RecoveryRoute): string {
   const tabs = route.state;
   const tab = tabs?.routes[tabs.index ?? 0];
@@ -24,7 +23,7 @@ function shownInTabs(route: RecoveryRoute): string {
   return inner?.name === 'Settings' ? 'Settings' : name;
 }
 
-/** What is on the screen that broke, as he would name it. */
+/** What is on the screen that broke, as the user would name it. */
 function brokenScreen(route: RecoveryRoute): string {
   const day = dayOf(route);
   switch (route.name) {

@@ -133,7 +133,7 @@ describe('a screen that throws', () => {
 
     expect(await screen.findByRole('header', { name: 'Lat Pulldown' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: /Something broke/ })).toBeNull();
-    // Where he was is as he left it: back goes to Week, which never broke.
+    // Where the user was is as they left it: back goes to Week, which never broke.
     await fireEvent.press(screen.getByRole('button', { name: /^Back to Day/ }));
     expect(route()?.name).toBe('Week');
   });

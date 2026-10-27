@@ -26,7 +26,7 @@ const KINDS = {
   inCard: { height: 44, weight: 600, size: 15, paddingHorizontal: 14 },
 } as const;
 
-/** How far a control fades while it can't be pressed. One value for every control. */
+/** How far a control fades while it can't be pressed. */
 const DISABLED = 0.4;
 
 type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {

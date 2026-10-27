@@ -111,7 +111,7 @@ describe('isDayComplete', () => {
   });
 
   // The day and its exercise rows must agree about what "done" means: rows tick on
-  // `isExerciseComplete` (the flag or every planned set logged) and `isDayComplete`,
+  // `isItemDone` (swapped out, an outcome, or every planned set logged) and `isDayComplete`,
   // which `initialDayNumber` reads, uses the same definition.
   const threeSets = [
     { weightKg: 5, reps: 15 },
@@ -135,7 +135,7 @@ describe('isDayComplete', () => {
     expect(isDayComplete(validPlan, d, 1)).toBe(false);
   });
 
-  // The flag still stands on its own — that is how an exercise done *without*
+  // An outcome alone still counts — that is how an exercise done *without*
   // numbers gets recorded, which the Log schema names `completedWithoutSets`.
   it('still accepts the flag alone, for work done without numbers', () => {
     const d = draft({
@@ -426,7 +426,7 @@ describe('buildLogJson', () => {
   });
 
   // Pain travels as "couldn't complete" plus notes, which works for any joint. The
-  // app records it as an outcome; the exported log has always called it a difficulty.
+  // app records it as an outcome; the exported log calls it a difficulty.
   it('carries a bad exposure through as difficulty plus notes', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),

@@ -4,7 +4,7 @@ import { useLook } from '@/theme/look';
 import type { Paint, Width } from '@/theme/looks';
 
 /**
- * Text in the look's font. `num` sets it in the look's number face (Ledger's is mono).
+ * `num` sets text in the look's number face (Ledger's is mono).
  * A size or tone left out is inherited, so a run inside another text changes only
  * what it names.
  */

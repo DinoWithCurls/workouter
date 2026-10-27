@@ -7,12 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Arrival, useDayInfo, usePlanning } from '@/sync/planning';
 import { useLook } from '@/theme/look';
 
-/** How long the banner stays before it goes by itself. */
 const SHOWN_MS = 6000;
 
 /**
- * The phone's notification, drawn by the app (SPEC §3): a day he asked for is ready to
- * look over. It drops in from the top while the app is open, and only if he isn't
+ * The phone's notification, drawn by the app: a day the user asked for is ready to
+ * look over. It drops in from the top while the app is open, and only if the user isn't
  * already watching that day's steps. Tap opens the plan; it goes after 6 s or on a
  * swipe up. Nothing reaches the phone's notification bar.
  */

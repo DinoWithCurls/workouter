@@ -273,7 +273,7 @@ export function logValue(working: Working, measure: Measure): string {
 export const canLog = (working: Working, measure: Measure) =>
   !(measure.weighted && working.weightKg == null);
 
-/** The set Log set saves. A weightless exercise is stored at 0, as the log always has. */
+/** The set Log set saves. A weightless exercise is stored at 0. */
 export const toSet = (working: Working): LoggedSet => ({
   weightKg: working.weightKg ?? 0,
   reps: working.reps,

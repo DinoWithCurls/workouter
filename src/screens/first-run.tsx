@@ -31,7 +31,7 @@ import { useStartPlanning } from '@/sync/planning';
 import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
-/** Welcome, four questions, then Ready. */
+/** Welcome, five questions, then Ready. */
 const LAST_STEP = 6;
 const NEXT_LABELS = ['Start', 'Next', 'Next', 'Next', 'Next', 'Next'];
 
@@ -174,7 +174,7 @@ function Steps({ stored }: { stored: Profile | null }) {
     <Txt weight={600} size={15} tone="inkMuted" style={extra}>{text}</Txt>
   );
   const row = { minHeight: 48, gap: 12, ...sepLineStyle(tokens, color('rule')) };
-  // A stored answer in his own words wraps, so a choice grows with it.
+  // A stored answer in the user's own words wraps, so a choice grows with it.
   const option = { size: 17, style: { minHeight: 60, paddingVertical: 8, paddingHorizontal: 18 } };
 
   return (

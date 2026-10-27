@@ -7,7 +7,7 @@ import { type Plan, parsePlan, type ValidationIssue } from './index';
  * - `cut-short`: the text ends in the middle of the JSON. The lifter's fix: copy the
  *   whole message again. `lastDay` is the last day the text reaches, when it reaches one.
  * - `wrong`: everything else, from text that isn't JSON to a plan with bad fields. The
- *   coach's fix, so the issues are what he sends back.
+ *   coach's fix, so the issues are what the user sends back.
  */
 export type Paste =
   | { kind: 'valid'; plan: Plan }

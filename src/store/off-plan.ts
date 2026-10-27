@@ -19,7 +19,7 @@ import { fw, measureOf, setText } from './logging';
  * movement starts at. The screen draws these; the rules are tested here.
  */
 
-/** What a day type trains, as the server filters it (`dayctx.DayMuscles`); any day offers cardio. */
+/** What a day type trains, as the server filters it; any day offers cardio. */
 const DAY_MUSCLES: Record<Exclude<DayTint, 'neutral'>, string[]> = {
   push: ['chest', 'shoulders', 'arms'],
   pull: ['back', 'arms', 'shoulders', 'forearms'],

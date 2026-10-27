@@ -25,7 +25,7 @@ import { retrySends, useServerDays } from './server-sync';
  * planner takes minutes, so what the phone knows of it (which job, since when, whether
  * the result was looked over) outlives the screen and the app: it is read back on
  * launch and the running jobs are polled again. Polling lives here, at the root, and
- * not on the Planning screen, so a job finishes in front of whatever he is looking at.
+ * not on the Planning screen, so a job finishes in front of whatever the user is looking at.
  */
 
 const STORAGE_KEY = 'workouter:planning';
@@ -42,7 +42,7 @@ type Planning = {
   start: (week: number, day: number, phase?: Phase) => Promise<Started>;
   /** The day's result has been looked over: its line goes. */
   lookedOver: (week: number, day: number) => void;
-  /** Calls back whenever a job he was waiting on ends well. Returns the way to stop listening. */
+  /** Calls back whenever a job the user was waiting on ends well. Returns the way to stop listening. */
   onArrival: (listener: (arrival: Arrival) => void) => () => void;
 };
 
