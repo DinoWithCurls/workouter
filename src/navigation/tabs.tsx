@@ -22,6 +22,11 @@ import { SlideScene } from './slide-scene';
  * (Paste a plan, First run, Logging, Off-plan, Planning, Review, a past week) sit on the
  * root stack; Settings sits inside the You tab, so the bar stays under it.
  *
+ * The tabs not shown are frozen (`freezeOnBlur`): a change of light/dark, look or data
+ * renders the shown tab only, and a hidden one catches up when it is shown again, so
+ * light/dark from Settings no longer redraws Week. The stacks are not frozen: on the
+ * New Architecture a native stack never freezes the screen just below the top one.
+ *
  * The dynamic API rather than the static config: the tab bar takes its colours from
  * the look, which lives in React context, and a static config is evaluated once at
  * module scope where no context exists. Route types come from the `RootParamList`
@@ -135,7 +140,7 @@ function Tabs() {
       disablePageAnimations
       // Fills the gap the incoming screen opens as it slides; without it the gap shows
       // the window background.
-      screenOptions={{ sceneStyle: { backgroundColor: color('ground') } }}
+      screenOptions={{ freezeOnBlur: true, sceneStyle: { backgroundColor: color('ground') } }}
       tabBarStyle={{ backgroundColor: color(look === 'day' ? 'surface' : 'ground') }}
       // Day colour puts a tonal pill behind the active icon. Floor and Ledger draw a bar
       // above it, which the native bar can't, so they show only the filled icon.
