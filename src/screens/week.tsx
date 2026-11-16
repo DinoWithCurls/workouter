@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { REFUSED_BODY, REFUSED_LINE, REFUSED_TITLE, usePhoneRefused } from '@/api/refused';
 import type { Phase } from '@/api/schema';
 import { BigButton, Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
@@ -52,6 +53,7 @@ export default function WeekScreen() {
   const navigation = useNavigation();
   const { ready, plan, draft } = useStore();
   const server = useServerStatus();
+  const refused = usePhoneRefused();
 
   if (!ready) return <View className="flex-1 bg-ground" />;
 
@@ -60,8 +62,8 @@ export default function WeekScreen() {
     if (server.status === 'error') {
       return (
         <Empty
-          title="Can't reach the server"
-          body="This phone has no plan saved yet, so it needs the server once. Check the connection and try again."
+          title={refused ? REFUSED_TITLE : "Can't reach the server"}
+          body={refused ? REFUSED_BODY : 'This phone has no plan saved yet, so it needs the server once. Check the connection and try again.'}
           action={{ label: 'TRY AGAIN', onPress: server.retry }}
         />
       );
@@ -136,6 +138,8 @@ function WeekDay({
 }) {
   const navigation = useNavigation();
   const failure = useSendFailure(plan.week, selected);
+  const refused = usePhoneRefused();
+  const status = useServerStatus();
   const completed = useDayCompleted(plan.week, selected);
   const lock = useSendLock(plan.week, selected);
   const { completeDay } = useStoreActions();
@@ -194,6 +198,17 @@ function WeekDay({
         <WeekHeader week={plan.week} phase={plan.phase} hasMenu={menuItems.length > 0} onMenu={() => setMenu(true)} />
 
         <DayStrip tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} />
+
+        {/* A refused day's own send line says it already. */}
+        {refused && failure !== 'refused' ? (
+          <Notice
+            text={`${REFUSED_LINE} Sets you log wait on this phone.`}
+            onRetry={() => {
+              void status.retry();
+              retrySends();
+            }}
+          />
+        ) : null}
 
         {lines.map((l) => (
           <PlanningLine key={`${l.week}:${l.day}`} week={l.week} day={l.day} />
@@ -437,7 +452,27 @@ function UnplannedCard({
 }
 
 /** Under a completed day: that its sets are on their way, or why they are not. */
-function SendStatus({ day, failure }: { day: number; failure: 'offline' | 'failed' | null }) {
+function SendStatus({ day, failure }: { day: number; failure: 'offline' | 'failed' | 'refused' | null }) {
+  const bad = failure === 'failed' || failure === 'refused';
+  return (
+    <Notice
+      text={
+        failure === 'refused'
+          ? `${REFUSED_LINE} Day ${day}'s sets are saved on this phone.`
+          : failure === 'failed'
+            ? `Couldn't send Day ${day}'s sets. Trying again on its own.`
+            : failure === 'offline'
+              ? `Day ${day}'s sets are saved on this phone. They'll send on their own when there's signal.`
+              : `Sending Day ${day}'s sets…`
+      }
+      bad={bad}
+      onRetry={bad ? () => retrySends() : undefined}
+    />
+  );
+}
+
+/** A dot and one line, in the day's ink; `bad` for a refusal, with a way to try again. */
+function Notice({ text, bad = true, onRetry }: { text: string; bad?: boolean; onRetry?: () => void }) {
   const { color } = useLook();
 
   return (
@@ -448,18 +483,14 @@ function SendStatus({ day, failure }: { day: number; failure: 'offline' | 'faile
           height: 8,
           marginTop: 6,
           borderRadius: 4,
-          boxShadow: `inset 0 0 0 1.5px ${color(failure === 'failed' ? 'changed' : 'inkMuted')}`,
+          boxShadow: `inset 0 0 0 1.5px ${color(bad ? 'changed' : 'inkMuted')}`,
         }}
       />
-      <Txt size={14} tone={failure === 'failed' ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
-        {failure === 'failed'
-          ? `Couldn't send Day ${day}'s sets. Trying again on its own.`
-          : failure === 'offline'
-            ? `Day ${day}'s sets are saved on this phone. They'll send on their own when there's signal.`
-            : `Sending Day ${day}'s sets…`}
+      <Txt size={14} tone={bad ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
+        {text}
       </Txt>
       {/* Its label sits on the message's first line. */}
-      {failure === 'failed' ? <Button label="Retry" onPress={() => retrySends()} style={{ marginTop: -14 }} /> : null}
+      {onRetry ? <Button label="Retry" onPress={onRetry} style={{ marginTop: -14 }} /> : null}
     </View>
   );
 }

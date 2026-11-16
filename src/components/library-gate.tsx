@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLibrary } from '@/api/query';
+import { REFUSED_BODY, REFUSED_TITLE, usePhoneRefused } from '@/api/refused';
 import type { Library } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { Txt } from '@/components/ui/txt';
@@ -23,10 +24,14 @@ type LibraryState = {
   trying: boolean;
   /** Changes whenever the library does, so what was drawn from the old one is drawn again. */
   version: number;
+  /** The server answered that it does not know this phone. */
+  refused: boolean;
 };
 
 export function useLibraryGate(): LibraryState {
   const restoring = useIsRestoring();
+  // Asked before the first read, so watching for a refusal has begun when it comes.
+  const refused = usePhoneRefused();
   const { data, isError, fetchStatus, refetch } = useLibrary();
   const [held, setHeld] = useState<{ library: Library; version: number } | null>(null);
 
@@ -49,17 +54,18 @@ export function useLibraryGate(): LibraryState {
     retry: () => void refetch(),
     trying: fetchStatus === 'fetching',
     version: held?.version ?? 0,
+    refused,
   };
 }
 
 /** The app, once there is a library to draw it from; the way out when there is none. */
 export function LibraryGate({ gate, children }: { gate: LibraryState; children: React.ReactNode }) {
   if (gate.status === 'ready') return <Fragment key={gate.version}>{children}</Fragment>;
-  if (gate.status === 'unreachable') return <ServerNeeded onRetry={gate.retry} trying={gate.trying} />;
+  if (gate.status === 'unreachable') return <ServerNeeded onRetry={gate.retry} trying={gate.trying} refused={gate.refused} />;
   return null;
 }
 
-function ServerNeeded({ onRetry, trying }: { onRetry: () => void; trying: boolean }) {
+function ServerNeeded({ onRetry, trying, refused }: { onRetry: () => void; trying: boolean; refused: boolean }) {
   const { tokens } = useLook();
   return (
     <SafeAreaView className="flex-1 justify-center bg-ground p-8">
@@ -70,10 +76,12 @@ function ServerNeeded({ onRetry, trying }: { onRetry: () => void; trying: boolea
           size={tokens.titleFs}
           tone="ink"
           style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
-          Can’t reach the server
+          {refused ? REFUSED_TITLE : 'Can’t reach the server'}
         </Txt>
         <Txt size={16} tone="inkMuted" style={{ lineHeight: 24 }}>
-          This phone needs the server once to load the movement list. Check the connection and try again.
+          {refused
+            ? REFUSED_BODY
+            : 'This phone needs the server once to load the movement list. Check the connection and try again.'}
         </Txt>
       </View>
       <Button

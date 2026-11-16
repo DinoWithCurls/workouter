@@ -195,6 +195,14 @@ describe('sendFailure', () => {
     expect(sendFailure(true, [ok, offline])).toBe('offline');
   });
 
+  it('is refused when the server did not know the phone, and the next send is the one that counts', () => {
+    const unknown = { status: 'error' as const, error: new ApiError(401, 'unauthorized', 'no'), paused: false };
+    expect(sendFailure(true, [unknown])).toBe('refused');
+    expect(sendFailure(true, [unknown, sending])).toBe('refused');
+    expect(sendFailure(true, [unknown, ok])).toBeNull();
+    expect(sendFailure(false, [unknown])).toBeNull();
+  });
+
   it('is failed for anything that is not a missing answer', () => {
     expect(sendFailure(true, [{ status: 'error', error: new TypeError('x'), paused: false }])).toBe('failed');
     expect(sendFailure(true, [{ status: 'error', error: new ApiError(503, 'unavailable', 'down'), paused: false }])).toBe('failed');

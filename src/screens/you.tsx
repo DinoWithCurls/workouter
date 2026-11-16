@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useProfile, useProfileView, useSaveProfile, useWeeks, type ProfileEdit } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
 import { Txt } from '@/components/ui/txt';
 import { YouSheet, type Edit } from '@/components/you/sheets';
@@ -91,7 +92,9 @@ export default function YouScreen() {
 
         {!p && stored.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Txt {...muted}>Can’t reach the server, and this phone hasn’t read your profile yet.</Txt>
+            <Txt {...muted}>
+              {isRefused(stored.error) ? REFUSED_LINE : 'Can’t reach the server, and this phone hasn’t read your profile yet.'}
+            </Txt>
             <Button label="Try again" onPress={() => void Promise.all([stored.refetch(), view.refetch()])} className="self-start" />
           </View>
         ) : null}

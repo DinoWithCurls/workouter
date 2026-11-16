@@ -63,6 +63,25 @@ it('says the server is needed when no library is cached and it is down, and Retr
   expect(screen.queryByText('Can’t reach the server')).not.toBeOnTheScreen();
 });
 
+it("says the server doesn't know the phone when it answers 401, and Try again opens the app once it lets the phone in", async () => {
+  let known = false;
+  const server = serverWith(async () => {
+    if (!known) throw new ApiError(401, 'unauthorized', 'missing or wrong bearer token');
+    return library;
+  });
+  await renderApp(server, 'none');
+  await giveUpWaiting();
+
+  expect(screen.getByRole('header', { name: "The server doesn't know this phone" })).toBeOnTheScreen();
+  expect(screen.getByText(/sudo wctl token -revoke <name>/)).toBeOnTheScreen();
+  expect(screen.queryByText('Can’t reach the server')).not.toBeOnTheScreen();
+
+  known = true;
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('No plan yet')).toBeOnTheScreen();
+  expect(screen.queryByText("The server doesn't know this phone")).not.toBeOnTheScreen();
+});
+
 it('says the server is needed at once when the phone is offline and has no library', async () => {
   onlineManager.setOnline(false);
   try {

@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDayLog, useDayPlan, useWeek, useWeeks } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { Week } from '@/api/schema';
 import { PageHeader } from '@/components/ui/page-header';
 import { Txt } from '@/components/ui/txt';
@@ -43,7 +44,7 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
         ) : null}
         {view.isError && !view.data ? (
           <Txt size={15} tone="inkMuted" style={{ marginTop: 20, lineHeight: 22 }}>
-            Can’t reach the server, and this phone hasn’t read Week {week} yet.
+            {isRefused(view.error) ? REFUSED_LINE : `Can’t reach the server, and this phone hasn’t read Week ${week} yet.`}
           </Txt>
         ) : null}
         {days.map((d) => (
@@ -73,7 +74,9 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
       </Txt>
       {!shown && (plan.isError || log.isError) ? (
         <View style={{ minHeight: 48 }} className="justify-center">
-          <Txt size={15} tone="inkMuted">Can’t reach the server for this day.</Txt>
+          <Txt size={15} tone="inkMuted">
+            {isRefused(plan.error) || isRefused(log.error) ? REFUSED_LINE : 'Can’t reach the server for this day.'}
+          </Txt>
         </View>
       ) : null}
       {shown?.kind === 'empty' ? (
