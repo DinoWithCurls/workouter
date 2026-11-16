@@ -7,13 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "workouter",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "package": "com.adityarajsingh.gymtracker",
       "adaptiveIcon": {
-        "backgroundColor": "#F2CD3C",
+        "backgroundColor": "#F4F1E9",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -60,12 +57,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F2CD3C",
+          "backgroundColor": "#F4F1E9",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96,
           "dark": {
-            "backgroundColor": "#111315",
-            "image": "./assets/images/splash-icon.png"
+            "backgroundColor": "#171613",
+            "image": "./assets/images/splash-icon-dark.png"
           }
         }
       ],

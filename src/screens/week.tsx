@@ -1,6 +1,7 @@
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { REFUSED_BODY, REFUSED_LINE, REFUSED_TITLE, usePhoneRefused } from '@/api/refused';
@@ -137,6 +138,8 @@ function WeekDay({
   onSelect: (dayNumber: number) => void;
 }) {
   const navigation = useNavigation();
+  const shown = useIsFocused();
+  const reduceMotion = useReducedMotion();
   const failure = useSendFailure(plan.week, selected);
   const refused = usePhoneRefused();
   const status = useServerStatus();
@@ -197,7 +200,7 @@ function WeekDay({
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
         <WeekHeader week={plan.week} phase={plan.phase} hasMenu={menuItems.length > 0} onMenu={() => setMenu(true)} />
 
-        <DayStrip tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} />
+        <DayStrip week={plan.week} tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} shown={shown} reduceMotion={reduceMotion} />
 
         {/* A refused day's own send line says it already. */}
         {refused && failure !== 'refused' ? (
