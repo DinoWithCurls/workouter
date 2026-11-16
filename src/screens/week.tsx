@@ -109,7 +109,7 @@ function Week({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
   const day = plan.days.find((d) => d.dayNumber === selected);
 
   return (
-    // Day colour draws the screen in the selected day's colours.
+    // The screen is drawn in the selected day's ink.
     <TintScope tint={day ? dayTint(day) : unplannedDay(selected, server).tint}>
       <WeekDay plan={plan} draft={draft} server={server} selected={selected} onSelect={setSelected} />
     </TintScope>
@@ -302,7 +302,6 @@ function WeekHeader({
         <Txt
           accessibilityRole="header"
           weight={tokens.titleFw}
-          width={tokens.titleW}
           size={tokens.titleFs}
           tone="ink"
           style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
@@ -348,7 +347,6 @@ function DayHeading({
         <Txt
           accessibilityRole="header"
           weight={tokens.titleFw}
-          width={tokens.headW}
           size={24}
           tone={tokens.dayCol}
           className="flex-shrink">

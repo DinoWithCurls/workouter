@@ -61,7 +61,7 @@ export default function YouScreen() {
   const rows = profileRows(p);
   const muted = { size: 14, tone: 'inkMuted', style: { lineHeight: 20 } } as const;
   const section = (text: string, marginTop: number) => (
-    <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink" style={{ marginTop }}>
+    <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink" style={{ marginTop }}>
       {text}
     </Txt>
   );
@@ -77,7 +77,6 @@ export default function YouScreen() {
           <Txt
             accessibilityRole="header"
             weight={tokens.titleFw}
-            width={tokens.titleW}
             size={tokens.titleFs}
             tone="ink"
             style={{ lineHeight: tokens.titleFs }}>

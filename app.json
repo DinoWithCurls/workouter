@@ -30,47 +30,6 @@
           "android": {
             "fonts": [
             {
-              "fontFamily": "Archivo",
-              "fontDefinitions": [
-                { "path": "./assets/fonts/archivo_400.ttf", "weight": 400 },
-                { "path": "./assets/fonts/archivo_500.ttf", "weight": 500 },
-                { "path": "./assets/fonts/archivo_600.ttf", "weight": 600 },
-                { "path": "./assets/fonts/archivo_700.ttf", "weight": 700 },
-                { "path": "./assets/fonts/archivo_800.ttf", "weight": 800 }
-              ]
-            },
-            {
-              "fontFamily": "Archivo80",
-              "fontDefinitions": [
-                { "path": "./assets/fonts/archivo80_600.ttf", "weight": 600 },
-                { "path": "./assets/fonts/archivo80_700.ttf", "weight": 700 },
-                { "path": "./assets/fonts/archivo80_800.ttf", "weight": 800 }
-              ]
-            },
-            {
-              "fontFamily": "Archivo65",
-              "fontDefinitions": [
-                { "path": "./assets/fonts/archivo65_700.ttf", "weight": 700 },
-                { "path": "./assets/fonts/archivo65_800.ttf", "weight": 800 }
-              ]
-            },
-            {
-              "fontFamily": "Archivo62",
-              "fontDefinitions": [
-                { "path": "./assets/fonts/archivo62_800.ttf", "weight": 800 }
-              ]
-            },
-            {
-              "fontFamily": "RethinkSans",
-              "fontDefinitions": [
-                { "path": "./assets/fonts/rethinksans_400.ttf", "weight": 400 },
-                { "path": "./assets/fonts/rethinksans_500.ttf", "weight": 500 },
-                { "path": "./assets/fonts/rethinksans_600.ttf", "weight": 600 },
-                { "path": "./assets/fonts/rethinksans_700.ttf", "weight": 700 },
-                { "path": "./assets/fonts/rethinksans_800.ttf", "weight": 800 }
-              ]
-            },
-            {
               "fontFamily": "IBMPlexSans",
               "fontDefinitions": [
                 { "path": "./assets/fonts/ibmplexsans_400.ttf", "weight": 400 },

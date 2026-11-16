@@ -36,7 +36,7 @@ export function Beads({
   onPick: (index: number) => void;
   reduceMotion: boolean;
 }) {
-  const { look, tokens, color } = useLook();
+  const { tokens, color } = useLook();
   // The row spans the screen less its 16 dp gutters, so it is known on the
   // first frame. Measuring it would draw the beads squeezed for a frame on every page.
   const width = useWindowDimensions().width - GUTTERS;
@@ -67,7 +67,7 @@ export function Beads({
               b.kind === 'logged' ? 'ink' : b.kind === 'editing' ? 'actionInk' : b.kind === 'now' ? tokens.sigText : 'inkFaint';
             const ring =
               b.kind === 'now'
-                ? `inset 0 0 0 2px ${color(look === 'ledger' ? 'ink' : tokens.sigText)}`
+                ? `inset 0 0 0 2px ${color('action')}`
                 : b.kind === 'upcoming'
                   ? `inset 0 0 0 1px ${color('rule')}`
                   : undefined;
@@ -95,7 +95,6 @@ export function Beads({
                   <Txt
                     num
                     weight={700}
-                    width={tokens.loadW}
                     size={19}
                     tone={fg}
                     numberOfLines={1}

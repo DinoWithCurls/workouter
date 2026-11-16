@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 /**
- * Settings that aren't the look: for now, whether Logging shows the rest timer.
+ * Settings that aren't light/dark: for now, whether Logging shows the rest timer.
  * Kept on the phone; the server never needs them.
  */
 const REST_TIMER_KEY = 'workouter.restTimer';

@@ -2,7 +2,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Keyboard, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LookProvider } from '@/theme/look';
+import { opaqueStyles } from 'react-native-css-interop/dist/runtime/native/styles';
+
+import { Button } from '../button';
+import { LookProvider, TintScope } from '@/theme/look';
+import { paint } from '@/theme/looks';
+import { paletteVars } from '@/theme/palettes';
 
 import { Sheet } from '../sheet';
 
@@ -66,5 +71,34 @@ describe('Sheet', () => {
   it('draws nothing when not visible', async () => {
     await setup(jest.fn(), false);
     expect(screen.queryByText('Inside')).toBeNull();
+  });
+
+  it("carries the day's ink: a sheet opened inside a push day paints push colours, and one inside a pull day pull", async () => {
+    // NativeWind keeps what `vars()` was given off the style object, in a side table.
+    const rootOf = () => modalOf().children[0] as unknown as { props: { style: object[] } };
+    const inkVars = () => {
+      const root = rootOf();
+      const rules = (opaqueStyles.get(root.props.style[0]) as { n: { variables: [string, string][] }[] } | undefined)?.n ?? [];
+      return Object.fromEntries(rules.flatMap((r) => r.variables));
+    };
+    for (const tint of ['push', 'pull'] as const) {
+      const view = await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <LookProvider>
+            <TintScope tint={tint}>
+              <Sheet visible title="Edit" onClose={() => {}}>
+                <Button variant="primary" label="Save" onPress={() => {}} />
+              </Sheet>
+            </TintScope>
+          </LookProvider>
+        </SafeAreaProvider>,
+      );
+      expect(inkVars()).toEqual(paletteVars('light', tint));
+      expect(StyleSheet.flatten(rootOf().props.style as object)).toMatchObject({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 });
+      const save = StyleSheet.flatten(screen.getByRole('button', { name: 'Save' }).props.style as object) as Record<string, string>;
+      expect(save.backgroundColor).toBe(paint('action', 'light', tint));
+      await view.unmount();
+    }
+    expect(paletteVars('light', 'push')['--action']).not.toBe(paletteVars('light', 'pull')['--action']);
   });
 });

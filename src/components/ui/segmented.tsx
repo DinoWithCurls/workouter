@@ -4,8 +4,8 @@ import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
 
 /**
- * Three choices side by side: How it felt, Outcome, light/dark. Each look draws the
- * track and the unselected segments its own way; the selected one is `onBg`/`onFg`.
+ * Three choices side by side: How it felt, Outcome, light/dark. The selected
+ * one is `onBg`/`onFg`; the rest are ringed.
  *
  * With `clearable`, tapping the selected segment clears it (an answer can be taken
  * back); without it there is always a selection.

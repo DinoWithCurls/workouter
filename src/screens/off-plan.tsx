@@ -45,7 +45,7 @@ export default function OffPlanScreen({ route }: StaticScreenProps<OffPlanParams
   const day = plan?.days.find((d) => d.dayNumber === dayNumber) ?? null;
   if (!plan || !draft || !day) return null;
   return (
-    // Day colour draws this page in the day's colours.
+    // The page is drawn in the day's ink.
     <TintScope tint={dayTint(day)}>
       <OffPlan plan={plan} draft={draft} day={day} insteadOf={insteadOf} />
     </TintScope>
@@ -105,7 +105,7 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
       <PageHeader back="Back" label="Back" onBack={() => navigation.goBack()} />
 
       <View style={{ paddingHorizontal: 16, gap: 6 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink" style={{ lineHeight: 31 }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink" style={{ lineHeight: 31 }}>
           {offPlanTitle(day.dayNumber, swappedName)}
         </Txt>
         <Txt size={15} tone="inkMuted" style={{ lineHeight: 22 }}>
@@ -226,7 +226,7 @@ const OptionRow = memo(function OptionRow({
           {drawn ? <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} /> : null}
         </View>
         <View style={{ gap: 2 }} className="min-w-0 flex-1">
-          <Txt weight={600} width={tokens.headW} size={17} tone="ink">{o.name}</Txt>
+          <Txt weight={600} size={17} tone="ink">{o.name}</Txt>
           <Txt size={14} tone="inkMuted">{o.muscle}</Txt>
         </View>
         {o.last || o.when ? (

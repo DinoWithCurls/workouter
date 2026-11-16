@@ -40,14 +40,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
 function Fallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
   // This sits outside `LookProvider` so a throw inside the provider is still
-  // caught, which means no palette variables are painted here. It paints its own from
-  // the default look: a screen meant to work when other things have failed
+  // caught, which means no palette variables are painted here. It paints its own
+  // palette: a screen meant to work when other things have failed
   // cannot depend on a context.
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const { height: windowHeight } = useWindowDimensions();
 
   return (
-    <View style={vars(paletteVars('floor', scheme))} className="flex-1">
+    <View style={vars(paletteVars(scheme))} className="flex-1">
       <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center gap-4 p-6">
           <Text className="text-3xl font-black text-ink">Something broke</Text>

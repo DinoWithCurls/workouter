@@ -163,7 +163,7 @@ function Steps({ stored }: { stored: Profile | null }) {
   };
 
   const title = (text: string) => (
-    <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink">
+    <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
       {text}
     </Txt>
   );
@@ -196,7 +196,7 @@ function Steps({ stored }: { stored: Profile | null }) {
               accessibilityIgnoresInvertColors
               style={{ width: 88, height: 88, borderRadius: 44 }}
             />
-            <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.titleW} size={44} tone="ink" style={{ lineHeight: 44 }}>
+            <Txt accessibilityRole="header" weight={tokens.titleFw} size={44} tone="ink" style={{ lineHeight: 44 }}>
               workouter
             </Txt>
             <Txt size={18} tone="note" style={{ lineHeight: 27 }}>
@@ -251,7 +251,6 @@ function Steps({ stored }: { stored: Profile | null }) {
                   onPress={() => set({ days: d, split: splitForDays(d, initial) })}
                   num
                   weight={800}
-                  width={tokens.numW}
                   size={22}
                   style={{ minHeight: 56, paddingVertical: 8, flexGrow: 1, flexBasis: '22%', alignItems: 'center' }}
                 />
@@ -386,9 +385,9 @@ function HurtForm({ onAdd }: { onAdd: (issue: NewIssue) => void }) {
   return (
     <View style={{ gap: 10 }}>
       <Label>Where</Label>
-      <Chips label="Where" options={plain(ISSUE_AREAS)} picked={area ? [area] : []} onPage onPick={setArea} />
+      <Chips label="Where" options={plain(ISSUE_AREAS)} picked={area ? [area] : []} onPick={setArea} />
       <Label>What</Label>
-      <Chips label="What" options={plain(ISSUE_KINDS)} picked={kind ? [kind] : []} onPage onPick={setKind} />
+      <Chips label="What" options={plain(ISSUE_KINDS)} picked={kind ? [kind] : []} onPick={setKind} />
       <Field label="Note (optional)" value={text} onChange={setText} />
       <Button
         variant="outline"

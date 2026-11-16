@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
+import { StyleSheet } from 'react-native';
 
 import { ApiError, type Client } from '@/api/client';
 import type { DayLog, DayPlan } from '@/api/schema';
@@ -7,6 +8,7 @@ import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { exerciseKey } from '@/store/log';
 import { retrySends } from '@/sync/server-sync';
 import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { paint } from '@/theme/looks';
 import { advance } from '@/test-utils';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
@@ -90,6 +92,36 @@ it('opens on the first day not done, and every tile shows its day', async () => 
   expect(screen.getByRole('button', { name: 'Leg Press, 0 of 3 sets' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Plank, 0 of 3 sets' })).toBeOnTheScreen();
   expect(resume()).toHaveAccessibleName('Resume Leg Press, set 1');
+});
+
+it("inks the day's title, tile and Resume button in the day's colour, and plain ink for any other day", async () => {
+  await seed();
+  await renderApp();
+  await screen.findByRole('header', { name: 'Week 3' });
+
+  const colourOf = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as object) as Record<string, string>;
+  /** The tile is the nearest ancestor of the day number that draws a ring. */
+  const tileRing = (n: number) => {
+    let el = within(tab(n)).getByText(String(n)).parent;
+    while (el && !colourOf(el).boxShadow) el = el.parent;
+    return colourOf(el!).boxShadow;
+  };
+
+  // Day 1 is shoulders: no push/pull/legs, so plain ink. Day 4 chest is push, day 2 back is pull, day 3 legs.
+  const days = [
+    { n: 1, tint: 'neutral' },
+    { n: 4, tint: 'push' },
+    { n: 2, tint: 'pull' },
+    { n: 3, tint: 'legs' },
+  ] as const;
+  for (const { n, tint } of days) {
+    await fireEvent.press(tab(n));
+    const ink = paint('action', 'light', tint);
+    expect(colourOf(dayHeader()).color).toBe(ink);
+    expect(colourOf(resume()!).backgroundColor).toBe(ink);
+    expect(tileRing(n)).toContain(ink);
+  }
+  expect(paint('action', 'light', 'push')).not.toBe(paint('action', 'light', 'pull'));
 });
 
 it('names a lighter week beside its number', async () => {

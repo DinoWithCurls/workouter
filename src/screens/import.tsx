@@ -84,7 +84,7 @@ export default function ImportScreen() {
       <PageHeader back="Settings" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink">
+          <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
             Paste a plan
           </Txt>
           <Txt {...BODY} tone="inkMuted">

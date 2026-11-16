@@ -5,8 +5,8 @@ import { fireEvent, renderWithProviders, screen } from '@/test-utils';
 
 import { Dialog, DialogOption } from '../dialog';
 
-// The default look and scheme a test renders in: Floor, light.
-const colour = (p: Parameters<typeof paint>[0]) => paint(p, 'floor', 'light');
+// The scheme a test renders in: light.
+const colour = (p: Parameters<typeof paint>[0]) => paint(p, 'light');
 const styleOf = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
 
 describe('Dialog', () => {

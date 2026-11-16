@@ -79,7 +79,7 @@ export function Wheel({
       {text == null ? null : (
         <>
           <Text style={{ fontSize: 9, color: color('inkFaint') }}>{glyph}</Text>
-          <Txt num weight={700} width={tokens.loadW} size={size.wheelNbFs} tone="inkMuted" style={{ fontVariant: ['tabular-nums'] }}>
+          <Txt num weight={700} size={size.wheelNbFs} tone="inkMuted" style={{ fontVariant: ['tabular-nums'] }}>
             {text}
           </Txt>
         </>
@@ -116,7 +116,6 @@ export function Wheel({
           minimumFontScale={0.7}
           num
           weight={800}
-          width={tokens.numW}
           size={size.bigFs}
           tone={changed ? 'changed' : 'ink'}
           style={{ lineHeight: Math.round(size.bigFs * 0.9), fontVariant: ['tabular-nums'] }}>

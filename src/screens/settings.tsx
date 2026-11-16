@@ -1,13 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { armThrowOnNextScreen } from '@/components/screen-boundary';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
-import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { Txt } from '@/components/ui/txt';
 import { getPattern } from '@/data';
@@ -17,35 +16,16 @@ import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log
 import { usePrefs } from '@/store/prefs';
 import { useStore } from '@/store/store';
 import { retrySends, useServerStatus, useWaitingDays } from '@/sync/server-sync';
-import { font as lookFont, lookTokens, paint, sepLineStyle } from '@/theme/looks';
+import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
-import {
-  LOOK_LABELS,
-  LOOKS,
-  type Look,
-  type Scheme,
-  type SchemePreference,
-} from '@/theme/palettes';
-
-const LOOK_DESCRIPTIONS: Record<Look, string> = {
-  floor: 'Dark-first, one signal yellow, big condensed numbers',
-  day: 'Each day type has its own colour',
-  ledger: 'Paper and ink, numbers in columns',
-};
-
-const MODES: { value: SchemePreference; label: string }[] = [
-  { value: 'system', label: 'Follow phone' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
 
 /**
- * Settings, reached from You: the look, light/dark, the rest timer, units, what is
- * waiting to send, Paste a plan, First run, and the week's log as a file.
+ * Settings, reached from You: the rest timer, units, what is waiting to send, Paste a
+ * plan, First run, and the week's log as a file. Light or dark is the phone's.
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
-  const { look, setLook, scheme, schemePreference, setSchemePreference, tokens, color } = useLook();
+  const { tokens, color } = useLook();
   const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
   const server = useServerStatus();
@@ -67,31 +47,9 @@ export default function SettingsScreen() {
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <PageHeader back="You" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink">
+        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
           Settings
         </Txt>
-
-        {sectionLabel('Look', 18)}
-        <View style={{ marginTop: 8, gap: 10 }}>
-          {LOOKS.map((k) => (
-            <LookCard
-              key={k}
-              look={k}
-              scheme={scheme}
-              selected={k === look}
-              onPress={() => setLook(k)}
-            />
-          ))}
-        </View>
-
-        <View style={{ marginTop: 16 }}>
-          <Segmented
-            accessibilityLabel="Light or dark"
-            options={MODES}
-            value={schemePreference}
-            onChange={(next) => next && setSchemePreference(next)}
-          />
-        </View>
 
         {sectionLabel('Training', 24)}
         <Pressable
@@ -301,80 +259,5 @@ function ExportLog({ plan, draft }: { plan: Plan; draft: WeekDraft }) {
         actions={[{ label: 'Done', onPress: () => setCopied(false) }]}
       />
     </>
-  );
-}
-
-/**
- * A look, drawn small in its own colours and type: a load and a Log set button. It
- * follows the current light/dark, so the three compare like with like, and uses the
- * pull palette so Day colour shows a day's hue rather than its neutral.
- */
-function LookCard({
-  look,
-  scheme,
-  selected,
-  onPress,
-}: {
-  look: Look;
-  scheme: Scheme;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const { tokens, color } = useLook();
-  const own = lookTokens(look, scheme, 'pull');
-  const p = (slot: Parameters<typeof paint>[0]) => paint(slot, look, scheme, 'pull');
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${LOOK_LABELS[look]}. ${LOOK_DESCRIPTIONS[look]}`}
-      style={{
-        padding: 10,
-        gap: 14,
-        borderRadius: tokens.rL,
-        boxShadow: selected ? `0 0 0 2.5px ${color('ink')}` : `0 0 0 1px ${color('rule')}`,
-      }}
-      className="flex-row items-center">
-      <View
-        style={{
-          width: 112,
-          height: 84,
-          padding: 8,
-          borderRadius: own.rBtn,
-          backgroundColor: p('ground'),
-          boxShadow: '0 0 0 1px rgba(127,127,127,0.2)',
-        }}
-        className="justify-between overflow-hidden">
-        <View className="flex-row items-baseline" style={{ gap: 4 }}>
-          <Text
-            style={{
-              ...lookFont(look, 'num', 800, own.numW),
-              fontSize: 30,
-              lineHeight: 27,
-              color: p('ink'),
-            }}>
-            40
-          </Text>
-          <Text style={{ ...lookFont(look, 'num', 500), fontSize: 11, color: p('inkMuted') }}>
-            × 12
-          </Text>
-        </View>
-        <View
-          style={{ height: 22, paddingHorizontal: 8, borderRadius: own.rBtn, backgroundColor: p('action') }}
-          className="justify-center">
-          <Text style={{ ...lookFont(look, 'text', 700), fontSize: 10, color: p('actionInk') }}>
-            Log set
-          </Text>
-        </View>
-      </View>
-
-      <View className="flex-1" style={{ gap: 3 }}>
-        <Txt weight={700} size={17} tone="ink">{LOOK_LABELS[look]}</Txt>
-        <Txt size={14} tone="inkMuted" style={{ lineHeight: 19.6 }}>{LOOK_DESCRIPTIONS[look]}</Txt>
-        {selected ? <Txt weight={700} size={13} tone="ink">Selected</Txt> : null}
-      </View>
-    </Pressable>
   );
 }

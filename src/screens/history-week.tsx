@@ -34,7 +34,7 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <PageHeader back="History" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + bottom }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={28} tone="ink" style={{ lineHeight: 32 }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink" style={{ lineHeight: 32 }}>
           Week {week}
           {kind ? ` · ${kind}` : ''}
         </Txt>
@@ -66,7 +66,6 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
       <Txt
         accessibilityRole="header"
         weight={700}
-        width={tokens.headW}
         size={18}
         tone="ink"
         style={{ paddingBottom: 6, borderBottomWidth: tokens.headRule, borderColor: color('ink') }}>

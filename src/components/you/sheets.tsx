@@ -193,10 +193,8 @@ export function Field({
           textAlignVertical: multiline ? 'top' : 'center',
           borderRadius: tokens.r,
           color: color('ink'),
-          // The look gives a field the sheet's own colour, so the box is drawn the same
-          // way in every look: a fill that differs from the sheet's, and a border (an
-          // inset shadow is not drawn on an Android text input).
-          backgroundColor: color(tokens.fieldBg === tokens.sheetBg ? 'ground' : tokens.fieldBg),
+          // A border rather than an inset shadow, which an Android text input does not draw.
+          backgroundColor: color(tokens.fieldBg),
           borderWidth: 1.5,
           borderColor: color('rule'),
         }}
@@ -217,21 +215,18 @@ export function Label({ children }: { children: React.ReactNode }) {
 
 /**
  * A row of chips that wraps; `multi` lets several be picked, otherwise exactly one.
- * `onPage` is for chips on a screen rather than a sheet, which take the look's own fill.
  */
 export function Chips({
   label,
   options,
   picked,
   multi = false,
-  onPage = false,
   onPick,
 }: {
   label: string;
   options: readonly { value: string; label: string }[];
   picked: readonly string[];
   multi?: boolean;
-  onPage?: boolean;
   onPick: (value: string) => void;
 }) {
   return (
@@ -243,7 +238,6 @@ export function Chips({
           accessibilityLabel={o.label}
           role={multi ? 'checkbox' : 'radio'}
           selected={picked.includes(o.value)}
-          onSheet={!onPage}
           onPress={() => onPick(o.value)}
           style={{ height: 44, paddingHorizontal: 14 }}
         />
@@ -465,7 +459,6 @@ function ClearAwaySheet({ saving, error, onSave, onClose }: Save) {
  * knows push, pull and legs.
  */
 function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
-  const { tokens } = useLook();
   const s = profile.schedule;
   const was = s?.daysPerWeek ?? (s?.split?.length ? s.split.filter((d) => d !== 'rest').length : 4);
   const weekday = s?.sessionBudget?.weekday?.minutes;
@@ -497,11 +490,9 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
             label={String(d)}
             accessibilityLabel={`${d} days`}
             selected={d === days}
-            onSheet
             onPress={() => setDays(d)}
             num
             weight={800}
-            width={tokens.numW}
             size={22}
             style={{ height: 56, flex: 1, alignItems: 'center' }}
           />

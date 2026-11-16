@@ -4,12 +4,12 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 
 import { Txt } from '@/components/ui/txt';
 import { useLook } from '@/theme/look';
-import type { Paint, Width } from '@/theme/looks';
+import type { Paint } from '@/theme/looks';
 
 /**
  * - `primary`: the action colour, for the one thing to press.
  * - `outline`: ringed in `rule`, the quieter way in.
- * - `field`: the look's field colour, like a text field (Ledger rings it). 52 tall.
+ * - `field`: the field colour, like a text field, ringed. 52 tall.
  * - `strong`: the strong surface, for answers that are all equal.
  * - `quiet`: no fill; a word to tap. With a `label` it is a text button: 48 tall.
  */
@@ -34,10 +34,9 @@ type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   kind?: keyof typeof KINDS;
   label?: string;
   height?: number;
-  /** The label's weight, size, font width and colour. */
+  /** The label's weight, size and colour. */
   weight?: number;
   size?: number;
-  width?: Width;
   tone?: Paint;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -57,7 +56,6 @@ export function Button({ variant = 'quiet', kind, label, style, children, ...pro
     height = k.height ?? (text ? 48 : variant === 'field' ? 52 : undefined),
     weight = k.weight ?? 600,
     size = k.size ?? 15,
-    width,
     tone,
     ...rest
   } = props;
@@ -82,7 +80,7 @@ export function Button({ variant = 'quiet', kind, label, style, children, ...pro
         style,
       ]}>
       {label != null ? (
-        <Txt weight={weight} size={size} width={width} tone={tone ?? (variant === 'primary' ? 'actionInk' : 'ink')}>
+        <Txt weight={weight} size={size} tone={tone ?? (variant === 'primary' ? 'actionInk' : 'ink')}>
           {label}
         </Txt>
       ) : (
@@ -93,9 +91,8 @@ export function Button({ variant = 'quiet', kind, label, style, children, ...pro
 }
 
 /**
- * The screen's one big action (Log set, Complete Day, Resume): as tall as the look
- * makes Log set, in its type, and it presses in to 0.98. `value`, when there is one,
- * sits on the right.
+ * The screen's one big action (Log set, Complete Day, Resume): as tall as Log set is,
+ * in its type, and it presses in to 0.98. `value`, when there is one, sits on the right.
  */
 export function BigButton({
   variant = 'primary',
@@ -112,7 +109,6 @@ export function BigButton({
   };
   const text = {
     weight: tokens.logFw,
-    width: tokens.logW,
     size: tokens.logFs,
     tone: variant === 'primary' ? 'actionInk' : 'ink',
     numberOfLines: 1,

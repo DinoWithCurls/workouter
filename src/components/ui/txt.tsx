@@ -1,10 +1,10 @@
 import { Text, type TextProps } from 'react-native';
 
 import { useLook } from '@/theme/look';
-import type { Paint, Width } from '@/theme/looks';
+import type { Paint } from '@/theme/looks';
 
 /**
- * `num` sets text in the look's number face (Ledger's is mono).
+ * `num` sets text in the number face, which is mono.
  * A size or tone left out is inherited, so a run inside another text changes only
  * what it names.
  */
@@ -13,16 +13,15 @@ export function Txt({
   size,
   tone,
   num = false,
-  width,
   style,
   ...rest
-}: TextProps & { weight?: number; size?: number; tone?: Paint; num?: boolean; width?: Width }) {
+}: TextProps & { weight?: number; size?: number; tone?: Paint; num?: boolean }) {
   const { color, font } = useLook();
   return (
     <Text
       {...rest}
       style={[
-        font(num ? 'num' : 'text', weight, width),
+        font(num ? 'num' : 'text', weight),
         size != null && { fontSize: size },
         tone != null && { color: color(tone) },
         style,
