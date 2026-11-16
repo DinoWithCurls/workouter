@@ -7,7 +7,6 @@ import { armThrowOnNextScreen } from '@/components/screen-boundary';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
-import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { Txt } from '@/components/ui/txt';
 import { getPattern } from '@/data';
@@ -19,21 +18,14 @@ import { useStore } from '@/store/store';
 import { retrySends, useServerStatus, useWaitingDays } from '@/sync/server-sync';
 import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
-import type { SchemePreference } from '@/theme/palettes';
-
-const MODES: { value: SchemePreference; label: string }[] = [
-  { value: 'system', label: 'Follow phone' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
 
 /**
- * Settings, reached from You: light/dark, the rest timer, units, what is
- * waiting to send, Paste a plan, First run, and the week's log as a file.
+ * Settings, reached from You: the rest timer, units, what is waiting to send, Paste a
+ * plan, First run, and the week's log as a file. Light or dark is the phone's.
  */
 export default function SettingsScreen() {
   const navigation = useNavigation();
-  const { schemePreference, setSchemePreference, tokens, color } = useLook();
+  const { tokens, color } = useLook();
   const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
   const server = useServerStatus();
@@ -58,15 +50,6 @@ export default function SettingsScreen() {
         <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
           Settings
         </Txt>
-
-        <View style={{ marginTop: 16 }}>
-          <Segmented
-            accessibilityLabel="Light or dark"
-            options={MODES}
-            value={schemePreference}
-            onChange={(next) => next && setSchemePreference(next)}
-          />
-        </View>
 
         {sectionLabel('Training', 24)}
         <Pressable

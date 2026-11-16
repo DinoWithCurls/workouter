@@ -5,6 +5,7 @@ import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { setPhoneScheme } from '@/test-phone';
 import { paint } from '@/theme/looks';
 import { advance } from '@/test-utils';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
@@ -130,35 +131,27 @@ const openSettings = async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
 };
 
-// There is one look: Settings offers light or dark and nothing about how the app
-// looks, and the light/dark pick is kept and drawn again after a restart.
-it('offers light or dark and no look picker, and keeps the pick across a restart', async () => {
+// One look, in the phone's light or dark: Settings offers no choice of either, and a
+// light or dark picked in an older build is not drawn.
+it('offers no light/dark or look picker, and draws the phone’s scheme', async () => {
   await seedWeek();
-  await AsyncStorage.setItem('workouter.scheme', 'light');
-  const first = await renderApp(server());
-  await openSettings();
-  expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
-  expect(screen.queryByRole('radio', { name: /Floor|Day colour|Ledger/ })).toBeNull();
-  expect(screen.queryByText('Look')).toBeNull();
-
-  await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
-  expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
-  await waitFor(async () => expect(await AsyncStorage.getItem('workouter.scheme')).toBe('dark'));
-  await first.unmount();
-  teardownApp();
-
+  await AsyncStorage.setItem('workouter.scheme', 'dark');
+  await AsyncStorage.setItem('workouter.look', 'day');
   await renderApp(server());
   await openSettings();
-  expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
-  const ink = StyleSheet.flatten(screen.getByRole('header', { name: 'Settings' }).props.style).color;
-  expect(ink).toBe(paint('ink', 'dark'));
+  expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  expect(screen.queryByText(/Follow phone|Look/)).toBeNull();
+  const ink = () => StyleSheet.flatten(screen.getByRole('header', { name: 'Settings' }).props.style).color;
+  expect(ink()).toBe(paint('ink', 'light'));
+
+  await setPhoneScheme('dark');
+  expect(ink()).toBe(paint('ink', 'dark'));
 });
 
-// Tabs out of sight are frozen: light/dark from Settings leaves Week as it was, and
+// Tabs out of sight are frozen: the phone switching to dark leaves Week as it was, and
 // Week catches up when it is shown again.
 it('switches to dark without redrawing the Week tab until it is shown', async () => {
   await seedWeek();
-  await AsyncStorage.setItem('workouter.scheme', 'light');
   await renderApp(server());
   const week = () => screen.getByRole('header', { name: 'Week 3', hidden: true });
   const ink = (el: ReturnType<typeof week>) => StyleSheet.flatten(el.props.style).color;
@@ -169,7 +162,7 @@ it('switches to dark without redrawing the Week tab until it is shown', async ()
   await openSettings();
   // A hidden tab freezes 200 ms after it is hidden, once its slide has run.
   await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
-  await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+  await setPhoneScheme('dark');
   expect(ink(screen.getByRole('header', { name: 'Settings' }))).toBe(dark);
   expect(ink(week())).toBe(light);
 

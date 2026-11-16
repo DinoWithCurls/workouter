@@ -11,10 +11,6 @@
 
 export type Scheme = 'light' | 'dark';
 
-/** What the lifter picks in Settings. 'system' follows the phone. */
-export const SCHEME_PREFERENCES = ['system', 'light', 'dark'] as const;
-export type SchemePreference = (typeof SCHEME_PREFERENCES)[number];
-
 /** The day type on screen; it picks the ink. */
 export type DayTint = 'neutral' | 'push' | 'pull' | 'legs';
 

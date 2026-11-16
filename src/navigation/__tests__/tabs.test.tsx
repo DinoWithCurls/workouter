@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { emptyServer, renderApp, teardownApp } from '@/test-app';
+import { setPhoneScheme } from '@/test-phone';
 import { paint } from '@/theme/looks';
 import { screen } from '@testing-library/react-native';
 
@@ -13,7 +14,7 @@ describe('Tab bar', () => {
   it('is filled with the ground colour, in light and in dark', async () => {
     for (const [scheme, rgb] of [['light', 'rgb(244, 241, 233)'], ['dark', 'rgb(23, 22, 19)']] as const) {
       await AsyncStorage.clear();
-      await AsyncStorage.setItem('workouter.scheme', scheme);
+      await setPhoneScheme(scheme);
       const view = await renderApp(emptyServer);
       await screen.findByText('No plan yet');
       expect(barFill()).toBe(rgb);

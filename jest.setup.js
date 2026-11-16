@@ -22,3 +22,11 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(async () => {}),
 }));
 jest.mock('expo-file-system', () => require('@/lib/__fixtures__/file-system'));
+
+// Light or dark is the phone's setting. Tests switch it with `setPhoneScheme`
+// (`@/test-phone`); each one starts in light.
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: () => require('@/test-phone').usePhoneScheme(),
+}));
+beforeEach(() => require('@/test-phone').resetPhoneScheme());

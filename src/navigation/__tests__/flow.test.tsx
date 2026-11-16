@@ -73,10 +73,6 @@ it('pastes a plan from You › Settings, and the plan opens on Week', async () =
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
   expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen();
 
-  // One look: Settings has light/dark and no picker for how the app looks.
-  expect(screen.getByRole('radio', { name: 'Follow phone' })).toBeChecked();
-  expect(screen.queryByRole('radio', { name: /Floor|Day colour|Ledger/ })).toBeNull();
-
   await fireEvent.press(screen.getByRole('button', { name: /Paste a plan/ }));
   expect(screen.getByRole('header', { name: 'Paste a plan' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Check the plan' })).toBeDisabled();

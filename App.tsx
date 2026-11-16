@@ -54,16 +54,15 @@ export default function App() {
 
 function Shell() {
   const { ready } = useStore();
-  const { scheme, ready: lookReady } = useLook();
+  const { scheme } = useLook();
   const library = useLibraryGate();
 
   // Hold the splash until the stored plan and log are back from AsyncStorage, so the
-  // app never flashes an empty week. The look is gated the same way, otherwise a
-  // cold start paints the default palette for a frame and then corrects itself. So is
-  // the library: the cache is restored and a first read has answered, or failed.
+  // app never flashes an empty week. So is the library: the cache is restored and a
+  // first read has answered, or failed.
   useEffect(() => {
-    if (ready && lookReady && library.status !== 'loading') SplashScreen.hideAsync();
-  }, [ready, lookReady, library.status]);
+    if (ready && library.status !== 'loading') SplashScreen.hideAsync();
+  }, [ready, library.status]);
 
   return (
     <>
