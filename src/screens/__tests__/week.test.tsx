@@ -53,6 +53,7 @@ beforeEach(() => {
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
+  useIsFocused: () => true,
 }));
 
 /** Week 5's plan, with days 1 and 2 fully logged so the screen opens on day 3. */
