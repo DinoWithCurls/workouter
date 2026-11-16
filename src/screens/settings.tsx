@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { REFUSED_LINE, usePhoneRefused } from '@/api/refused';
 import { armThrowOnNextScreen } from '@/components/screen-boundary';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const { plan, draft } = useStore();
   const { restTimer, setRestTimer } = usePrefs();
   const server = useServerStatus();
+  const refused = usePhoneRefused();
   const waiting = useWaitingDays(plan?.week);
   // Send now reads the server again too: nothing sends while it can't be read.
   const sendNow = () => {
@@ -68,7 +70,7 @@ export default function SettingsScreen() {
         {sectionLabel('Sync', 24)}
         <View style={{ ...row, gap: 12 }} className="flex-row items-center justify-between">
           <Txt size={15} tone="ink" style={{ lineHeight: 21 }} className="flex-shrink">
-            {syncLine(waiting, server.status === 'error')}
+            {syncLine(waiting, server.status === 'error', refused)}
           </Txt>
           {waiting.completed.length + waiting.inProgress.length > 0 ? <Button label="Send now" onPress={sendNow} /> : null}
         </View>
@@ -96,14 +98,16 @@ export default function SettingsScreen() {
 /**
  * What of the phone's week is still to reach the server: completed days, which send on
  * their own, and days in progress, which wait for Complete or Send now. `unreachable`
- * when the server can't be read, so nothing sends until it can.
+ * when the server can't be read, so nothing sends until it can; `refused` when it
+ * answered that it doesn't know this phone.
  */
-export function syncLine(waiting: { completed: number[]; inProgress: number[] }, unreachable: boolean): string {
+export function syncLine(waiting: { completed: number[]; inProgress: number[] }, unreachable: boolean, refused = false): string {
+  const cant = refused ? REFUSED_LINE : "Can't reach the server.";
   const { completed, inProgress } = waiting;
-  if (completed.length + inProgress.length === 0) return unreachable ? "Can't reach the server, but everything is sent." : 'Everything is sent.';
+  if (completed.length + inProgress.length === 0) return unreachable ? `${cant.slice(0, -1)}, but everything is sent.` : 'Everything is sent.';
   const days = (list: number[]) => (list.length > 1 ? `Days ${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `Day ${list[0]}`);
   return [
-    unreachable ? "Can't reach the server." : '',
+    unreachable ? cant : '',
     completed.length > 0 ? `${days(completed)} ${completed.length > 1 ? 'are' : 'is'} waiting to send.` : '',
     inProgress.length > 0
       ? `${days(inProgress)} ${inProgress.length > 1 ? 'are' : 'is'} in progress on this phone; ${inProgress.length > 1 ? "they're" : "it's"} sent when you complete ${inProgress.length > 1 ? 'them' : 'it'}.`

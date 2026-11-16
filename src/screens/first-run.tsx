@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { noProfile, useClient, useProfile, useSaveSetup, useWeeks } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { Profile } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
@@ -95,7 +96,11 @@ export default function FirstRunScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-ground p-8">
         <Txt size={16} tone="inkMuted">
-          {profile.isError ? "Can't reach the server to read your profile." : 'Reading your profile…'}
+          {profile.isError
+            ? isRefused(profile.error)
+              ? REFUSED_LINE
+              : "Can't reach the server to read your profile."
+            : 'Reading your profile…'}
         </Txt>
         {profile.isError ? (
           <View style={{ gap: 8 }} className="flex-row">

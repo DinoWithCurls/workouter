@@ -1,6 +1,7 @@
 import type { Plan } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
 import WeekScreen from '@/screens/week';
+import { retrySends } from '@/sync/server-sync';
 import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';
 import { fireEvent, renderWithProviders } from '@/test-utils';
 
@@ -18,7 +19,8 @@ jest.mock('@/store/store', () => ({
 
 let mockServer: { status: 'loading' | 'error' | 'empty' | 'ready'; retry: jest.Mock };
 
-let mockFailure: 'failed' | 'offline' | null = null;
+let mockFailure: 'failed' | 'offline' | 'refused' | null = null;
+let mockRefused = false;
 let mockCompleted = false;
 
 jest.mock('@/sync/server-sync', () => ({
@@ -31,6 +33,11 @@ jest.mock('@/sync/server-sync', () => ({
   retrySends: jest.fn(),
 }));
 
+jest.mock('@/api/refused', () => ({
+  ...jest.requireActual('@/api/refused'),
+  usePhoneRefused: () => mockRefused,
+}));
+
 jest.mock('@/sync/planning', () => ({
   usePlanning: () => ({ entries: {} }),
   useJobOutcome: () => ({ entry: undefined, status: undefined, outcome: { kind: 'running', steps: [] } }),
@@ -39,6 +46,8 @@ jest.mock('@/sync/planning', () => ({
 
 beforeEach(() => {
   mockServer = { status: 'ready', retry: jest.fn() };
+  mockRefused = false;
+  (retrySends as jest.Mock).mockClear();
 });
 
 const mockNavigate = jest.fn();
@@ -117,6 +126,17 @@ describe('WeekScreen with nothing on the phone', () => {
     expect(mockServer.retry).toHaveBeenCalled();
   });
 
+  it('says the server does not know the phone, and tries again on a tap', async () => {
+    mockServer.status = 'error';
+    mockRefused = true;
+    const { getByText, queryByText } = await renderWithProviders(<WeekScreen />);
+    expect(getByText("The server doesn't know this phone")).toBeTruthy();
+    expect(getByText(/sudo wctl token -revoke <name>/)).toBeTruthy();
+    expect(queryByText("Can't reach the server")).toBeNull();
+    await fireEvent.press(getByText('TRY AGAIN'));
+    expect(mockServer.retry).toHaveBeenCalled();
+  });
+
   it('offers the import when the server has nothing planned', async () => {
     mockServer.status = 'empty';
     const { getByText } = await renderWithProviders(<WeekScreen />);
@@ -161,5 +181,36 @@ describe('WeekScreen after a day is completed', () => {
     expect(getByText("Day 3's sets are saved on this phone. They'll send on their own when there's signal.")).toBeTruthy();
     expect(queryByRole('button', { name: 'Retry' })).toBeNull();
   });
+
+  it('says so once, with Retry, when the day itself was refused', async () => {
+    mockFailure = 'refused';
+    mockRefused = true;
+    const { getAllByText, getByRole } = await renderWithProviders(<WeekScreen />);
+    expect(getAllByText(/The server doesn't know this phone\./)).toHaveLength(1);
+    await fireEvent.press(getByRole('button', { name: 'Retry' }));
+    expect(retrySends).toHaveBeenCalled();
+  });
 });
 
+/** A phone that holds a plan, refused by the server. */
+describe('WeekScreen with a plan and a refused phone', () => {
+  beforeEach(() => {
+    mockStoreState = { ready: true, plan: validPlan, draft: partlyTrained() };
+    mockRefused = true;
+  });
+
+  it('shows the plan with a notice above the day, and Retry reads the server again', async () => {
+    const { getByText, getByRole } = await renderWithProviders(<WeekScreen />);
+    expect(getByText(/The server doesn't know this phone\. Sets you log wait on this phone\./)).toBeTruthy();
+    expect(getByRole('header', { name: `Week ${validPlan.week}` })).toBeTruthy();
+    await fireEvent.press(getByRole('button', { name: 'Retry' }));
+    expect(mockServer.retry).toHaveBeenCalled();
+    expect(retrySends).toHaveBeenCalled();
+  });
+
+  it('shows no notice once the phone is let in', async () => {
+    mockRefused = false;
+    const { queryByText } = await renderWithProviders(<WeekScreen />);
+    expect(queryByText(/doesn't know this phone/)).toBeNull();
+  });
+});

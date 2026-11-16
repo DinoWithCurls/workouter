@@ -8,6 +8,7 @@ import { AppState } from 'react-native';
 
 import { createClient } from './client';
 import { ClientProvider, keys, makeQueryClient, transient } from './query';
+import { refusedStore } from './refused';
 
 // React Query learns about the network and the app's foreground from these; on
 // its own it knows neither in React Native. Paused mutations resume when the
@@ -62,9 +63,12 @@ export function ApiProvider({
 }) {
   const [{ client, queryClient, persister }] = useState(() => {
     const client = createClient({ baseUrl, token });
+    const queryClient = makeQueryClient(client);
+    // Watching starts before the first request, so a refusal is never missed.
+    refusedStore(queryClient);
     return {
       client,
-      queryClient: makeQueryClient(client),
+      queryClient,
       persister: makePersister(AsyncStorage),
     };
   });

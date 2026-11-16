@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { ApiError } from '@/api/client';
 import { jobGone, keys, useJob, usePlanDays } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { JobStatus, Phase } from '@/api/schema';
 import { Dialog } from '@/components/ui/dialog';
 import { dayTint } from '@/store/logging';
@@ -51,7 +52,9 @@ const Ctx = createContext<Planning | null>(null);
 const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const refusalText = (e: unknown) =>
-  e instanceof ApiError && e.status !== 0
+  isRefused(e)
+    ? `${REFUSED_LINE} Nothing was started.`
+    : e instanceof ApiError && e.status !== 0
     ? e.message
     : "Couldn't reach the server. Check the connection and try again.";
 

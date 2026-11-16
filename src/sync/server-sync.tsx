@@ -4,6 +4,7 @@ import { AppState, DeviceEventEmitter } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { DayLogData, dayScope, keys, useClient, useSaveDayLog, useWeeks } from '@/api/query';
+import { isRefused } from '@/api/refused';
 import { DayLog, DayPlan, Weeks } from '@/api/schema';
 import { hasAnyData, type WeekDraft } from '@/store/log';
 import { useStore, useStoreActions } from '@/store/store';
@@ -258,14 +259,15 @@ type Send = { status: 'idle' | 'pending' | 'success' | 'error'; error: unknown; 
 /**
  * Why a day is still unsent, once its latest send has given up: `offline` when
  * nothing answered, or the send is waiting for signal; `failed` when the server did
- * and refused. Null while it sends, once it is sent, and before its first send.
+ * and refused the send; `refused` when it did not know the phone. Null while it sends, once it is sent, and before its first send.
  * `sends` is oldest first; one in flight doesn't hide why the one before it ended.
  */
-export function sendFailure(unsent: boolean, sends: Send[]): 'offline' | 'failed' | null {
+export function sendFailure(unsent: boolean, sends: Send[]): 'offline' | 'failed' | 'refused' | null {
   const last = sends.filter((m) => m.status === 'success' || m.status === 'error' || m.paused).at(-1);
   if (!unsent || last == null) return null;
   if (last.paused) return 'offline';
   if (last.status !== 'error') return null;
+  if (isRefused(last.error)) return 'refused';
   return last.error instanceof ApiError && last.error.status === 0 ? 'offline' : 'failed';
 }
 

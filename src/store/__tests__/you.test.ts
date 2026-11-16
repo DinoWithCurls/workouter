@@ -229,6 +229,12 @@ describe('saveFailure', () => {
     expect(saveFailure(new ApiError(503, 'http_503', 'Service Unavailable'))).toMatch(/nothing was saved/);
   });
 
+  it('says the server does not know the phone when it answered 401', () => {
+    expect(saveFailure(new ApiError(401, 'unauthorized', 'missing or wrong bearer token'))).toBe(
+      "The server doesn't know this phone, so nothing was saved.",
+    );
+  });
+
   it('passes on a plain error’s message', () => {
     expect(saveFailure(new Error('That issue is no longer in your profile.'))).toBe('That issue is no longer in your profile.');
   });

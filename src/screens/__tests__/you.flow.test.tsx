@@ -284,7 +284,7 @@ it('says everything is sent when the phone and the server are in step', async ()
   expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
 });
 
-it("says it can't reach the server when the server refuses the phone, and keeps Send now", async () => {
+it("says the server doesn't know the phone when it refuses it, and keeps Send now", async () => {
   jest.useFakeTimers();
   await waitingDay(['6:2'], jest.fn(() => new Promise(() => {})));
   // A refusal isn't kept, so this launch has no weeks list at all.
@@ -293,11 +293,11 @@ it("says it can't reach the server when the server refuses the phone, and keeps 
   });
   await relaunch(weekSix(jest.fn(), weeks));
 
-  expect(await screen.findByText("Can't reach the server. Day 2 is waiting to send.")).toBeOnTheScreen();
+  expect(await screen.findByText("The server doesn't know this phone. Day 2 is waiting to send.")).toBeOnTheScreen();
   const reads = weeks.mock.calls.length;
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
   await waitFor(() => expect(weeks.mock.calls.length).toBeGreaterThan(reads));
-  expect(screen.getByText("Can't reach the server. Day 2 is waiting to send.")).toBeOnTheScreen();
+  expect(screen.getByText("The server doesn't know this phone. Day 2 is waiting to send.")).toBeOnTheScreen();
 });
 
 it("says it can't reach the server when it is down and nothing was kept, and Send now sends once it is back", async () => {

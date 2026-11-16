@@ -23,6 +23,12 @@ describe('syncLine', () => {
     );
   });
 
+  it('says when the server does not know the phone, and still names what waits', () => {
+    expect(syncLine(none, true, true)).toBe("The server doesn't know this phone, but everything is sent.");
+    expect(syncLine({ completed: [2], inProgress: [] }, true, true)).toBe("The server doesn't know this phone. Day 2 is waiting to send.");
+    expect(syncLine({ completed: [2], inProgress: [] }, false, true)).toBe('Day 2 is waiting to send.');
+  });
+
   it("says when the server can't be reached, and still names what waits", () => {
     expect(syncLine(none, true)).toBe("Can't reach the server, but everything is sent.");
     expect(syncLine({ completed: [2], inProgress: [3] }, true)).toBe(

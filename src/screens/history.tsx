@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useWeeks } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
 import { Txt } from '@/components/ui/txt';
 import { historyWeeks, type HistoryWeek } from '@/store/history';
@@ -75,7 +76,9 @@ export default function HistoryScreen() {
           </View>
         ) : weeks.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Txt {...body}>Can’t reach the server, and this phone hasn’t read your weeks yet.</Txt>
+            <Txt {...body}>
+              {isRefused(weeks.error) ? REFUSED_LINE : 'Can’t reach the server, and this phone hasn’t read your weeks yet.'}
+            </Txt>
             <Button label="Try again" onPress={() => void weeks.refetch()} className="self-start" />
           </View>
         ) : weeks.isSuccess ? (
