@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './global.css';
 
+import { apiToken } from '@/api/identity';
 import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { LibraryGate, useLibraryGate } from '@/components/library-gate';
@@ -38,7 +39,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <ApiProvider baseUrl={API_URL}>
+        <ApiProvider baseUrl={API_URL} token={apiToken()}>
           <LookProvider>
             <PrefsProvider>
               <StoreProvider>

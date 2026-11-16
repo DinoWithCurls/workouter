@@ -23,6 +23,13 @@ in Paste a plan (You › Settings). The exported log is handed back so the next 
   difficulty rating per trained exercise.
 - Local only: state lives in AsyncStorage, with no accounts, server or analytics.
 
+## Configuration
+
+`EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_APP_KEY` are read at build time. Local builds read
+them from `.env.local` (gitignored); EAS builds read EAS environment variables. Never
+commit a key. With both the key and the phone's Android ID present the app sends
+`Authorization: Bearer <key>:<id>`; without either it sends none.
+
 ## Stack
 
 - Expo 57, React Native 0.86, React 19 (React Compiler on), TypeScript (strict)
@@ -52,6 +59,7 @@ src/
                         Logging's rules as pure functions (logging.ts), draft remapping
   theme/                palettes, look tokens (fonts, corners, sizes) and the look
                         provider
+modules/device-id/      local Expo module (Kotlin): the phone's ANDROID_ID
 ```
 
 The state and action contexts are split so components that only dispatch do not
