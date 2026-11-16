@@ -31,7 +31,7 @@ export default function ReviewScreen({ route }: StaticScreenProps<ReviewParams>)
   const { plan } = useStore();
   const day = plan?.week === week ? plan.days.find((d) => d.dayNumber === dayNumber) : undefined;
   return (
-    // Day colour draws this page in the day's colours.
+    // The page is drawn in the day's ink.
     <TintScope tint={day ? dayTint(day) : 'neutral'}>
       <Review week={week} dayNumber={dayNumber} day={day} />
     </TintScope>
@@ -65,7 +65,6 @@ function Review({ week, dayNumber, day }: { week: number; dayNumber: number; day
         <Txt
           accessibilityRole="header"
           weight={tokens.titleFw}
-          width={tokens.headW}
           size={28}
           tone={tokens.dayCol}
           style={{ paddingHorizontal: 4 }}>
@@ -125,14 +124,14 @@ function Row({ row }: { row: ReviewRow }) {
         <Diagram patternId={row.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} />
       </View>
       <View style={{ gap: 3, paddingTop: 4 }} className="min-w-0 flex-1">
-        <Txt weight={600} width={tokens.headW} size={17} tone="ink">{row.name}</Txt>
+        <Txt weight={600} size={17} tone="ink">{row.name}</Txt>
         <Txt num size={14} tone="inkMuted">{row.sub}</Txt>
         {row.note ? (
           <Txt size={14} tone="note" style={{ marginTop: 2, lineHeight: 20 }}>{row.note}</Txt>
         ) : null}
       </View>
       {row.load ? (
-        <Txt num numberOfLines={1} weight={800} width={tokens.loadW} size={tokens.loadFs} tone="ink" style={{ paddingTop: 8 }}>
+        <Txt num numberOfLines={1} weight={800} size={tokens.loadFs} tone="ink" style={{ paddingTop: 8 }}>
           {row.load.value}
           {row.load.unit ? <Txt num weight={500} size={13} tone="inkMuted"> {row.load.unit}</Txt> : null}
         </Txt>

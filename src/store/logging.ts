@@ -357,7 +357,7 @@ export function restState(startedAt: number, now: number, restSeconds: number): 
 /* ---------------------------------------------------------------- day type */
 
 /**
- * The day's type, for Day colour: the server's when it sent one, else read from the
+ * The day's type, for its ink: the server's when it sent one, else read from the
  * label ("Push", "Back & Biceps", "Legs & Core"). Anything else draws neutral.
  */
 export function dayTint(day: Pick<PlanDay, 'label' | 'type'>): DayTint {

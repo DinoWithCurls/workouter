@@ -45,7 +45,6 @@ export function ExerciseRow({ patternId, row, onPress }: { patternId: string; ro
       <View style={{ gap: 3 }} className="min-w-0 flex-1">
         <Txt
           weight={row.live ? 700 : 600}
-          width={tokens.headW}
           size={17}
           tone={quiet}
           style={{ textDecorationLine: swapped ? 'line-through' : 'none' }}>
@@ -59,7 +58,6 @@ export function ExerciseRow({ patternId, row, onPress }: { patternId: string; ro
           <Txt
             num
             weight={800}
-            width={tokens.loadW}
             size={tokens.loadFs}
             tone={offPlan && !row.done ? 'changed' : quiet}
             numberOfLines={1}

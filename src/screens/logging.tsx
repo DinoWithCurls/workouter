@@ -74,7 +74,7 @@ export default function LoggingScreen({ route }: StaticScreenProps<LoggingParams
   if (!day || !item || !draft) return null;
 
   return (
-    // Day colour draws this page in the day's colours.
+    // The page is drawn in the day's ink.
     <TintScope tint={dayTint(day)}>
       <ExerciseLog
         // Each exercise starts with its own wheels: paging resets them.
@@ -294,7 +294,6 @@ function ExerciseHead({
           <Txt
             accessibilityRole="header"
             weight={tokens.headFw}
-            width={tokens.headW}
             size={27}
             tone="ink"
             style={{ lineHeight: 29, letterSpacing: -0.27 }}>
@@ -324,7 +323,7 @@ function ExerciseHead({
           {offPlan ? '' : ` · rest ${restSecondsOf(exercise)} s`}
         </Txt>
         {planMeasure.weighted && !offPlan ? (
-          <Txt num weight={800} width={tokens.loadW} size={30} tone="ink" numberOfLines={1}>
+          <Txt num weight={800} size={30} tone="ink" numberOfLines={1}>
             {fw(exercise.targetWeightKg)}
             <Txt weight={500} size={15} tone="inkMuted"> {planUnit}</Txt>
           </Txt>

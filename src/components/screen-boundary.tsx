@@ -34,8 +34,8 @@ type State = { error: Error | null; componentStack: string | null };
 
 /**
  * Catches a render throw in one screen of the root navigator (Tabs included) and
- * replaces it with Recovery, drawn in the current look and without the tab bar. It
- * sits inside the look and the store, which the outermost `ErrorBoundary` cannot:
+ * replaces it with Recovery, drawn in the current palette and without the tab bar. It
+ * sits inside the palette and the store, which the outermost `ErrorBoundary` cannot:
  * that one is for a throw in the providers themselves.
  *
  * "Try again" remounts this screen and nothing else.
@@ -137,7 +137,7 @@ function Recovery({
   return (
     <View style={{ paddingTop: top, paddingBottom: 16 + bottom, paddingHorizontal: 20 }} className="flex-1 bg-ground">
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 14 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={30} tone="ink" style={{ lineHeight: 33 }}>
+        <Txt accessibilityRole="header" weight={tokens.titleFw} size={30} tone="ink" style={{ lineHeight: 33 }}>
           {recoveryTitle(route)}
         </Txt>
         {saved ? (

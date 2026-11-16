@@ -7,9 +7,9 @@ import { act, fireEvent, renderWithProviders, screen } from '@/test-utils';
 import { BigButton, Button } from '../button';
 import { Choice } from '../choice';
 
-// The default look and scheme a test renders in: Floor, light.
-const floor = lookTokens('floor', 'light');
-const colour = (p: Parameters<typeof paint>[0]) => paint(p, 'floor', 'light');
+// The scheme a test renders in: light.
+const tokens = lookTokens('light');
+const colour = (p: Parameters<typeof paint>[0]) => paint(p, 'light');
 const styleOf = (name: string, role: 'button' | 'radio' = 'button') =>
   StyleSheet.flatten(screen.getByRole(role, { name }).props.style);
 
@@ -21,6 +21,26 @@ describe('Button', () => {
     expect(styleOf('Save').opacity).toBe(0.4);
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("sets a primary button's label in the action's text colour, any other in ink, and an explicit tone over both", async () => {
+    await renderWithProviders(
+      <>
+        <Button variant="primary" label="Primary" onPress={() => {}} />
+        <Button variant="outline" label="Outline" onPress={() => {}} />
+        <Button label="Quiet" onPress={() => {}} />
+        <Button variant="primary" tone="changed" label="Primary toned" onPress={() => {}} />
+        <Button variant="outline" tone="inkMuted" label="Outline toned" onPress={() => {}} />
+      </>,
+    );
+    const labelColour = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+    expect(labelColour('Primary')).toBe(colour('actionInk'));
+    expect(labelColour('Outline')).toBe(colour('ink'));
+    expect(labelColour('Quiet')).toBe(colour('ink'));
+    expect(labelColour('Primary toned')).toBe(colour('changed'));
+    expect(labelColour('Outline toned')).toBe(colour('inkMuted'));
+    expect(colour('actionInk')).not.toBe(colour('ink'));
+    expect(colour('changed')).not.toBe(colour('inkMuted'));
   });
 
   it('is not faded while it can be pressed', async () => {
@@ -39,7 +59,7 @@ describe('Button', () => {
       </>,
     );
     expect(styleOf('Retry')).toMatchObject({ height: 48, paddingHorizontal: 4 });
-    expect(styleOf('Spot it')).toMatchObject({ height: 52, borderRadius: floor.rBtn });
+    expect(styleOf('Spot it')).toMatchObject({ height: 52, borderRadius: tokens.rBtn });
   });
 
   it("draws a card's main action 56 tall and a small one inside it 44", async () => {
@@ -85,10 +105,10 @@ describe('Button', () => {
 });
 
 describe('BigButton', () => {
-  it("is as tall as the look's Log set, says what it saves, and presses", async () => {
+  it("is as tall as Log set's, says what it saves, and presses", async () => {
     const onPress = jest.fn();
     await renderWithProviders(<BigButton label="Log set 1" value="40 × 12" onPress={onPress} accessibilityLabel="Log set 1, 40 × 12" />);
-    expect(styleOf('Log set 1, 40 × 12')).toMatchObject({ height: floor.logH, backgroundColor: colour('action') });
+    expect(styleOf('Log set 1, 40 × 12')).toMatchObject({ height: tokens.logH, backgroundColor: colour('action') });
     expect(screen.getByText('40 × 12')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Log set 1, 40 × 12' }));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -130,21 +150,21 @@ describe('Choice', () => {
       </>,
     );
     expect(screen.getByRole('radio', { name: 'Barbell' }).props.accessibilityState).toEqual({ checked: true });
-    expect(styleOf('Barbell', 'radio').backgroundColor).toBe(colour(floor.onBg));
-    expect(styleOf('Dumbbell', 'radio').backgroundColor).toBe(colour(floor.offBg));
+    expect(styleOf('Barbell', 'radio').backgroundColor).toBe(colour(tokens.onBg));
+    expect(styleOf('Dumbbell', 'radio').backgroundColor).toBe(colour(tokens.offBg));
   });
 
-  it('rings the rest on nothing when asked, as Equipment does', async () => {
-    await renderWithProviders(<Choice label="Plate-loaded" selected={false} ringed onPress={() => {}} />);
+  it('rings the rest on nothing, and leaves the pick unringed', async () => {
+    await renderWithProviders(
+      <>
+        <Choice label="Plate-loaded" selected={false} onPress={() => {}} />
+        <Choice label="Selectorised" selected onPress={() => {}} />
+      </>,
+    );
     expect(styleOf('Plate-loaded', 'radio')).toMatchObject({
       backgroundColor: 'transparent',
       boxShadow: `inset 0 0 0 1px ${colour('rule')}`,
     });
-  });
-
-  it("takes the page's colour on a sheet where the off fill is the sheet's own", async () => {
-    await renderWithProviders(<Choice label="Knee" selected={false} onSheet onPress={() => {}} />);
-    expect(floor.offBg).toBe(floor.sheetBg);
-    expect(styleOf('Knee', 'radio').backgroundColor).toBe(colour('ground'));
+    expect(styleOf('Selectorised', 'radio').boxShadow).toBeUndefined();
   });
 });

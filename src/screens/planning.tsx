@@ -40,7 +40,7 @@ export default function PlanningScreen({ route }: StaticScreenProps<PlanningPara
   const { status } = useJobOutcome(week, day);
   const { tint } = useDayInfo(week, day, status);
   return (
-    // Day colour draws this page in the day's colours.
+    // The page is drawn in the day's ink.
     <TintScope tint={tint}>
       <Planning week={week} day={day} />
     </TintScope>
@@ -80,7 +80,6 @@ function Planning({ week, day }: { week: number; day: number }) {
         <Txt
           accessibilityRole="header"
           weight={tokens.titleFw}
-          width={tokens.headW}
           size={28}
           tone={tokens.dayCol}
           style={{ lineHeight: 31 }}>

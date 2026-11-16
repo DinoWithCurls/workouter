@@ -67,7 +67,6 @@ function ServerNeeded({ onRetry, trying }: { onRetry: () => void; trying: boolea
         <Txt
           accessibilityRole="header"
           weight={tokens.titleFw}
-          width={tokens.titleW}
           size={tokens.titleFs}
           tone="ink"
           style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>

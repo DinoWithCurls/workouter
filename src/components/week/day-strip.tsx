@@ -20,7 +20,7 @@ const SAID: Record<TileState, string> = {
  * The week as seven tiles: done (filled), started (a heavier ring and a bar of how
  * far), planned (a ring), not planned (a faint ring), planning (dashed), stopped (in
  * the changed colour), rest (the number alone). The selected day is underlined.
- * Day colour draws each tile in its own day's hue; the other looks in ink.
+ * Each tile is drawn in its own day's ink.
  */
 export function DayStrip({
   tiles,
@@ -31,21 +31,20 @@ export function DayStrip({
   selected: number;
   onSelect: (dayNumber: number) => void;
 }) {
-  const { look, scheme, tokens, size, color } = useLook();
+  const { scheme, tokens, size, color } = useLook();
 
   return (
     <View accessibilityRole="tablist" style={{ marginTop: 14, gap: size.stripGap }} className="flex-row">
       {tiles.map((t) => {
         const isSelected = t.dayNumber === selected;
-        // The tile's own colour: its day's hue in Day colour, ink elsewhere.
-        const tc = look === 'day' ? paint('action', look, scheme, t.tint) : color('ink');
-        const planning = look === 'day' ? tc : color(tokens.sigText);
+        // The tile's own colour: its day's ink.
+        const tc = paint('action', scheme, t.tint);
         const drawn: Record<TileState, { ring: [number, string] | null; fg: string }> = {
-          done: { ring: null, fg: look === 'day' ? paint('actionInk', look, scheme, t.tint) : color('ground') },
+          done: { ring: null, fg: paint('actionInk', scheme, t.tint) },
           started: { ring: [2, tc], fg: color('ink') },
           planned: { ring: [1.5, tc], fg: color('ink') },
           none: { ring: [1, color('rule')], fg: color('inkMuted') },
-          planning: { ring: null, fg: planning },
+          planning: { ring: null, fg: tc },
           failed: { ring: [1.5, color('changed')], fg: color('changed') },
           rest: { ring: null, fg: color('inkFaint') },
         };
@@ -67,15 +66,15 @@ export function DayStrip({
               style={{
                 width: size.tileW,
                 height: size.tileH,
-                borderRadius: tokens.tileR === 'circle' ? size.tileW / 2 : tokens.tileR,
+                borderRadius: tokens.tileR,
                 backgroundColor: t.state === 'done' ? tc : 'transparent',
                 boxShadow: ring ? `inset 0 0 0 ${ring[0]}px ${ring[1]}` : undefined,
                 ...(t.state === 'planning'
-                  ? { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: look === 'ledger' ? color('ink') : look === 'day' ? tc : color('action') }
+                  ? { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: tc }
                   : {}),
               }}
               className="items-center justify-center overflow-hidden">
-              <Txt num weight={800} width={tokens.titleW} size={22} style={{ color: fg }}>{t.dayNumber}</Txt>
+              <Txt num weight={800} size={22} style={{ color: fg }}>{t.dayNumber}</Txt>
               {t.state === 'started' ? (
                 <View
                   style={{ height: 5, width: `${t.progress * 100}%`, backgroundColor: tc }}

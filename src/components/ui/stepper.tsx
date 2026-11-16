@@ -58,7 +58,6 @@ export function Stepper({
           paddingHorizontal: 6,
           borderRadius: tokens.rL,
           backgroundColor: color(tokens.wheelBg),
-          // Ringed: in a sheet the look's wheel colour can be the sheet's own.
           borderWidth: 1.5,
           borderColor: color('rule'),
         }}
@@ -68,7 +67,6 @@ export function Stepper({
           accessibilityLabel={`${label} ${value}${unit ? ` ${unit}` : ''}`}
           num
           weight={800}
-          width={tokens.numW}
           size={large ? 34 : 30}
           tone="ink">
           {value}

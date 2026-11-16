@@ -39,7 +39,7 @@ export function Dialog({
   onDismiss: () => void;
   children?: React.ReactNode;
 }) {
-  const { look, scheme, tint, tokens, color } = useLook();
+  const { scheme, tint, tokens, color } = useLook();
 
   return (
     <Modal
@@ -48,7 +48,7 @@ export function Dialog({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onDismiss}>
-      <View style={vars(paletteVars(look, scheme, tint))} className="flex-1">
+      <View style={vars(paletteVars(scheme, tint))} className="flex-1">
         <View className="flex-1 items-center justify-center p-6">
           {/* The scrim sits behind the dialog rather than wrapping it: a wrapping
               Pressable would swallow gestures before an inner ScrollView could claim
@@ -75,7 +75,7 @@ export function Dialog({
             }}
             className="w-full">
             <View style={{ gap: 6 }}>
-              <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink" style={{ lineHeight: 25 }}>
+              <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink" style={{ lineHeight: 25 }}>
                 {title}
               </Txt>
               {supportingText ? (

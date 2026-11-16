@@ -1,20 +1,15 @@
 import tailwindConfig from '../../../tailwind.config.js';
-import { type DayTint, LOOKS, type PaletteSlots, cssVarName, palette, paletteVars } from '../palettes';
+import { type DayTint, type PaletteSlots, cssVarName, palette, paletteVars } from '../palettes';
 
 const SCHEMES = ['light', 'dark'] as const;
 const TINTS: DayTint[] = ['neutral', 'push', 'pull', 'legs'];
 
-/** Every palette the app can draw: Day colour has one per tint, the others one. */
-const ALL = LOOKS.flatMap((look) =>
-  SCHEMES.flatMap((scheme) =>
-    (look === 'day' ? TINTS : (['neutral'] as DayTint[])).map((tint) => ({
-      name: `${look} ${scheme}${look === 'day' ? ` ${tint}` : ''}`,
-      p: palette(look, scheme, tint),
-    })),
-  ),
+/** Every palette the app can draw: one per scheme and day type. */
+const ALL = SCHEMES.flatMap((scheme) =>
+  TINTS.map((tint) => ({ name: `${scheme} ${tint}`, scheme, tint, p: palette(scheme, tint) })),
 );
 
-const slotNames = () => Object.keys(palette('floor', 'dark')) as (keyof PaletteSlots)[];
+const slotNames = () => Object.keys(palette('dark')) as (keyof PaletteSlots)[];
 
 /** WCAG relative luminance of an `R G B` triplet. */
 const luminance = (triplet: string) => {
@@ -49,23 +44,48 @@ describe('palette slots', () => {
 });
 
 describe('tint', () => {
-  it('re-colours Day colour by the day on screen', () => {
-    const actions = TINTS.map((t) => palette('day', 'light', t).action);
-    // pull shares neutral's hue; push and legs each have their own.
-    expect(new Set(actions).size).toBe(3);
-    expect(paletteVars('day', 'dark', 'legs')['--action']).toBe(palette('day', 'dark', 'legs').action);
+  const INK = {
+    light: { neutral: '27 26 23', push: '166 52 36', pull: '36 72 150', legs: '30 106 62' },
+    dark: { neutral: '236 231 220', push: '236 140 116', pull: '140 172 236', legs: '126 196 146' },
+  } as const;
+
+  it.each(ALL)('$name draws action in the day’s ink, and neutral in plain ink', ({ scheme, tint, p }) => {
+    expect(p.action).toBe(INK[scheme][tint]);
+    expect(palette(scheme, 'neutral').action).toBe(palette(scheme).ink);
   });
 
-  it.each(['floor', 'ledger'] as const)('leaves %s alone', (look) => {
+  it('gives each day type its own ink in each scheme', () => {
     for (const scheme of SCHEMES) {
-      for (const tint of TINTS) expect(palette(look, scheme, tint)).toBe(palette(look, scheme));
+      expect(new Set(TINTS.map((t) => palette(scheme, t).action)).size).toBe(4);
     }
+  });
+
+  it('colours the equipment strokes with the ink of push, pull and legs', () => {
+    for (const scheme of SCHEMES) {
+      for (const tint of ['push', 'pull', 'legs'] as const) {
+        expect(palette(scheme, tint).diagramGear).toBe(palette(scheme, tint).action);
+      }
+    }
+  });
+
+  it('changes nothing but the ink between day types', () => {
+    const base: (keyof PaletteSlots)[] = ['ground', 'surface', 'surfaceStrong', 'ink', 'inkMuted', 'inkFaint', 'rule', 'changed', 'note'];
+    for (const scheme of SCHEMES) {
+      for (const tint of TINTS) {
+        for (const slot of base) expect(palette(scheme, tint)[slot]).toBe(palette(scheme)[slot]);
+      }
+    }
+  });
+
+  it('hands the day’s ink to the CSS variables', () => {
+    expect(paletteVars('dark', 'legs')['--action']).toBe('126 196 146');
+    expect(paletteVars('light', 'push')['--action-ink']).toBe('244 241 233');
   });
 });
 
 /**
- * Body text is at least 4.5:1 (WCAG AA) against its background in every look and
- * scheme. `inkFaint` is exempt: it is only for disabled or decorative text.
+ * Body text is at least 4.5:1 (WCAG AA) against its background in every scheme
+ * and day type. `inkFaint` is exempt: it is only for disabled or decorative text.
  */
 describe('text contrast', () => {
   const pairs: [keyof PaletteSlots, keyof PaletteSlots][] = [

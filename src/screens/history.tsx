@@ -35,7 +35,6 @@ export default function HistoryScreen() {
           <Txt
             accessibilityRole="header"
             weight={tokens.titleFw}
-            width={tokens.titleW}
             size={tokens.titleFs}
             tone="ink"
             style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
@@ -62,7 +61,7 @@ export default function HistoryScreen() {
                 className="flex-row items-center justify-between">
                 <View style={{ gap: 3 }} className="flex-shrink">
                   <View style={{ gap: 8 }} className="flex-row items-baseline">
-                    <Txt weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink">
+                    <Txt weight={tokens.titleFw} size={20} tone="ink">
                       Week {w.week}
                     </Txt>
                     {w.kind ? <Txt size={15} tone="inkMuted">{w.kind}</Txt> : null}

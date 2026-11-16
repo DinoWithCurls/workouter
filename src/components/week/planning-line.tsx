@@ -15,15 +15,15 @@ import { paint } from '@/theme/looks';
  */
 export function PlanningLine({ week, day }: { week: number; day: number }) {
   const navigation = useNavigation();
-  const { look, scheme, tokens, color } = useLook();
+  const { scheme, tokens, color } = useLook();
   const { entry, status, outcome } = useJobOutcome(week, day);
   const info = useDayInfo(week, day, status);
 
   if (!entry || !lineShown(entry, outcome, info.serverDay)) return null;
 
   const line = planningLine(outcome, info);
-  // Day colour draws each line in its own day's hue, not the selected day's.
-  const hue = line.stopped ? color('changed') : look === 'day' ? paint('action', look, scheme, info.tint) : color(tokens.sigText);
+  // Each line is drawn in its own day's ink, not the selected day's.
+  const hue = line.stopped ? color('changed') : paint('action', scheme, info.tint);
 
   return (
     <Pressable

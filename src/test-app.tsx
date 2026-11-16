@@ -18,7 +18,7 @@ import { ServerSync } from '@/sync/server-sync';
 import { LookProvider } from '@/theme/look';
 
 /**
- * The whole app for a UI flow test: the real navigator, look, store and sync, in
+ * The whole app for a UI flow test: the real navigator, palette, store and sync, in
  * `App.tsx`'s order, with only the network faked. What a flow test starts from is
  * whatever it put in AsyncStorage first. The phone has read the movement library before
  * the test starts, unless `cached` says otherwise.

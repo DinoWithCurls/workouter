@@ -71,7 +71,7 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const { look, scheme, tint, tokens, color } = useLook();
+  const { scheme, tint, tokens, color } = useLook();
   const { bottom } = useSafeAreaInsets();
   // With the keyboard up the navigation bar is under it, so its inset is not padding.
   const [typing, setTyping] = useState(false);
@@ -91,7 +91,7 @@ export function Sheet({
 
   return (
     <Modal transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={[vars(paletteVars(look, scheme, tint)), StyleSheet.absoluteFill]}>
+      <View style={[vars(paletteVars(scheme, tint)), StyleSheet.absoluteFill]}>
         <KeyboardAvoidingView behavior="padding" style={StyleSheet.absoluteFill} className="justify-end">
           <Animated.View entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>
             <Pressable
@@ -119,7 +119,7 @@ export function Sheet({
                 gap: 12,
               }}>
               <View style={{ minHeight: 48 }} className="flex-row items-center justify-between">
-                <Txt accessibilityRole="header" weight={tokens.titleFw} width={tokens.headW} size={20} tone="ink">
+                <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink">
                   {title}
                 </Txt>
                 <Button label="Close" tone="inkMuted" onPress={onClose} />

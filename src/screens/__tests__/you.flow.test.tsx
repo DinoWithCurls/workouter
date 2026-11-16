@@ -130,18 +130,28 @@ const openSettings = async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
 };
 
-// A look change lays every screen out again (Android keeps old line breaks
-// otherwise), but where the user is stays put: Settings, not back on You.
-it('picking a look keeps Settings open and draws it afresh', async () => {
+// There is one look: Settings offers light or dark and nothing about how the app
+// looks, and the light/dark pick is kept and drawn again after a restart.
+it('offers light or dark and no look picker, and keeps the pick across a restart', async () => {
   await seedWeek();
+  await AsyncStorage.setItem('workouter.scheme', 'light');
+  const first = await renderApp(server());
+  await openSettings();
+  expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+  expect(screen.queryByRole('radio', { name: /Floor|Day colour|Ledger/ })).toBeNull();
+  expect(screen.queryByText('Look')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+  expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await waitFor(async () => expect(await AsyncStorage.getItem('workouter.scheme')).toBe('dark'));
+  await first.unmount();
+  teardownApp();
+
   await renderApp(server());
   await openSettings();
-  const timer = screen.getByRole('switch', { name: 'Rest timer' });
-  await fireEvent.press(screen.getByRole('radio', { name: /^Ledger\./ }));
-  expect(screen.getByRole('radio', { name: /^Ledger\./ })).toBeChecked();
-  expect(screen.getByRole('button', { name: /← You|Back to You/ })).toBeOnTheScreen();
-  expect(screen.queryByText('Right now')).toBeNull();
-  expect(screen.getByRole('switch', { name: 'Rest timer' })).not.toBe(timer);
+  expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  const ink = StyleSheet.flatten(screen.getByRole('header', { name: 'Settings' }).props.style).color;
+  expect(ink).toBe(paint('ink', 'dark'));
 });
 
 // Tabs out of sight are frozen: light/dark from Settings leaves Week as it was, and
@@ -152,8 +162,8 @@ it('switches to dark without redrawing the Week tab until it is shown', async ()
   await renderApp(server());
   const week = () => screen.getByRole('header', { name: 'Week 3', hidden: true });
   const ink = (el: ReturnType<typeof week>) => StyleSheet.flatten(el.props.style).color;
-  const light = paint('ink', 'floor', 'light');
-  const dark = paint('ink', 'floor', 'dark');
+  const light = paint('ink', 'light');
+  const dark = paint('ink', 'dark');
   expect(ink(week())).toBe(light);
 
   await openSettings();

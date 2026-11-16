@@ -4,12 +4,12 @@ import type { Client } from '@/api/client';
 import type { Plan } from '@/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { appNavigation as navigation, emptyServer, renderApp, teardownApp } from '@/test-app';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 /**
- * First launch, end to end: the real navigator, look, store and sync, with only the
+ * First launch, end to end: the real navigator, palette, store and sync, with only the
  * network faked. A server with no planned week sends the user to You › Settings,
- * where the user picks a look and pastes a plan, and the plan lands on Week.
+ * where the user pastes a plan, and the plan lands on Week.
  */
 
 /** A server with no week until a plan is pasted, and then that plan as its week. */
@@ -66,22 +66,16 @@ async function openYou() {
   );
 }
 
-const lookCard = (label: string) =>
-  screen.getByRole('radio', { name: new RegExp(`^${label}\\.`) });
-
-it('picks a look and pastes a plan from You › Settings, and the plan opens on Week', async () => {
+it('pastes a plan from You › Settings, and the plan opens on Week', async () => {
   await launch();
 
   await openYou();
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
   expect(screen.getByRole('header', { name: 'Settings' })).toBeOnTheScreen();
 
-  // Floor is the first-launch look; choosing Ledger moves the selection and is kept.
-  expect(lookCard('Floor')).toBeChecked();
-  await fireEvent.press(lookCard('Ledger'));
-  expect(lookCard('Ledger')).toBeChecked();
-  expect(lookCard('Floor')).not.toBeChecked();
-  await waitFor(async () => expect(await AsyncStorage.getItem('workouter.look')).toBe('ledger'));
+  // One look: Settings has light/dark and no picker for how the app looks.
+  expect(screen.getByRole('radio', { name: 'Follow phone' })).toBeChecked();
+  expect(screen.queryByRole('radio', { name: /Floor|Day colour|Ledger/ })).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: /Paste a plan/ }));
   expect(screen.getByRole('header', { name: 'Paste a plan' })).toBeOnTheScreen();
@@ -97,21 +91,6 @@ it('picks a look and pastes a plan from You › Settings, and the plan opens on 
   expect(await screen.findByRole('header', { name: 'Day 1 · Shoulders & Traps' })).toBeOnTheScreen();
   expect(navigation.getCurrentRoute()?.name).toBe('Week');
   expect(screen.queryByText('No plan yet')).not.toBeOnTheScreen();
-});
-
-it('keeps the chosen look across a restart', async () => {
-  const first = await launch();
-  await openYou();
-  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
-  await fireEvent.press(lookCard('Day colour'));
-  await waitFor(async () => expect(await AsyncStorage.getItem('workouter.look')).toBe('day'));
-  await first.unmount();
-  teardownApp();
-
-  await launch();
-  await openYou();
-  await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
-  expect(lookCard('Day colour')).toBeChecked();
 });
 
 it('goes back from Paste a plan to Settings, and from Settings to You', async () => {
