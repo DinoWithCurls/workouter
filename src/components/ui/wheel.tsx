@@ -9,8 +9,8 @@ export type WheelDirection = 'up' | 'down' | null;
 
 const EASE = Easing.out(Easing.ease);
 
-/** How far a finger moves for one step: less than a ▲/▼ row, so a short drag moves a few. */
-export const DRAG_STEP = 28;
+/** How far a finger moves for one step: a little more than a ▲/▼ row, so the value keeps pace with the finger. */
+export const DRAG_STEP = 48;
 /** How far it moves before a touch is a drag and not a tap on ▲ or ▼. */
 export const DRAG_SLOP = 8;
 
