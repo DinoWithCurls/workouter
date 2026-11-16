@@ -47,3 +47,6 @@ example
 
 # Claude Code settings are per machine.
 .claude/
+
+# A local native module's Gradle output
+modules/*/android/build/

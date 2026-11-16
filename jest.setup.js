@@ -30,3 +30,7 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   default: () => require('@/test-phone').usePhoneScheme(),
 }));
 beforeEach(() => require('@/test-phone').resetPhoneScheme());
+
+// The phone's ID comes from a local native module. Under Jest every test is on a phone
+// with one, unless it says otherwise.
+jest.mock('./modules/device-id', () => ({ getAndroidId: jest.fn(() => 'test-android-id') }));
