@@ -231,7 +231,7 @@ describe('saveFailure', () => {
 
   it('says the server does not know the phone when it answered 401', () => {
     expect(saveFailure(new ApiError(401, 'unauthorized', 'missing or wrong bearer token'))).toBe(
-      "The server doesn't know this phone, so nothing was saved.",
+      "This app is set up for another phone, so nothing was saved.",
     );
   });
 

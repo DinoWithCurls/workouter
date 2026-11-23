@@ -99,7 +99,7 @@ export default function SettingsScreen() {
  * What of the phone's week is still to reach the server: completed days, which send on
  * their own, and days in progress, which wait for Complete or Send now. `unreachable`
  * when the server can't be read, so nothing sends until it can; `refused` when it
- * answered that it doesn't know this phone.
+ * answered that it is set up for another phone.
  */
 export function syncLine(waiting: { completed: number[]; inProgress: number[] }, unreachable: boolean, refused = false): string {
   const cant = refused ? REFUSED_LINE : "Can't reach the server.";

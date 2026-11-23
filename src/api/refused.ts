@@ -7,11 +7,10 @@ import { ApiError } from './client';
 export const isRefused = (e: unknown) => e instanceof ApiError && e.status === 401;
 
 /** The one wording for a refused phone; "Can't reach the server" stays for no answer at all. */
-export const REFUSED_TITLE = "The server doesn't know this phone";
-export const REFUSED_BODY =
-  "It answered, but this phone isn't the one it lets in: a new phone, a reset, or a different build. On the server, list the phones with sudo wctl token -list, revoke the old one with sudo wctl token -revoke <name>, then try again.";
+export const REFUSED_TITLE = "This app is set up for another phone";
+export const REFUSED_BODY = 'Anything you log here stays on this phone.';
 /** For a screen with one line to say it in. */
-export const REFUSED_LINE = "The server doesn't know this phone.";
+export const REFUSED_LINE = "This app is set up for another phone.";
 
 type Store = { get: () => boolean; subscribe: (fn: () => void) => () => void };
 
