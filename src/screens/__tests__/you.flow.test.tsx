@@ -293,11 +293,11 @@ it("says the server doesn't know the phone when it refuses it, and keeps Send no
   });
   await relaunch(weekSix(jest.fn(), weeks));
 
-  expect(await screen.findByText("The server doesn't know this phone. Day 2 is waiting to send.")).toBeOnTheScreen();
+  expect(await screen.findByText("This app is set up for another phone. Day 2 is waiting to send.")).toBeOnTheScreen();
   const reads = weeks.mock.calls.length;
   await fireEvent.press(screen.getByRole('button', { name: 'Send now' }));
   await waitFor(() => expect(weeks.mock.calls.length).toBeGreaterThan(reads));
-  expect(screen.getByText("The server doesn't know this phone. Day 2 is waiting to send.")).toBeOnTheScreen();
+  expect(screen.getByText("This app is set up for another phone. Day 2 is waiting to send.")).toBeOnTheScreen();
 });
 
 it("says it can't reach the server when it is down and nothing was kept, and Send now sends once it is back", async () => {

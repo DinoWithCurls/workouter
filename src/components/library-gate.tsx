@@ -24,7 +24,7 @@ type LibraryState = {
   trying: boolean;
   /** Changes whenever the library does, so what was drawn from the old one is drawn again. */
   version: number;
-  /** The server answered that it does not know this phone. */
+  /** The server answered that it is set up for another phone. */
   refused: boolean;
 };
 

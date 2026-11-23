@@ -83,7 +83,7 @@ describe('when the profile cannot be read', () => {
     await press('Settings');
     await press(/Run first-time setup/);
 
-    expect(await screen.findByText("The server doesn't know this phone.")).toBeOnTheScreen();
+    expect(await screen.findByText("This app is set up for another phone.")).toBeOnTheScreen();
     const asked = profile.mock.calls.length;
     await press('Try again');
     await waitFor(() => expect(profile.mock.calls.length).toBeGreaterThan(asked));

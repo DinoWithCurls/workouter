@@ -131,8 +131,9 @@ describe('WeekScreen with nothing on the phone', () => {
     mockServer.status = 'error';
     mockRefused = true;
     const { getByText, queryByText } = await renderWithProviders(<WeekScreen />);
-    expect(getByText("The server doesn't know this phone")).toBeTruthy();
-    expect(getByText(/sudo wctl token -revoke <name>/)).toBeTruthy();
+    expect(getByText("This app is set up for another phone")).toBeTruthy();
+    expect(getByText('Anything you log here stays on this phone.')).toBeTruthy();
+    expect(queryByText(/wctl|sudo/)).toBeNull();
     expect(queryByText("Can't reach the server")).toBeNull();
     await fireEvent.press(getByText('TRY AGAIN'));
     expect(mockServer.retry).toHaveBeenCalled();
@@ -187,7 +188,7 @@ describe('WeekScreen after a day is completed', () => {
     mockFailure = 'refused';
     mockRefused = true;
     const { getAllByText, getByRole } = await renderWithProviders(<WeekScreen />);
-    expect(getAllByText(/The server doesn't know this phone\./)).toHaveLength(1);
+    expect(getAllByText(/This app is set up for another phone\./)).toHaveLength(1);
     await fireEvent.press(getByRole('button', { name: 'Retry' }));
     expect(retrySends).toHaveBeenCalled();
   });
@@ -202,7 +203,7 @@ describe('WeekScreen with a plan and a refused phone', () => {
 
   it('shows the plan with a notice above the day, and Retry reads the server again', async () => {
     const { getByText, getByRole } = await renderWithProviders(<WeekScreen />);
-    expect(getByText(/The server doesn't know this phone\. Sets you log wait on this phone\./)).toBeTruthy();
+    expect(getByText(/This app is set up for another phone\. Sets you log wait on this phone\./)).toBeTruthy();
     expect(getByRole('header', { name: `Week ${validPlan.week}` })).toBeTruthy();
     await fireEvent.press(getByRole('button', { name: 'Retry' }));
     expect(mockServer.retry).toHaveBeenCalled();
@@ -212,6 +213,6 @@ describe('WeekScreen with a plan and a refused phone', () => {
   it('shows no notice once the phone is let in', async () => {
     mockRefused = false;
     const { queryByText } = await renderWithProviders(<WeekScreen />);
-    expect(queryByText(/doesn't know this phone/)).toBeNull();
+    expect(queryByText(/set up for another phone/)).toBeNull();
   });
 });

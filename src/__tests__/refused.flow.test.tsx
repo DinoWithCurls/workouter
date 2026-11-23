@@ -105,8 +105,8 @@ it("start gate: a refused phone with nothing stored is told the server doesn't k
 
   await render(<App />);
 
-  expect(await screen.findByRole('header', { name: "The server doesn't know this phone" })).toBeOnTheScreen();
-  expect(screen.getByText(/sudo wctl token -list/)).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: "This app is set up for another phone" })).toBeOnTheScreen();
+  expect(screen.getByText('Anything you log here stays on this phone.')).toBeOnTheScreen();
   expect(screen.queryByText('Can’t reach the server')).not.toBeOnTheScreen();
 });
 
@@ -117,7 +117,7 @@ it("start gate: a server that does not answer still says it can't be reached", a
   await render(<App />);
 
   expect(await screen.findByRole('header', { name: 'Can’t reach the server' }, afterRetries)).toBeOnTheScreen();
-  expect(screen.queryByText("The server doesn't know this phone")).not.toBeOnTheScreen();
+  expect(screen.queryByText("This app is set up for another phone")).not.toBeOnTheScreen();
 }, 20_000); // no answer is retried three times, about 7 s, before the gate gives up
 
 it('a phone with a stored week keeps showing it, says it is refused, and the notice goes once it is let in', async () => {
@@ -126,13 +126,13 @@ it('a phone with a stored week keeps showing it, says it is refused, and the not
   await render(<App />);
   await screen.findByRole('header', { name: 'Week 3' });
 
-  expect(await screen.findByText(/The server doesn't know this phone\. Sets you log wait on this phone\./)).toBeOnTheScreen();
+  expect(await screen.findByText(/This app is set up for another phone\. Sets you log wait on this phone\./)).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Week 3' })).toBeOnTheScreen();
   expect(screen.queryByText('Can’t reach the server')).not.toBeOnTheScreen();
 
   answer = 'ok';
   await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
 
-  await waitFor(() => expect(screen.queryByText(/doesn't know this phone/)).not.toBeOnTheScreen());
+  await waitFor(() => expect(screen.queryByText(/set up for another phone/)).not.toBeOnTheScreen());
   expect(screen.getByRole('header', { name: 'Week 3' })).toBeOnTheScreen();
 });

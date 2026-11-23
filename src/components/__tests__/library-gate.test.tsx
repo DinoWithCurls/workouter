@@ -72,14 +72,14 @@ it("says the server doesn't know the phone when it answers 401, and Try again op
   await renderApp(server, 'none');
   await giveUpWaiting();
 
-  expect(screen.getByRole('header', { name: "The server doesn't know this phone" })).toBeOnTheScreen();
-  expect(screen.getByText(/sudo wctl token -revoke <name>/)).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: "This app is set up for another phone" })).toBeOnTheScreen();
+  expect(screen.getByText('Anything you log here stays on this phone.')).toBeOnTheScreen();
   expect(screen.queryByText('Can’t reach the server')).not.toBeOnTheScreen();
 
   known = true;
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText('No plan yet')).toBeOnTheScreen();
-  expect(screen.queryByText("The server doesn't know this phone")).not.toBeOnTheScreen();
+  expect(screen.queryByText("This app is set up for another phone")).not.toBeOnTheScreen();
 });
 
 it('says the server is needed at once when the phone is offline and has no library', async () => {
