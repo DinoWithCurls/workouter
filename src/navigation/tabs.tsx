@@ -1,51 +1,101 @@
 import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ScreenBoundary } from '@/components/screen-boundary';
+import FirstRunScreen from '@/screens/first-run';
 import HistoryScreen from '@/screens/history';
+import HistoryWeekScreen, { type HistoryWeekParams } from '@/screens/history-week';
 import ImportScreen from '@/screens/import';
-import ThisWeekScreen from '@/screens/this-week';
-import { useColourway } from '@/theme/colourway';
-import { paletteColor } from '@/theme/palettes';
+import LoggingScreen, { type LoggingParams } from '@/screens/logging';
+import OffPlanScreen, { type OffPlanParams } from '@/screens/off-plan';
+import PlanningScreen, { type PlanningParams } from '@/screens/planning';
+import ReviewScreen, { type ReviewParams } from '@/screens/review';
+import SettingsScreen from '@/screens/settings';
+import WeekScreen from '@/screens/week';
+import YouScreen from '@/screens/you';
+import { useLook } from '@/theme/look';
 import { SlideScene } from './slide-scene';
 
 /**
- * The three tabs, and the app's only navigation.
+ * The app's navigation: a stack over the three tabs. Screens without the tab bar
+ * (Paste a plan, First run, Logging, Off-plan, Planning, Review, a past week) sit on the
+ * root stack; Settings sits inside the You tab, so the bar stays under it.
+ *
+ * The tabs not shown are frozen (`freezeOnBlur`): a change of light/dark or data
+ * renders the shown tab only, and a hidden one catches up when it is shown again, so
+ * light/dark from Settings no longer redraws Week. The stacks are not frozen: on the
+ * New Architecture a native stack never freezes the screen just below the top one.
  *
  * The dynamic API rather than the static config: the tab bar takes its colours from
- * the colourway, which lives in React context, and a static config is evaluated once
- * at module scope where no context exists. Route types come from the
- * `RootParamList` declaration below instead.
+ * the palette, which lives in React context, and a static config is evaluated once at
+ * module scope where no context exists. Route types come from the `RootParamList`
+ * declaration below instead.
  */
-type RootTabParamList = {
-  ThisWeek: undefined;
+type YouStackParamList = {
+  YouHome: undefined;
+  Settings: undefined;
+};
+
+type TabParamList = {
+  Week: undefined;
   History: undefined;
-  Import: undefined;
+  You: NavigatorScreenParams<YouStackParamList>;
+};
+
+export type RootStackParamList = {
+  Tabs: NavigatorScreenParams<TabParamList>;
+  PasteAPlan: undefined;
+  FirstRun: undefined;
+  Logging: LoggingParams;
+  OffPlan: OffPlanParams;
+  Planning: PlanningParams;
+  Review: ReviewParams;
+  HistoryWeek: HistoryWeekParams;
 };
 
 declare global {
   namespace ReactNavigation {
-    // Empty on purpose: declaration merging, which makes `navigation.navigate('Import')`
+    // Empty on purpose: declaration merging, which makes `navigation.navigate('PasteAPlan')`
     // check against the real route list without annotating `useNavigation`.
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    interface RootParamList extends RootTabParamList {}
+    interface RootParamList extends RootStackParamList {}
   }
 }
 
-const Tab = createNativeBottomTabNavigator<RootTabParamList>();
+const Root = createNativeStackNavigator<RootStackParamList>();
+const Tab = createNativeBottomTabNavigator<TabParamList>();
+const YouStack = createNativeStackNavigator<YouStackParamList>();
 
 /**
- * Tab icons, rasterised once at module scope. On Android `tabBarIcon` is resolved
- * through `Image.resolveAssetSource`, so the native bar needs an image source, not a
- * component or a name; `getImageSourceSync` rasterises a glyph from the bundled icon
- * font to exactly that. It is synchronous and blocking, so it runs once rather than
- * per navigation. 24 is the platform tab-icon size; the bar tints the icons itself.
+ * Tab icons: white on transparent, tinted by the native bar, which on Android needs
+ * an image source rather than a component. The active icon is the same drawing with
+ * one part filled.
  */
-const ICON_SIZE = 24;
 const ICONS = {
-  ThisWeek: MaterialIcons.getImageSourceSync('fitness-center', ICON_SIZE),
-  History: MaterialIcons.getImageSourceSync('history', ICON_SIZE),
-  Import: MaterialIcons.getImageSourceSync('input', ICON_SIZE),
+  Week: { idle: require('@/assets/tabs/week.png'), active: require('@/assets/tabs/week-active.png') },
+  History: {
+    idle: require('@/assets/tabs/history.png'),
+    active: require('@/assets/tabs/history-active.png'),
+  },
+  You: { idle: require('@/assets/tabs/you.png'), active: require('@/assets/tabs/you-active.png') },
 } as const;
+
+const icon =
+  (name: keyof typeof ICONS) =>
+  ({ focused }: { focused: boolean }) =>
+    focused ? ICONS[name].active : ICONS[name].idle;
+
+function YouTab() {
+  const { color } = useLook();
+  return (
+    <YouStack.Navigator
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
+      <YouStack.Screen name="YouHome" component={YouScreen} />
+      <YouStack.Screen name="Settings" component={SettingsScreen} />
+    </YouStack.Navigator>
+  );
+}
 
 /**
  * Screens wrapped in their slide, built once at module scope. Not inline in
@@ -55,9 +105,9 @@ const ICONS = {
  * position in the navigator and decides which side it enters from.
  */
 const Scenes = {
-  ThisWeek: () => (
+  Week: () => (
     <SlideScene index={0}>
-      <ThisWeekScreen />
+      <WeekScreen />
     </SlideScene>
   ),
   History: () => (
@@ -65,19 +115,15 @@ const Scenes = {
       <HistoryScreen />
     </SlideScene>
   ),
-  Import: () => (
+  You: () => (
     <SlideScene index={2}>
-      <ImportScreen />
+      <YouTab />
     </SlideScene>
   ),
 } as const;
 
-export function Tabs() {
-  const { colourway, scheme } = useColourway();
-
-  // The bar is a native view: it takes colour values, not class names.
-  const colour = (slot: Parameters<typeof paletteColor>[2]) =>
-    paletteColor(colourway, scheme, slot);
+function Tabs() {
+  const { color, font } = useLook();
 
   return (
     <Tab.Navigator
@@ -89,26 +135,49 @@ export function Tabs() {
       disablePageAnimations
       // Fills the gap the incoming screen opens as it slides; without it the gap shows
       // the window background.
-      screenOptions={{ sceneStyle: { backgroundColor: colour('ground') } }}
-      tabBarStyle={{ backgroundColor: colour('surface') }}
-      activeIndicatorColor={colour('state')}
-      tabBarActiveTintColor={colour('ink')}
-      tabBarInactiveTintColor={colour('mark')}>
+      screenOptions={{ freezeOnBlur: true, sceneStyle: { backgroundColor: color('ground') } }}
+      tabBarStyle={{ backgroundColor: color('ground') }}
+      // No pill behind the active icon: the filled icon alone marks the tab.
+      activeIndicatorColor="transparent"
+      tabBarActiveTintColor={color('ink')}
+      tabBarInactiveTintColor={color('inkMuted')}
+      // 500 here; the active tab's label is 700, set in the native bar
+      // (patches/react-native-bottom-tabs+1.4.0.patch).
+      tabLabelStyle={{ ...font('text', 500), fontSize: 13 }}>
       <Tab.Screen
-        name="ThisWeek"
-        component={Scenes.ThisWeek}
-        options={{ tabBarLabel: 'This Week', tabBarIcon: () => ICONS.ThisWeek }}
+        name="Week"
+        component={Scenes.Week}
+        options={{ tabBarLabel: 'Week', tabBarIcon: icon('Week') }}
       />
       <Tab.Screen
         name="History"
         component={Scenes.History}
-        options={{ tabBarLabel: 'History', tabBarIcon: () => ICONS.History }}
+        options={{ tabBarLabel: 'History', tabBarIcon: icon('History') }}
       />
       <Tab.Screen
-        name="Import"
-        component={Scenes.Import}
-        options={{ tabBarLabel: 'Import', tabBarIcon: () => ICONS.Import }}
+        name="You"
+        component={Scenes.You}
+        options={{ tabBarLabel: 'You', tabBarIcon: icon('You') }}
       />
     </Tab.Navigator>
+  );
+}
+
+export function Navigation() {
+  const { color } = useLook();
+  return (
+    <Root.Navigator
+      // A screen that throws is replaced by Recovery, Tabs and its bar included.
+      screenLayout={({ route, children }) => <ScreenBoundary route={route}>{children}</ScreenBoundary>}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
+      <Root.Screen name="Tabs" component={Tabs} />
+      <Root.Screen name="PasteAPlan" component={ImportScreen} />
+      <Root.Screen name="FirstRun" component={FirstRunScreen} />
+      <Root.Screen name="Logging" component={LoggingScreen} />
+      <Root.Screen name="OffPlan" component={OffPlanScreen} />
+      <Root.Screen name="Planning" component={PlanningScreen} />
+      <Root.Screen name="Review" component={ReviewScreen} />
+      <Root.Screen name="HistoryWeek" component={HistoryWeekScreen} />
+    </Root.Navigator>
   );
 }

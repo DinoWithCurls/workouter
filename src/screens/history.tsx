@@ -1,185 +1,90 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import { useNavigation } from '@react-navigation/native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dialog } from '@/components/ui/dialog';
-import { RackPanel } from '@/components/ui/rack';
-import { getPattern } from '@/data';
-import { Plan } from '@/schema';
-import { WeekDraft, buildLogJson, exerciseKey } from '@/store/log';
-import { useStore, useStoreActions } from '@/store/store';
+import { useWeeks } from '@/api/query';
+import { isRefused, REFUSED_LINE } from '@/api/refused';
+import { Button } from '@/components/ui/button';
+import { Txt } from '@/components/ui/txt';
+import { historyWeeks, type HistoryWeek } from '@/store/history';
+import { useStore } from '@/store/store';
+import { sepLineStyle } from '@/theme/looks';
+import { useLook } from '@/theme/look';
 
-type LoadedWeek = { week: number; plan: Plan | null; draft: WeekDraft | null };
-
+/**
+ * Every plan week the server holds, newest first: the phase, days trained and sets.
+ * The week the Week tab shows is tagged "this week" and opens there; any other opens
+ * its detail. A plan week can take two or three calendar weeks to train; this counts
+ * plan weeks. The rules live in `src/store/history.ts`.
+ */
 export default function HistoryScreen() {
-  const { weeks, plan: activePlan, draft: activeDraft } = useStore();
-  const { loadWeek, switchToWeek, deleteWeek } = useStoreActions();
-  const reduceMotion = useReducedMotion();
+  const navigation = useNavigation();
+  const { tokens, color } = useLook();
+  const weeks = useWeeks();
+  const current = useStore().plan?.week;
+  const rows = historyWeeks(weeks.data, current);
+  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
+  const body = { size: 15, tone: 'inkMuted', style: { lineHeight: 22 } } as const;
 
-  const [loaded, setLoaded] = useState<LoadedWeek[]>([]);
-  const [open, setOpen] = useState<number | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<{ week: number; sets: number } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      const results = await Promise.all(
-        [...weeks].sort((a, b) => b - a).map(async (week) => ({ week, ...(await loadWeek(week)) })),
-      );
-      if (!cancelled) setLoaded(results);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [weeks, loadWeek]);
-
-  /**
-   * The active week comes from the store, the rest from disk. `loaded` is filled by
-   * an effect keyed on `[weeks, loadWeek]`, which only changes on import or delete, so
-   * reading the live week from disk would freeze its counts at whatever was stored
-   * when the tab first opened. Widening the deps to the draft would re-read every
-   * stored week on every stepper tap; only one week is live and the store already
-   * holds it in memory.
-   */
-  const shown = loaded.map((w) =>
-    activePlan && activeDraft && w.week === activePlan.week
-      ? { week: w.week, plan: activePlan, draft: activeDraft }
-      : w,
-  );
-
-  if (weeks.length === 0) {
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-2 bg-ground p-8">
-        <Text className="text-2xl font-black text-ink">No history yet</Text>
-        <Text className="text-center text-sm font-medium text-ink/60">
-          Weeks you import will show up here once you&apos;ve trained them.
-        </Text>
-      </SafeAreaView>
-    );
-  }
+  const open = (w: HistoryWeek) =>
+    w.current ? navigation.navigate('Tabs', { screen: 'Week' }) : navigation.navigate('HistoryWeek', { week: w.week });
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
-      <Text className="px-4 py-2 text-3xl font-black text-ink">History</Text>
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
+        <View style={{ minHeight: 52, ...headRule }} className="justify-center">
+          <Txt
+            accessibilityRole="header"
+            weight={tokens.titleFw}
+            size={tokens.titleFs}
+            tone="ink"
+            style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
+            History
+          </Txt>
+        </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 64, gap: 12 }}>
-        {shown.map(({ week, plan, draft }) => {
-          const isOpen = open === week;
-          const log = plan && draft ? buildLogJson(plan, draft) : null;
-          const daysTrained = log?.days.length ?? 0;
-          const setsLogged =
-            log?.days.reduce(
-              (n, d) => n + d.exercises.reduce((m, e) => m + e.setsLogged.length, 0),
-              0,
-            ) ?? 0;
-
-          return (
-            <Animated.View key={week} layout={reduceMotion ? undefined : LinearTransition}>
-              <RackPanel className="overflow-hidden" offset={3}>
-                <Pressable
-                  onPress={() => setOpen(isOpen ? null : week)}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isOpen }}
-                  className="flex-row items-center gap-3 p-4">
-                  <View className="flex-1">
-                    <Text className="text-lg font-black text-ink">Week {week}</Text>
-                    <Text className="text-[11px] font-bold text-ink/50">
-                      {plan ? `${plan.phase} · ` : ''}
-                      {daysTrained} of {plan?.days.length ?? daysTrained} days · {setsLogged} set
-                      {setsLogged === 1 ? '' : 's'}
-                    </Text>
+        {rows.length > 0 ? (
+          <View
+            style={{
+              marginTop: 12,
+              borderRadius: tokens.rL,
+              paddingVertical: tokens.listPad[0],
+              paddingHorizontal: tokens.listPad[1],
+              backgroundColor: color(tokens.listBg),
+            }}>
+            {rows.map((w) => (
+              <Pressable
+                key={w.week}
+                onPress={() => open(w)}
+                accessibilityRole="button"
+                accessibilityLabel={`Week ${w.week}${w.kind ? `, ${w.kind}` : ''}${w.current ? ', this week' : ''}. ${w.line}`}
+                style={{ minHeight: 72, paddingVertical: 10, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
+                className="flex-row items-center justify-between">
+                <View style={{ gap: 3 }} className="flex-shrink">
+                  <View style={{ gap: 8 }} className="flex-row items-baseline">
+                    <Txt weight={tokens.titleFw} size={20} tone="ink">
+                      Week {w.week}
+                    </Txt>
+                    {w.kind ? <Txt size={15} tone="inkMuted">{w.kind}</Txt> : null}
+                    {w.current ? <Txt weight={700} size={13} tone={tokens.sigText}>this week</Txt> : null}
                   </View>
-                  <Text className="text-xl font-black text-ink">{isOpen ? '−' : '+'}</Text>
-                </Pressable>
-
-                {isOpen && plan ? (
-                  <View className="gap-3 px-4 pb-4">
-                    {plan.coachNotes ? (
-                      <Text className="text-xs font-medium text-ink/60">{plan.coachNotes}</Text>
-                    ) : null}
-
-                    {plan.days.map((day) => (
-                      <View key={day.dayNumber} className="gap-1">
-                        <Text className="text-[10px] font-bold tracking-wider text-ink/50">
-                          DAY {day.dayNumber} · {day.label.toUpperCase()}
-                        </Text>
-
-                        {day.exercises.map((exercise, i) => {
-                          const d = draft?.exercises[exerciseKey(day.dayNumber, i)];
-                          const sets = d?.sets ?? [];
-                          const name = getPattern(exercise.patternId)?.name ?? exercise.patternId;
-
-                          return (
-                            <View key={i} className="flex-row items-center gap-2">
-                              <Text className="flex-1 text-sm font-medium text-ink" numberOfLines={1}>
-                                {name}
-                              </Text>
-                              <Text
-                                className={`text-xs font-bold ${
-                                  sets.length ? 'text-ink' : 'text-ink/40'
-                                }`}>
-                                {sets.length
-                                  ? sets.map((s) => `${s.weightKg}×${s.reps}`).join('  ')
-                                  : 'not logged'}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    ))}
-
-                    <View className="mt-1 flex-row gap-2">
-                      <Pressable
-                        onPress={() => void switchToWeek(week)}
-                        accessibilityRole="button"
-                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-chip py-2.5">
-                        <Text className="text-xs font-black tracking-wide text-ink">
-                          MAKE ACTIVE
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => setPendingDelete({ week, sets: setsLogged })}
-                        accessibilityRole="button"
-                        className="min-h-11 flex-1 items-center justify-center rounded-control border-[3px] border-ink bg-surface py-2.5">
-                        <Text className="text-xs font-black tracking-wide text-action">DELETE</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                ) : null}
-              </RackPanel>
-            </Animated.View>
-          );
-        })}
+                  <Txt num size={14} tone="inkMuted">{w.line}</Txt>
+                </View>
+                <Txt size={20} tone="inkMuted">›</Txt>
+              </Pressable>
+            ))}
+          </View>
+        ) : weeks.isError ? (
+          <View style={{ marginTop: 16, gap: 8 }}>
+            <Txt {...body}>
+              {isRefused(weeks.error) ? REFUSED_LINE : 'Can’t reach the server, and this phone hasn’t read your weeks yet.'}
+            </Txt>
+            <Button label="Try again" onPress={() => void weeks.refetch()} className="self-start" />
+          </View>
+        ) : weeks.isSuccess ? (
+          <Txt {...body} style={{ ...body.style, marginTop: 16 }}>No weeks yet. A week shows up here once it’s planned.</Txt>
+        ) : null}
       </ScrollView>
-
-      <Dialog
-        visible={pendingDelete !== null}
-        onDismiss={() => setPendingDelete(null)}
-        title={`Delete week ${pendingDelete?.week}?`}
-        supportingText={
-          pendingDelete && pendingDelete.sets > 0
-            ? `This throws away the plan and the ${pendingDelete.sets} set${
-                pendingDelete.sets === 1 ? '' : 's'
-              } logged against it. It can't be undone.`
-            : "This throws away the plan. Nothing was logged against it, so there's nothing else to lose."
-        }
-        actions={[
-          { label: 'Cancel', onPress: () => setPendingDelete(null) },
-          {
-            label: 'Delete',
-            tone: 'destructive',
-            onPress: () => {
-              if (pendingDelete) void deleteWeek(pendingDelete.week);
-              setOpen(null);
-              setPendingDelete(null);
-            },
-          },
-        ]}
-      />
     </SafeAreaView>
   );
 }

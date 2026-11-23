@@ -1,382 +1,306 @@
+import { useNavigation } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
-import { useNavigation } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { type AccessibilityState, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dialog } from '@/components/ui/dialog';
-import { hitSlopTo } from '@/components/ui/hit-slop';
-import { ROUND_ICON_SCALE } from '@/components/ui/type-scale';
-import { RackPanel } from '@/components/ui/rack';
+import { ApiError } from '@/api/client';
+import { useCheckPlan, usePutPlan, useWeeks } from '@/api/query';
+import type { PlanFinding } from '@/api/schema';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { Txt } from '@/components/ui/txt';
 import { readTextFile } from '@/lib/export';
-import { ParseFailure, Plan, parsePlan, ValidationIssue } from '@/schema';
-import { useStore, useStoreActions } from '@/store/store';
-import { useColourway } from '@/theme/colourway';
-import { paletteColor } from '@/theme/palettes';
+import { classifyPaste, type Paste } from '@/schema/paste';
+import type { Plan, ValidationIssue } from '@/schema';
+import { weekKind } from '@/store/history';
+import { saveFailure } from '@/store/you';
+import { useLook } from '@/theme/look';
+import { MONO, sepLineStyle } from '@/theme/looks';
 
-type Stage =
-  | { kind: 'empty' }
-  | { kind: 'invalid'; reason: ParseFailure; issues: ValidationIssue[] }
-  | { kind: 'valid'; plan: Plan };
+/** How many problems or findings are written out before "and n more". */
+const SHOWN = 8;
 
-/** Long enough that typing doesn't re-parse the whole document per character. */
-const PARSE_DEBOUNCE_MS = 200;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-const mono = Platform.select({ android: 'monospace', default: 'Menlo' });
+const BODY = { size: 15, tone: 'ink', style: { lineHeight: 21.75 } } as const;
 
-const EXAMPLE = `{
-  "week": 1,
-  "phase": "ease",
-  "generatedAt": "2026-07-13",
-  "coachNotes": "…",
-  "days": [
-    {
-      "dayNumber": 1,
-      "label": "Shoulders & Traps",
-      "exercises": [
-        {
-          "patternId": "lateral_raise",
-          "targetSets": 3,
-          "targetReps": "12-15",
-          "targetWeightKg": 5,
-          "restSeconds": 60,
-          "notes": ""
-        }
-      ]
-    }
-  ]
-}`;
-
+/**
+ * Paste a plan: for when the coach can't be reached. The text is checked here (what it
+ * is, and whose fix it needs if it isn't a plan) and, when it is one, by the server,
+ * which says what it finds before anything changes. Only "Use this plan" stores it, on
+ * the server; the phone then takes it from there like any other week.
+ */
 export default function ImportScreen() {
   const navigation = useNavigation();
-  const { weeks } = useStore();
-  const { importPlan } = useStoreActions();
-  const { colourway, scheme } = useColourway();
-
+  const { tokens, color } = useLook();
+  const input = useRef<TextInput>(null);
   const [text, setText] = useState('');
-  const [parsed, setParsed] = useState<Stage>({ kind: 'empty' });
-  const [busy, setBusy] = useState(false);
-  const [showFormat, setShowFormat] = useState(false);
-  const { height: windowHeight } = useWindowDimensions();
+  const [result, setResult] = useState<Paste | null>(null);
+  const [picking, setPicking] = useState(false);
+  const check = useCheckPlan();
 
-  // An empty box is empty: derived from the text, not a third thing to keep in sync.
-  const stage: Stage = text.trim() ? parsed : { kind: 'empty' };
-
-  /**
-   * Parsing is separate from importing: a plan is checked and shown back first
-   * (week, phase, days, exercise count) so the user sees what is about to be
-   * overwritten. Debounced because validating a few thousand characters on every
-   * keystroke is noticeable.
-   */
-  useEffect(() => {
-    if (!text.trim()) return;
-
-    const timer = setTimeout(() => {
-      const result = parsePlan(text);
-      if (result.ok) {
-        setParsed({ kind: 'valid', plan: result.value });
-      } else {
-        setParsed({ kind: 'invalid', reason: result.reason, issues: result.issues });
-      }
-    }, PARSE_DEBOUNCE_MS);
-
-    return () => clearTimeout(timer);
-  }, [text]);
-
-  const clear = () => {
-    setText('');
-    setParsed({ kind: 'empty' });
+  const edit = (next: string) => {
+    setText(next);
+    setResult(null);
+    check.reset();
   };
 
-  const onPasteFromClipboard = async () => {
-    try {
-      const clip = await Clipboard.getStringAsync();
-      if (clip) setText(clip);
-    } catch (e) {
-      setParsed({
-        kind: 'invalid',
-        reason: 'malformed',
-        issues: [{ path: '(clipboard)', message: `couldn't read the clipboard — ${(e as Error).message}` }],
-      });
-    }
+  const onCheck = () => {
+    const found = classifyPaste(text);
+    setResult(found);
+    if (found.kind === 'valid') check.mutate(found.plan);
+  };
+
+  const back = () => {
+    setResult(null);
+    check.reset();
+  };
+
+  const pasteAgain = () => {
+    edit('');
+    input.current?.focus();
   };
 
   const onPickFile = async () => {
-    setBusy(true);
+    setPicking(true);
     try {
-      const result = await DocumentPicker.getDocumentAsync({
+      const picked = await DocumentPicker.getDocumentAsync({
         type: 'application/json',
         copyToCacheDirectory: true,
         multiple: false,
       });
-      if (result.canceled) return;
-      setText(await readTextFile(result.assets[0].uri));
+      if (!picked.canceled) edit(await readTextFile(picked.assets[0].uri));
     } catch (e) {
-      setParsed({
-        kind: 'invalid',
-        reason: 'malformed',
-        issues: [{ path: '(file)', message: `couldn't read that file — ${(e as Error).message}` }],
-      });
+      setResult({ kind: 'wrong', issues: [{ path: '(file)', message: `Couldn't read that file: ${(e as Error).message}` }] });
     } finally {
-      setBusy(false);
+      setPicking(false);
     }
   };
-
-  const onImport = async () => {
-    if (stage.kind !== 'valid' || busy) return;
-    // `busy` also guards the double-tap: two imports would race two writes of the
-    // same week index.
-    setBusy(true);
-    try {
-      await importPlan(stage.plan);
-      clear();
-      navigation.navigate('ThisWeek');
-    } catch (e) {
-      setParsed({
-        kind: 'invalid',
-        reason: 'malformed',
-        issues: [{ path: '(storage)', message: `couldn't save that plan — ${(e as Error).message}` }],
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const valid = stage.kind === 'valid';
 
   return (
-    <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 64, gap: 16 }}
-          keyboardShouldPersistTaps="handled">
-          <View className="flex-row items-start gap-3">
-            <View className="flex-1 gap-1">
-              <Text className="text-3xl font-black text-ink">Import a plan</Text>
-              <Text className="text-sm font-medium text-ink/60">
-                Paste the JSON Claude gave you, or open the file.
-              </Text>
-            </View>
+    <SafeAreaView className="flex-1 bg-ground" edges={['top', 'bottom']}>
+      <PageHeader back="Settings" onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
+          <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
+            Paste a plan
+          </Txt>
+          <Txt {...BODY} tone="inkMuted">
+            For when the coach can&apos;t be reached. Nothing changes until you&apos;ve seen a preview.
+          </Txt>
 
-            <Pressable
-              onPress={() => setShowFormat(true)}
-              hitSlop={hitSlopTo(40)}
-              accessibilityRole="button"
-              accessibilityLabel="What format does a plan need to be in?"
-              className="h-10 w-10 items-center justify-center rounded-full border-[3px] border-ink bg-chip">
-              {/* A circle that grows on one axis stops being a circle. */}
-              <Text className="font-black text-ink" maxFontSizeMultiplier={ROUND_ICON_SCALE}>
-                i
-              </Text>
-            </Pressable>
-          </View>
+          <TextInput
+            ref={input}
+            value={text}
+            onChangeText={edit}
+            accessibilityLabel="The plan, as JSON"
+            multiline
+            numberOfLines={7}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            style={{
+              ...MONO,
+              minHeight: 7 * 19.5 + 24,
+              padding: 12,
+              fontSize: 13,
+              lineHeight: 19.5,
+              textAlignVertical: 'top',
+              color: color('ink'),
+              borderRadius: tokens.r,
+              backgroundColor: color(tokens.fieldBg),
+              // A border, not an inset shadow: Android draws no shadow on a TextInput.
+              ...(tokens.chipBd ? { borderWidth: 1, borderColor: color('rule') } : {}),
+            }}
+          />
 
-          <View className="flex-row gap-2">
-            <SourceButton label="Paste" hint="from clipboard" onPress={onPasteFromClipboard} />
-            <SourceButton label="Open file" hint=".json" onPress={onPickFile} disabled={busy} />
-          </View>
-
-          <View className="gap-2">
-            <Text className="text-[11px] font-bold tracking-wider text-ink/50">
-              OR PASTE THE JSON HERE
-            </Text>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder={'{\n  "week": 1,\n  "phase": "ease",\n  ...\n}'}
-              placeholderTextColor={paletteColor(colourway, scheme, 'mark')}
-              multiline
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              // The border carries the parse result, so feedback sits on the thing
-              // being typed into.
-              className={`min-h-40 rounded-control border-[3px] p-4 text-xs text-ink ${
-                stage.kind === 'invalid'
-                  ? 'border-action bg-surface'
-                  : valid
-                    ? 'border-state bg-surface'
-                    : 'border-ink bg-surface'
-              }`}
-              style={{ fontFamily: mono, textAlignVertical: 'top' }}
+          {result == null ? (
+            <Pair
+              back={{ label: 'Open a file', onPress: onPickFile, disabled: picking }}
+              go={{ label: 'Check the plan', onPress: onCheck, disabled: !text.trim() }}
             />
-          </View>
-
-          {stage.kind === 'valid' ? <PlanPreview plan={stage.plan} known={weeks} /> : null}
-          {stage.kind === 'invalid' ? (
-            <IssueList reason={stage.reason} issues={stage.issues} />
           ) : null}
 
-          <View className="flex-row gap-2">
-            {stage.kind !== 'empty' ? (
-              <Pressable
-                onPress={clear}
-                accessibilityRole="button"
-                className="min-h-14 items-center justify-center rounded-control border-[3px] border-ink bg-chip px-6 py-3">
-                <Text className="text-xs font-black tracking-wide text-ink">CLEAR</Text>
-              </Pressable>
-            ) : null}
+          {result?.kind === 'valid' ? <Preview plan={result.plan} check={check} onCancel={back} /> : null}
 
-            <Pressable
-              onPress={onImport}
-              disabled={!valid || busy}
-              accessibilityRole="button"
-              className={`min-h-14 flex-1 items-center justify-center rounded-control border-[3px] border-ink py-3 ${
-                valid ? 'bg-action' : 'bg-chip opacity-50'
-              }`}>
-              <Text
-                className={`text-sm font-black tracking-wide ${
-                  valid ? 'text-action-ink' : 'text-ink/60'
-                }`}>
-                {valid ? `IMPORT WEEK ${stage.plan.week}` : 'IMPORT PLAN'}
-              </Text>
-            </Pressable>
-          </View>
+          {result?.kind === 'cut-short' ? (
+            <View style={{ gap: 8 }}>
+              <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
+                {result.lastDay != null ? `It stops in the middle of Day ${result.lastDay}…` : 'It stops before the first day…'}
+              </Txt>
+              <Txt size={15} tone="ink" style={{ lineHeight: 22.5 }}>
+                The plan itself may be fine: copy the whole message again, from the first <Text style={MONO}>{'{'}</Text> to the last{' '}
+                <Text style={MONO}>{'}'}</Text>.
+              </Txt>
+              <Button variant="outline" label="Paste again" onPress={pasteAgain} height={52} style={{ paddingHorizontal: 16 }} />
+            </View>
+          ) : null}
+
+          {result?.kind === 'wrong' ? <Problems issues={result.issues} onBack={back} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <Dialog
-        visible={showFormat}
-        onDismiss={() => setShowFormat(false)}
-        title="Expected format"
-        supportingText="A plan is JSON with one or more days, numbered 1 to N with no gaps. Each exercise names a patternId from the movement library."
-        actions={[{ label: 'Got it', onPress: () => setShowFormat(false) }]}>
-        {/* A share of the screen rather than a fixed height; the dialog around it is
-            already capped at 85%. */}
-        <ScrollView
-          style={{ maxHeight: windowHeight * 0.3 }}
-          className="rounded-control border-[2.5px] border-ink bg-chip"
-          nestedScrollEnabled
-          showsVerticalScrollIndicator
-          contentContainerStyle={{ padding: 12 }}>
-          <Text className="text-xs text-ink/70" style={{ fontFamily: mono }}>
-            {EXAMPLE}
-          </Text>
-        </ScrollView>
-
-        <Text className="text-xs font-medium text-ink/60">
-          targetWeightKg may be null for bodyweight and cardio work. targetReps is text, so
-          &quot;12-15&quot;, &quot;10&quot; and &quot;45s&quot; are all fine.
-        </Text>
-      </Dialog>
     </SafeAreaView>
   );
 }
 
-function SourceButton({
-  label,
-  hint,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  hint: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      className={`flex-1 gap-0.5 rounded-control border-[3px] border-ink bg-surface p-4 ${
-        disabled ? 'opacity-50' : ''
-      }`}>
-      <Text className="font-black text-ink">{label}</Text>
-      <Text className="text-[11px] font-bold text-ink/50">{hint}</Text>
-    </Pressable>
-  );
-}
+/**
+ * The plan as it will be, and what the server says about it. It can be used once the
+ * server has checked it: with no answer, or a refusal, there is nothing to store it on.
+ */
+function Preview({ plan, check, onCancel }: { plan: Plan; check: ReturnType<typeof useCheckPlan>; onCancel: () => void }) {
+  const navigation = useNavigation();
+  const { tokens, color } = useLook();
+  const weeks = useWeeks();
+  const put = usePutPlan();
 
-/** What you're about to import, before it overwrites anything. */
-function PlanPreview({ plan, known }: { plan: Plan; known: number[] }) {
-  const totalExercises = plan.days.reduce((n, d) => n + d.exercises.length, 0);
-  const overwrites = known.includes(plan.week);
+  const exists = weeks.data?.weeks.some((w) => w.week === plan.week) ?? false;
+  const checked = check.isSuccess;
+
+  const use = async () => {
+    try {
+      await put.mutateAsync(plan);
+      navigation.navigate('Tabs', { screen: 'Week' });
+    } catch {
+      // Shown from `put.error`; the phone's plan is as it was.
+    }
+  };
 
   return (
-    <RackPanel className="gap-3 p-4" offset={3}>
-      <View className="flex-row items-center justify-between">
-        <Text className="text-lg font-black text-ink">
-          Week {plan.week} · {plan.phase}
-        </Text>
-        <View className="rounded-full border-[2.5px] border-ink bg-state px-2 py-0.5">
-          <Text className="text-[10px] font-black tracking-wider text-ink">✓ VALID</Text>
-        </View>
-      </View>
-
-      <Text className="text-xs font-medium text-ink/60">
-        {plan.days.length} days · {totalExercises} exercises · generated {plan.generatedAt}
-      </Text>
-
-      <View className="gap-0.5">
+    <View style={{ gap: 10 }}>
+      <Txt accessibilityRole="header" weight={700} size={20} tone="ink">
+        {`Week ${plan.week} · ${weekKind(plan.phase) ?? plan.phase} · ${plural(plan.days.length, 'training day')}`}
+      </Txt>
+      <View>
         {plan.days.map((day) => (
-          <View key={day.dayNumber} className="flex-row items-center gap-2">
-            <Text className="flex-1 text-sm font-medium text-ink" numberOfLines={1}>
-              Day {day.dayNumber} · {day.label}
-            </Text>
-            <Text className="text-xs font-bold text-ink/50">{day.exercises.length}</Text>
+          <View
+            key={day.dayNumber}
+            style={{ minHeight: 40, ...sepLineStyle(tokens, color('rule')) }}
+            className="flex-row items-center">
+            <Txt num size={15} tone="inkMuted" style={{ width: 32 }}>{day.dayNumber}</Txt>
+            <Txt numberOfLines={1} weight={600} size={15} tone="ink" className="flex-1">
+              {day.label}
+            </Txt>
+            <Txt size={15} tone="inkMuted">{plural(day.exercises.length, 'exercise')}</Txt>
           </View>
         ))}
       </View>
 
-      {overwrites ? (
-        <Text className="text-xs font-bold text-action">
-          ⚠ You already have a week {plan.week}. Importing replaces its plan — anything you logged
-          against it is kept.
-        </Text>
+      <View style={{ gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: tokens.r, backgroundColor: color('surfaceStrong') }}>
+        {exists ? (
+          <Txt {...BODY}>{`This replaces Week ${plan.week}'s plan. Anything you logged against it is kept, marked off-plan.`}</Txt>
+        ) : null}
+        <Findings check={check} />
+      </View>
+
+      {put.error ? (
+        <Txt accessibilityRole="alert" weight={600} size={15} tone="changed" style={{ lineHeight: 22 }}>
+          {saveFailure(put.error)}
+        </Txt>
       ) : null}
-    </RackPanel>
+
+      <Pair
+        back={{ label: 'Cancel', onPress: onCancel, disabled: put.isPending }}
+        go={{
+          label: put.isPending ? 'Saving…' : 'Use this plan',
+          onPress: use,
+          disabled: !checked || put.isPending,
+          accessibilityState: { busy: put.isPending },
+        }}
+      />
+    </View>
   );
 }
 
-function IssueList({ reason, issues }: { reason: ParseFailure; issues: ValidationIssue[] }) {
-  // Malformed text isn't worth itemising (a parser's "Unexpected end of input" says
-  // nothing useful); for a schema mismatch, naming the field is the point.
-  const shown = reason === 'malformed' ? [] : issues.slice(0, 8);
+/** The server's words about the plan: still being asked, what it found, or why there is no answer. */
+function Findings({ check }: { check: ReturnType<typeof useCheckPlan> }) {
+  if (check.isPending) return <Txt {...BODY}>Checking the plan with the server…</Txt>;
+
+  if (check.isError) {
+    const e = check.error;
+    // No answer, or one that isn't the server's: nothing to store it on yet.
+    const silent = !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.code === 'bad_response';
+    return (
+      <Txt {...BODY}>
+        {silent
+          ? "The server can't be reached, so this plan can't be used yet. You can use it once the server is reachable."
+          : `The server won't take this plan: ${e.message}`}
+      </Txt>
+    );
+  }
+
+  const findings = check.data?.findings ?? [];
+  if (findings.length === 0) return <Txt {...BODY}>The server&apos;s checks found nothing to flag.</Txt>;
+  return (
+    <View style={{ gap: 8 }}>
+      {findings.slice(0, SHOWN).map((f, i) => (
+        <Finding key={i} finding={f} />
+      ))}
+      {findings.length > SHOWN ? <Txt {...BODY}>{`and ${findings.length - SHOWN} more`}</Txt> : null}
+    </View>
+  );
+}
+
+function Finding({ finding }: { finding: PlanFinding }) {
+  const { color } = useLook();
+  return (
+    <View style={{ gap: 2 }}>
+      <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{`${finding.severity} · ${finding.where}`}</Text>
+      <Txt {...BODY}>{finding.message}</Txt>
+    </View>
+  );
+}
+
+/** A plan that is wrong: its problems by path, and every one of them to send back to the coach. */
+function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () => void }) {
+  const { tokens, color } = useLook();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copyAll = async () => {
+    await Clipboard.setStringAsync(issues.map((i) => `${i.path}: ${i.message}`).join('\n'));
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 3000);
+  };
 
   return (
-    <RackPanel className="gap-3 border-l-[10px] p-4" offset={3}>
-      <View className="gap-0.5">
-        <Text className="text-lg font-black text-ink">Incorrect format</Text>
-        <Text className="text-xs font-medium text-ink/60">
-          {reason === 'malformed'
-            ? "That isn't valid JSON — the paste may have been cut short. Nothing was imported."
-            : 'The JSON is valid, but these fields are wrong. Nothing was imported.'}
-        </Text>
+    <View style={{ gap: 8 }}>
+      <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
+        The paste is complete, but the plan is wrong
+      </Txt>
+      <Txt {...BODY} tone="inkMuted">{`${plural(issues.length, 'problem')}. This is the coach's to fix: send these back.`}</Txt>
+      <View>
+        {issues.slice(0, SHOWN).map((issue, i) => (
+          <View
+            key={i}
+            style={{ gap: 2, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}>
+            <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{issue.path}</Text>
+            <Txt size={15} tone="ink">{issue.message}</Txt>
+          </View>
+        ))}
+        {issues.length > SHOWN ? (
+          <Txt size={15} tone="inkMuted" style={{ paddingVertical: 10 }}>{`and ${issues.length - SHOWN} more`}</Txt>
+        ) : null}
       </View>
+      <Pair
+        back={{ label: 'Back', onPress: onBack }}
+        go={{ label: copied ? 'Copied' : `Copy all ${issues.length} for the coach`, onPress: copyAll }}
+      />
+    </View>
+  );
+}
 
-      {shown.length ? (
-        <View className="gap-2">
-          {shown.map((issue, i) => (
-            <View key={i} className="gap-1">
-              <View className="self-start rounded border-[2px] border-ink bg-action px-1.5 py-0.5">
-                <Text className="text-[10px] font-bold text-action-ink" style={{ fontFamily: mono }}>
-                  {issue.path}
-                </Text>
-              </View>
-              <Text className="text-sm font-medium text-ink">{issue.message}</Text>
-            </View>
-          ))}
+type PairButton = { label: string; onPress: () => void; disabled?: boolean; accessibilityState?: AccessibilityState };
 
-          {issues.length > shown.length ? (
-            <Text className="text-xs font-medium text-ink/60">
-              …and {issues.length - shown.length} more.
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-    </RackPanel>
+/** The quieter way back, and the way on across the rest. */
+function Pair({ back, go }: { back: PairButton; go: PairButton }) {
+  return (
+    <View style={{ gap: 8 }} className="flex-row">
+      <Button variant="outline" kind="back" {...back} />
+      <Button variant="primary" kind="main" {...go} className="flex-1" />
+    </View>
   );
 }

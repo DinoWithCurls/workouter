@@ -1,12 +1,24 @@
 import { z } from 'zod';
 
-import { IMPLEMENT_IDS, PATTERN_IDS } from '@/data';
+import { implementIds, patternIds } from '@/data';
 
-export const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
+/**
+ * How a set of sets felt, as the exported log spells it. "couldn't complete" is an
+ * outcome, not a feeling; it is here because the exported log carries it as a
+ * difficulty, and the planner reads that format.
+ */
+const DIFFICULTIES = ['easy', 'moderate', 'hard', "couldn't complete"] as const;
 
-const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
-  message: `unknown patternId — must be one of the ${PATTERN_IDS.length} ids in the bundled movement library`,
+/** How it felt, as the app asks it and the server stores it. */
+export const FEELINGS = ['easy', 'moderate', 'hard'] as const;
+export type Feeling = (typeof FEELINGS)[number];
+
+/** How an exercise ended, as the server stores it. */
+export const OUTCOMES = ['completed', 'incomplete', 'skipped'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+const patternId = z.string().refine((id) => patternIds().includes(id), {
+  message: `unknown patternId — must be one of the ${patternIds().length} ids in the movement library`,
 });
 
 /**
@@ -16,7 +28,10 @@ const patternId = z.string().refine((id) => PATTERN_IDS.includes(id), {
  * unknown pairing would fail on minor planner/library drift, whereas the UI can
  * fall back to the movement's default.
  */
-const implementId = z.enum(IMPLEMENT_IDS).optional();
+const implementId = z
+  .string()
+  .refine((id) => implementIds().includes(id), { message: 'unknown implement — must be one the gym profile lists' })
+  .optional();
 
 /* ---------------------------------------------------------------- Plan JSON */
 
@@ -45,6 +60,11 @@ const PlanExerciseSchema = z.object({
 const PlanDaySchema = z.object({
   dayNumber: z.number().int().positive(),
   label: z.string(),
+  /**
+   * The day's type ("push", "pull", "legs"), when the plan came from the server,
+   * which knows it from the split. A pasted plan has only the label.
+   */
+  type: z.string().optional(),
   exercises: z.array(PlanExerciseSchema).min(1),
 });
 
@@ -68,6 +88,7 @@ const PlanSchema = z.object({
 });
 
 export type Plan = z.infer<typeof PlanSchema>;
+export type PlanDay = z.infer<typeof PlanDaySchema>;
 export type PlanExercise = z.infer<typeof PlanExerciseSchema>;
 
 /* ----------------------------------------------------------------- Log JSON */
@@ -97,6 +118,11 @@ const LogExerciseSchema = z.object({
    */
   performedOrder: z.number().int().positive().optional(),
   completed: z.boolean().optional(),
+  /**
+   * Done in the gym without the plan asking for it: something extra, or in place of a
+   * planned exercise whose machine was busy. It has no target.
+   */
+  unplanned: z.boolean().optional(),
   /**
    * Set when an exercise is marked done with no sets recorded against it.
    * `completed` and `setsLogged` are independent, and progression reads
@@ -141,9 +167,9 @@ export type ValidationIssue = { path: string; message: string };
  * - `schema`: it parsed as JSON but the plan is wrong. The planner fixes this, so
  *   the app offers to hand the errors back.
  */
-export type ParseFailure = 'malformed' | 'schema';
+type ParseFailure = 'malformed' | 'schema';
 
-export type ParseResult<T> =
+type ParseResult<T> =
   | { ok: true; value: T }
   | { ok: false; reason: ParseFailure; issues: ValidationIssue[] };
 

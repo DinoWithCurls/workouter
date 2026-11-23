@@ -1,4 +1,4 @@
-import raw from './gym-profile.json';
+import type { Library } from '@/api/schema';
 
 /**
  * How a movement can be loaded in this gym.
@@ -14,19 +14,13 @@ import raw from './gym-profile.json';
  * Free Olympic bars are unreliably marked, so they stay uncounted and 0 means the
  * empty bar. The Smith carriage offsets its bar entirely, so plate weight is the
  * load and 0 is a real entry.
+ *
+ * Ids are plain strings: the library only grows, and the server's list is the one
+ * that counts.
  */
-export type ImplementId =
-  | 'dumbbell'
-  | 'pin_stack'
-  | 'plate_loaded'
-  | 'barbell'
-  | 'smith_bar'
-  | 'ez_bar'
-  | 'assist_stack'
-  | 'bodyweight'
-  | 'cardio';
+export type ImplementId = string;
 
-export type Implement = {
+type Implement = {
   /** Column header over the weight stepper. Says what the number *means*. */
   label: string;
   basis: string;
@@ -37,26 +31,35 @@ export type Implement = {
    * deliberately no ceiling: a guessed one would silently cap progression.
    */
   rungs: number[];
+  /** 0 when nothing lies beyond the last rung. */
   beyondStep: number;
   /** True when a bigger number makes the movement easier, e.g. an assistance stack. */
   inverted?: boolean;
 };
 
-const IMPLEMENTS = raw.implements as Record<ImplementId, Implement>;
-const MOVEMENTS = raw.movements as Record<string, ImplementId[]>;
+let implementsById: Record<ImplementId, Implement> = {};
+let loadingOf: Record<string, ImplementId[]> = {};
+
+/** Takes the gym's implements and which movement uses which from a library. */
+export function holdGymProfile(lib: Library) {
+  implementsById = Object.fromEntries(
+    Object.entries(lib.implements).map(([id, i]) => [id, { ...i, beyondStep: i.beyondStep ?? 0 }]),
+  );
+  loadingOf = Object.fromEntries(lib.movements.map((m) => [m.id, m.implements]));
+}
 
 /** Every implement this gym has, for schema validation and pickers. */
-export const IMPLEMENT_IDS = Object.keys(IMPLEMENTS) as ImplementId[];
+export const implementIds = (): ImplementId[] => Object.keys(implementsById);
 
-export const getImplement = (id: ImplementId): Implement => IMPLEMENTS[id];
+export const getImplement = (id: ImplementId): Implement => implementsById[id];
 
 /** Every way this movement can be loaded here. First is the default. */
 export function implementsFor(movementId: string): ImplementId[] {
-  return MOVEMENTS[movementId] ?? [];
+  return loadingOf[movementId] ?? [];
 }
 
 export function defaultImplementFor(movementId: string): ImplementId | undefined {
-  return MOVEMENTS[movementId]?.[0];
+  return loadingOf[movementId]?.[0];
 }
 
 export const isLoaded = (id: ImplementId) => id !== 'cardio';
@@ -65,7 +68,7 @@ export const isLoaded = (id: ImplementId) => id !== 'cardio';
 
 const lastRung = (i: Implement) => i.rungs[i.rungs.length - 1];
 
-/** The rung at or immediately above `value`. Unbounded above. */
+/** The rung at or immediately above `value`, in `beyondStep`s past the last rung; the last rung when there are none. */
 export function rungAtOrAbove(implement: ImplementId, value: number): number {
   const i = getImplement(implement);
   const listed = i.rungs.find((r) => r >= value);
@@ -108,7 +111,8 @@ export function prevRung(implement: ImplementId, value: number): number {
  * The nearest weight that actually exists, so a plan or log never contains a
  * weight the gym does not own (e.g. a 5.5 kg dumbbell).
  *
- * Ties round down: lighter is never dangerous, heavier can be.
+ * Ties go to the easier side: lighter is never dangerous, heavier can be. On a stack
+ * that helps (`inverted`), easier is the bigger number.
  */
 export function snapToRung(implement: ImplementId, value: number): number {
   const i = getImplement(implement);
@@ -118,54 +122,10 @@ export function snapToRung(implement: ImplementId, value: number): number {
   if (above === value) return value;
 
   const below = prevRung(implement, above);
-  return value - below <= above - value ? below : above;
-}
-
-/**
- * A stretch of the ladder around `value`: the rungs the Rung control draws.
- *
- * The window may come back short. Both ends of a ladder can clamp (`prevRung` stops
- * at the lightest weight, and `cardio` has `beyondStep: 0`), so a loop that trusted
- * them to keep moving would emit repeated rungs. Stopping instead makes the bottom
- * of the rack look like the bottom of the rack, and keeps the current rung centred.
- *
- * `currentIndex` saves callers from searching for the centre with `indexOf` on
- * floats they did not compute.
- */
-export type RungWindow = {
-  /** Ascending, distinct, always containing the snapped value. */
-  rungs: number[];
-  /** Where the snapped value sits in `rungs`. Never -1. */
-  currentIndex: number;
-};
-
-export function rungWindow(
-  implement: ImplementId,
-  value: number,
-  before: number,
-  after: number,
-): RungWindow {
-  const centre = snapToRung(implement, value);
-
-  const below: number[] = [];
-  let cursor = centre;
-  for (let i = 0; i < Math.max(0, before); i++) {
-    const next = prevRung(implement, cursor);
-    if (next >= cursor) break; // bottom of the rack
-    below.unshift(next);
-    cursor = next;
-  }
-
-  const above: number[] = [];
-  cursor = centre;
-  for (let i = 0; i < Math.max(0, after); i++) {
-    const next = nextRung(implement, cursor);
-    if (next <= cursor) break; // no ladder above (an unloaded implement)
-    above.push(next);
-    cursor = next;
-  }
-
-  return { rungs: [...below, centre, ...above], currentIndex: below.length };
+  const toBelow = value - below;
+  const toAbove = above - value;
+  if (toBelow !== toAbove) return toBelow < toAbove ? below : above;
+  return i.inverted ? above : below;
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;

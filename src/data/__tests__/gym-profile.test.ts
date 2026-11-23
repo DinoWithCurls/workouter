@@ -1,4 +1,7 @@
-import { PATTERN_IDS } from '../movement-library';
+import type { Library } from '@/api/schema';
+import fixture from '../__fixtures__/library.json';
+import { setLibrary } from '..';
+import { patternIds } from '../movement-library';
 import {
   defaultImplementFor,
   getImplement,
@@ -7,13 +10,12 @@ import {
   nextRung,
   prevRung,
   rungAtOrAbove,
-  rungWindow,
   snapToRung,
 } from '../gym-profile';
 
 describe('gym profile — every movement can be loaded', () => {
   it('says how every movement in the library is loaded', () => {
-    const missing = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
+    const missing = patternIds().filter((id) => implementsFor(id).length === 0);
     expect(missing).toEqual([]);
   });
 
@@ -42,7 +44,7 @@ describe('gym profile — every movement can be loaded', () => {
     // that says what the number means; without it a set can be logged against the
     // wrong basis. `cardio` is deliberately unlabelled: there is no weight to describe
     // and the card skips the row via `isLoaded`.
-    const unlabelled = PATTERN_IDS.filter((id) =>
+    const unlabelled = patternIds().filter((id) =>
       implementsFor(id)
         .filter(isLoaded)
         .some((imp) => !getImplement(imp).label?.trim()),
@@ -119,6 +121,12 @@ describe('pin stacks and plates — 5kg rungs everywhere', () => {
     expect(snapToRung('pin_stack', 27.5)).toBe(25); // dead centre — see the tie rule
     expect(snapToRung('pin_stack', 26)).toBe(25);
     expect(snapToRung('pin_stack', 29)).toBe(30);
+  });
+
+  it('breaks a tie on the assist stack toward more help', () => {
+    expect(snapToRung('assist_stack', 11.25)).toBe(15);
+    expect(snapToRung('assist_stack', 11)).toBe(7.5);
+    expect(snapToRung('assist_stack', 12)).toBe(15);
   });
 
   it('never selects less than the lightest pin setting', () => {
@@ -198,9 +206,12 @@ describe('three bars, because one implement could not describe them', () => {
 });
 
 describe('assist stack — the one ladder that runs backwards', () => {
-  it('is a normal 5kg ladder mechanically', () => {
-    expect(nextRung('assist_stack', 30)).toBe(35);
-    expect(prevRung('assist_stack', 30)).toBe(25);
+  it('is the machine\'s 7.5kg ladder, ending at 97.5', () => {
+    expect(nextRung('assist_stack', 60)).toBe(67.5);
+    expect(prevRung('assist_stack', 60)).toBe(52.5);
+    expect(nextRung('assist_stack', 97.5)).toBe(97.5);
+    expect(prevRung('assist_stack', 7.5)).toBe(7.5);
+    expect(snapToRung('assist_stack', 65)).toBe(67.5);
   });
 
   it('is flagged inverted, so progress means going DOWN it', () => {
@@ -231,54 +242,39 @@ describe('snapToRung — only weights that exist', () => {
   });
 });
 
-describe('rungWindow — the stretch of rack the ladder draws', () => {
-  it('centres on the current rung and reports where it is', () => {
-    const { rungs, currentIndex } = rungWindow('dumbbell', 10, 2, 2);
 
-    expect(rungs).toEqual([5, 7.5, 10, 12.5, 15]);
-    expect(currentIndex).toBe(2);
-    expect(rungs[currentIndex]).toBe(10);
+describe('the library the app holds', () => {
+  const library = fixture as Library;
+  afterEach(() => setLibrary(library));
+
+  it('is where the ladders come from: a changed one changes the steps', () => {
+    expect(nextRung('assist_stack', 60)).toBe(67.5);
+
+    setLibrary({
+      ...library,
+      implements: {
+        ...library.implements,
+        assist_stack: { ...library.implements.assist_stack, rungs: [10, 20, 60, 80], beyondStep: 10 },
+      },
+    });
+
+    expect(nextRung('assist_stack', 60)).toBe(80);
+    expect(nextRung('assist_stack', 80)).toBe(90);
+    expect(prevRung('assist_stack', 60)).toBe(20);
   });
 
-  it('snaps a weight that does not exist before drawing anything', () => {
-    // Otherwise the ladder would render a tick for 5.5kg, a weight that does not exist.
-    const { rungs, currentIndex } = rungWindow('dumbbell', 5.5, 1, 1);
-
-    expect(rungs).toEqual([3, 5, 7.5]);
-    expect(rungs[currentIndex]).toBe(5);
+  it('reads no step beyond the last rung as none', () => {
+    expect(library.implements.assist_stack.beyondStep).toBeNull();
+    expect(nextRung('assist_stack', 97.5)).toBe(97.5);
   });
 
-  it('crosses the seam where the dumbbell ladder changes gear', () => {
-    expect(rungWindow('dumbbell', 17.5, 2, 3).rungs).toEqual([12.5, 15, 17.5, 20, 25, 30]);
-  });
+  it('is where the ways of loading a movement come from', () => {
+    setLibrary({
+      ...library,
+      movements: library.movements.map((m) => (m.id === 'bicep_curl' ? { ...m, implements: ['pin_stack', 'dumbbell'] } : m)),
+    });
 
-  it('comes back SHORT at the bottom of the rack instead of repeating it', () => {
-    // prevRung clamps: walked naively it yields 2.5, 2.5, 2.5 and the ladder would
-    // draw three ticks where the gym owns one pair.
-    const { rungs, currentIndex } = rungWindow('dumbbell', 2.5, 3, 2);
-
-    expect(rungs).toEqual([2.5, 3, 5]);
-    expect(currentIndex).toBe(0);
-  });
-
-  it('comes back short at the bottom of a single-rung stack too', () => {
-    const { rungs, currentIndex } = rungWindow('pin_stack', 5, 4, 2);
-
-    expect(rungs).toEqual([5, 10, 15]);
-    expect(currentIndex).toBe(0);
-  });
-
-  it('stops upward as well, on an implement with no ladder above', () => {
-    // cardio is rungs [0] with beyondStep 0, so nextRung stands still; the upward walk
-    // must guard the clamp like the downward one.
-    expect(rungWindow('cardio', 0, 2, 3)).toEqual({ rungs: [0], currentIndex: 0 });
-  });
-
-  it('keeps climbing above the listed rungs, since the rack has no ceiling', () => {
-    expect(rungWindow('plate_loaded', 60, 2, 2).rungs).toEqual([50, 55, 60, 65, 70]);
-  });
-
-  it('asked for nothing either side, returns just where you are', () => {
-    expect(rungWindow('dumbbell', 12.5, 0, 0)).toEqual({ rungs: [12.5], currentIndex: 0 });
+    expect(implementsFor('bicep_curl')).toEqual(['pin_stack', 'dumbbell']);
+    expect(defaultImplementFor('bicep_curl')).toBe('pin_stack');
   });
 });

@@ -1,10 +1,8 @@
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { render, type RenderOptions } from '@testing-library/react-native';
+import { act, render, type RenderOptions } from '@testing-library/react-native';
 import React from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 
-import { ColourwayProvider } from '@/theme/colourway';
+import { LookProvider } from '@/theme/look';
 
 /**
  * A phone's worth of insets. Without `initialMetrics` the provider waits for a native
@@ -18,18 +16,12 @@ const METRICS: Metrics = {
 };
 
 /**
- * Render a component with the providers the app gives it, in the same order as
- * `App.tsx` (the order matters):
- *
- * - `ColourwayProvider` paints the palette variables, and `useColourway` throws
- *   outside it.
- * - `BottomSheetModalProvider` hosts sheet content through a portal that re-renders
- *   children at the host's position, so anything the sheet consumes must sit above
- *   it, as in the app.
+ * `LookProvider` paints the palette variables, and `useLook` throws outside it.
  *
  * `StoreProvider` is deliberately not here: components take data as props and reach
  * into the store only for actions, so tests that care about those mock
- * `@/store/store` and assert the calls.
+ * `@/store/store` and assert the calls. A test of the whole app uses
+ * `renderApp` from `@/test-app`.
  */
 export function renderWithProviders(
   ui: React.ReactElement,
@@ -39,16 +31,20 @@ export function renderWithProviders(
   // `getByText is not a function`); `fireEvent` is async too.
   return render(ui, {
     wrapper: ({ children }) => (
-      <GestureHandlerRootView>
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <ColourwayProvider>
-            <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
-          </ColourwayProvider>
-        </SafeAreaProvider>
-      </GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <LookProvider>{children}</LookProvider>
+      </SafeAreaProvider>
     ),
     ...options,
   });
+}
+
+/**
+ * Moves Jest's fake clock on by `ms` in steps, so the app renders between them as it
+ * does on a phone: a timer set by an effect can only start once that render is done.
+ */
+export async function advance(ms: number) {
+  for (let t = 0; t < ms; t += 250) await act(async () => jest.advanceTimersByTimeAsync(Math.min(250, ms - t)));
 }
 
 export * from '@testing-library/react-native';

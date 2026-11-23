@@ -1,75 +1,83 @@
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './global.css';
 
+import { apiToken } from '@/api/identity';
+import { ApiProvider } from '@/api/provider';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { Tabs } from '@/navigation/tabs';
+import { LibraryGate, useLibraryGate } from '@/components/library-gate';
+import { ReadyBanner } from '@/components/planning/ready-banner';
+import { Navigation } from '@/navigation/tabs';
+import { FirstRunGate } from '@/screens/first-run';
+import { PrefsProvider } from '@/store/prefs';
 import { StoreProvider, useStore } from '@/store/store';
-import { ColourwayProvider, useColourway } from '@/theme/colourway';
+import { PlanningProvider } from '@/sync/planning';
+import { ServerSync } from '@/sync/server-sync';
+import { LookProvider, useLook } from '@/theme/look';
 
 SplashScreen.preventAutoHideAsync();
 
+// The banner reads which screen is showing, and opens the plan from outside the navigator.
+const navigation = createNavigationContainerRef();
+
+// On a phone over USB, `adb reverse tcp:8080 tcp:8080` makes the Mac's API its localhost.
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+
 /**
- * The app root. Provider order is load-bearing; see the comment on
- * `BottomSheetModalProvider` below and `src/test-utils.tsx`, which mirrors this file.
+ * The app root. Provider order is load-bearing: everything below `ApiProvider` can
+ * read the API's cache, and `Shell` reads the store and the look. Nothing below
+ * `LibraryGate` renders until the movement library is held. `src/test-app.tsx` mirrors it.
  *
  * `SafeAreaProvider` is explicit because React Navigation does not mount one, and
  * every `useSafeAreaInsets` in the app reads through it.
  */
 export default function App() {
   return (
-    // Required by react-native-gesture-handler, and required outermost: the exercise
-    // sheet's drag-to-dismiss and swipe-between-lifts are gestures that silently
-    // never fire without this root.
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ErrorBoundary>
-          <ColourwayProvider>
-            <StoreProvider>
-              {/* Hosts the exercise sheet's portal; its position here matters two ways.
-
-                  Above the navigator: the sheet's container is then the full window,
-                  so there is no container-to-window offset to measure wrong.
-
-                  Below `StoreProvider` and `ColourwayProvider`: `@gorhom/portal`
-                  re-renders children at this position in the tree (it is not a React
-                  `createPortal`), so the sheet's contents see the context available
-                  here, not where `<ExerciseSheet>` is written. Any provider the sheet
-                  needs must be above this line. */}
-              <BottomSheetModalProvider>
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <ApiProvider baseUrl={API_URL} token={apiToken()}>
+          <LookProvider>
+            <PrefsProvider>
+              <StoreProvider>
                 <Shell />
-              </BottomSheetModalProvider>
-            </StoreProvider>
-          </ColourwayProvider>
-        </ErrorBoundary>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+              </StoreProvider>
+            </PrefsProvider>
+          </LookProvider>
+        </ApiProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
   );
 }
 
 function Shell() {
   const { ready } = useStore();
-  const { scheme, ready: colourwayReady } = useColourway();
+  const { scheme } = useLook();
+  const library = useLibraryGate();
 
   // Hold the splash until the stored plan and log are back from AsyncStorage, so the
-  // app never flashes an empty week. The colourway is gated the same way, otherwise a
-  // cold start paints the default palette for a frame and then corrects itself.
+  // app never flashes an empty week. So is the library: the cache is restored and a
+  // first read has answered, or failed.
   useEffect(() => {
-    if (ready && colourwayReady) SplashScreen.hideAsync();
-  }, [ready, colourwayReady]);
+    if (ready && library.status !== 'loading') SplashScreen.hideAsync();
+  }, [ready, library.status]);
 
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <NavigationContainer>
-        <Tabs />
-      </NavigationContainer>
+      <LibraryGate gate={library}>
+        <PlanningProvider>
+          <ServerSync />
+          <NavigationContainer ref={navigation}>
+            <Navigation />
+            <FirstRunGate navigation={navigation} />
+            <ReadyBanner navigation={navigation} />
+          </NavigationContainer>
+        </PlanningProvider>
+      </LibraryGate>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { DIAGRAM_PATTERN_IDS, hasDiagram } from '@/components/diagrams';
 import { implementsFor } from '../gym-profile';
-import { MOVEMENT_LIBRARY, PATTERN_IDS, getPattern } from '../movement-library';
+import { getPattern, movementLibrary, patternIds } from '../movement-library';
 
 describe('movement library', () => {
   // Per-muscle floors rather than a bare `length === N`, which passes just as happily
@@ -21,30 +21,30 @@ describe('movement library', () => {
   it.each(Object.entries(MIN_PER_MUSCLE))(
     'has enough %s movements to draw a varied week from (at least %i)',
     (muscle, min) => {
-      const found = MOVEMENT_LIBRARY.filter((m) => m.muscle === muscle);
+      const found = movementLibrary().filter((m) => m.muscle === muscle);
       expect(found.length).toBeGreaterThanOrEqual(min as number);
     },
   );
 
   it('can load every movement with an implement the gym actually has', () => {
     // A movement the gym profile can't load cannot carry a real weight.
-    const unloadable = PATTERN_IDS.filter((id) => implementsFor(id).length === 0);
+    const unloadable = patternIds().filter((id) => implementsFor(id).length === 0);
     expect(unloadable).toEqual([]);
   });
 
   it('has a diagram for every single pattern', () => {
     // A pattern without a diagram renders an empty card.
-    const missing = PATTERN_IDS.filter((id) => !hasDiagram(id));
+    const missing = patternIds().filter((id) => !hasDiagram(id));
     expect(missing).toEqual([]);
   });
 
   it('has no diagrams for patterns that do not exist', () => {
-    const orphans = DIAGRAM_PATTERN_IDS.filter((id) => !PATTERN_IDS.includes(id));
+    const orphans = DIAGRAM_PATTERN_IDS.filter((id) => !patternIds().includes(id));
     expect(orphans).toEqual([]);
   });
 
   it('gives every pattern a name, muscle, spot-it description and youtube link', () => {
-    for (const p of MOVEMENT_LIBRARY) {
+    for (const p of movementLibrary()) {
       expect(p.name).toBeTruthy();
       expect(p.muscle).toBeTruthy();
       expect(p.spotIt).toBeTruthy();
@@ -56,7 +56,7 @@ describe('movement library', () => {
     // The YouTube links are search URLs and can surface the wrong variant, so the
     // cues are what identify the right one. The default ROM variant's cues count
     // toward the total shown for a movement as it renders by default.
-    for (const p of MOVEMENT_LIBRARY) {
+    for (const p of movementLibrary()) {
       expect(Array.isArray(p.cues)).toBe(true);
       const defaultVariantCues = p.defaultRomVariant
         ? p.romVariants?.[p.defaultRomVariant]?.cues ?? []
@@ -71,7 +71,7 @@ describe('movement library', () => {
     // a different exercise upright (triceps) than leaning (chest), and the bike is
     // upright or recumbent on two frames. Cardio is logged in time, not load, so a
     // second pattern would buy no separate progression.
-    const withVariants = MOVEMENT_LIBRARY.filter((p) => p.romVariants);
+    const withVariants = movementLibrary().filter((p) => p.romVariants);
     expect(withVariants.map((p) => p.id)).toEqual(['dip', 'stationary_cycle']);
 
     // A default that is not in the variant map would render a chip pointing at nothing.
@@ -130,7 +130,7 @@ describe('movement library', () => {
     ];
 
     const offenders: string[] = [];
-    for (const pattern of MOVEMENT_LIBRARY) {
+    for (const pattern of movementLibrary()) {
       const texts = [
         ...pattern.cues,
         ...Object.values(pattern.romVariants ?? {}).flatMap((v) => v.cues),

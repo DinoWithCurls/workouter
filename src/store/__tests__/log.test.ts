@@ -1,15 +1,19 @@
 import { LogSchema, PlanExercise } from '@/schema';
 import { validPlan } from '@/schema/__fixtures__/plan';
 import {
+  addOffPlan,
   buildLogJson,
   emptyExerciseDraft,
   emptyWeekDraft,
+  endDay,
   ExerciseDraft,
   exerciseKey,
   findMissingDifficulty,
   isDayComplete,
+  isExerciseComplete,
+  normalizeWeekDraft,
   parseTargetReps,
-  setRowsFor,
+  unfinished,
   WeekDraft,
 } from '../log';
 
@@ -38,102 +42,48 @@ describe('parseTargetReps', () => {
   });
 });
 
-describe('setRowsFor — extra rows are empty, not logged sets', () => {
-  // "+ Add set" must not copy the previous set into the log: an extra row is an
-  // invitation to log, indistinguishable from a planned row not yet done, and is
-  // absent from draft.sets until ✓ is tapped.
+describe('drafts saved before the Logging screen', () => {
+  const stored = (exercise: Record<string, unknown>) =>
+    normalizeWeekDraft({ ...emptyWeekDraft(6), exercises: { [exerciseKey(1, 0)]: exercise } } as WeekDraft)
+      .exercises[exerciseKey(1, 0)];
 
-  it('adds an unlogged row when you ask for one beyond the plan', () => {
-    const rows = setRowsFor(lateralRaise, [], 1);
-
-    expect(rows).toHaveLength(4);
-    expect(rows[3].logged).toBe(false);
+  it("reads couldn't complete as an outcome, keeping the sets and the note", () => {
+    const sets = [{ weightKg: 60, reps: 8 }];
+    expect(
+      stored({ sets, completed: false, difficulty: "couldn't complete", notes: 'back tightened' }),
+    ).toEqual({ sets, outcome: 'incomplete', notes: 'back tightened' });
   });
 
-  it('prefills the extra row from the last real set, like any other row', () => {
-    const rows = setRowsFor(lateralRaise, [{ weightKg: 7.5, reps: 12 }], 1);
-
-    expect(rows).toHaveLength(4);
-    expect(rows[3]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
+  it('reads a ticked completed as the completed outcome', () => {
+    expect(stored({ sets: [], completed: true, notes: '' })).toEqual({ sets: [], outcome: 'completed', notes: '' });
   });
 
-  it('does not invent a set: three logged sets plus an extra row is still three sets', () => {
-    const logged = [
-      { weightKg: 5, reps: 15 },
-      { weightKg: 5, reps: 15 },
-      { weightKg: 5, reps: 15 },
-    ];
-    const rows = setRowsFor(lateralRaise, logged, 1);
-
-    expect(rows.filter((r) => r.logged)).toHaveLength(3);
-    expect(rows).toHaveLength(4);
+  it('keeps how it felt, and drops completed: false', () => {
+    expect(stored({ sets: [], completed: false, difficulty: 'hard', notes: '' })).toEqual({
+      sets: [],
+      difficulty: 'hard',
+      notes: '',
+    });
   });
 
-  it('ignores a negative extra count rather than dropping planned rows', () => {
-    expect(setRowsFor(lateralRaise, [], -2)).toHaveLength(3);
+  it('keeps everything else it held', () => {
+    const at = { firstLoggedAt: 5, restStartedAt: 6, implement: 'dumbbell', romVariant: 'flat' };
+    expect(stored({ sets: [], notes: 'x', ...at })).toEqual({ sets: [], notes: 'x', ...at });
+  });
+
+  it('leaves a draft already in the new shape as it is', () => {
+    const now = { sets: [{ weightKg: 5, reps: 12 }], outcome: 'skipped', difficulty: 'easy', notes: '' };
+    expect(stored(now)).toEqual(now);
   });
 });
 
-describe('setRowsFor — prefill and re-baselining', () => {
-  it('prefills every row from the plan target before anything is logged', () => {
-    const rows = setRowsFor(lateralRaise, []);
-
-    expect(rows).toHaveLength(3);
-    expect(rows.every((r) => r.weightKg === 5 && r.reps === 15)).toBe(true);
-    expect(rows.every((r) => r.logged === false)).toBe(true);
-  });
-
-  it('leaves the remaining rows on target when a set is logged exactly as planned', () => {
-    const rows = setRowsFor(lateralRaise, [{ weightKg: 5, reps: 15 }]);
-
-    expect(rows[0]).toEqual({ weightKg: 5, reps: 15, logged: true });
-    expect(rows[1]).toEqual({ weightKg: 5, reps: 15, logged: false });
-    expect(rows[2]).toEqual({ weightKg: 5, reps: 15, logged: false });
-  });
-
-  it('re-baselines the remaining rows when you go heavier than the plan', () => {
-    // Planned 5kg, actually pressed 7.5kg — the rest of the exercise should now
-    // expect 7.5kg, not keep suggesting the 5kg the plan hoped for.
-    const rows = setRowsFor(lateralRaise, [{ weightKg: 7.5, reps: 12 }]);
-
-    expect(rows[0]).toEqual({ weightKg: 7.5, reps: 12, logged: true });
-    expect(rows[1]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
-    expect(rows[2]).toEqual({ weightKg: 7.5, reps: 12, logged: false });
-  });
-
-  it('re-baselines downward when you go under the plan', () => {
-    const rows = setRowsFor(lateralRaise, [{ weightKg: 4, reps: 10 }]);
-
-    expect(rows[1]).toEqual({ weightKg: 4, reps: 10, logged: false });
-    expect(rows[2]).toEqual({ weightKg: 4, reps: 10, logged: false });
-  });
-
-  it('always baselines off the most recent set, not the first', () => {
-    const rows = setRowsFor(lateralRaise, [
-      { weightKg: 7.5, reps: 15 },
-      { weightKg: 7.5, reps: 11 }, // fatigue set in
-    ]);
-
-    expect(rows[2]).toEqual({ weightKg: 7.5, reps: 11, logged: false });
-  });
-
-  it('grows past the planned set count when you do extra sets', () => {
-    const rows = setRowsFor(lateralRaise, [
-      { weightKg: 5, reps: 15 },
-      { weightKg: 5, reps: 15 },
-      { weightKg: 5, reps: 15 },
-      { weightKg: 5, reps: 12 },
-    ]);
-
-    expect(rows).toHaveLength(4);
-    expect(rows.every((r) => r.logged)).toBe(true);
-  });
-
-  it('prefills bodyweight movements at zero rather than NaN', () => {
-    const plank: PlanExercise = validPlan.days[2].exercises[1]; // null weight, "45s"
-    const rows = setRowsFor(plank, []);
-
-    expect(rows[0]).toEqual({ weightKg: 0, reps: 45, logged: false });
+describe('isExerciseComplete', () => {
+  it('is done once every planned set is in, or once it has an outcome', () => {
+    const three = [1, 2, 3].map(() => ({ weightKg: 5, reps: 12 }));
+    expect(isExerciseComplete(lateralRaise, draftWith({ sets: three.slice(0, 2) }))).toBe(false);
+    expect(isExerciseComplete(lateralRaise, draftWith({ sets: three }))).toBe(true);
+    expect(isExerciseComplete(lateralRaise, draftWith({ outcome: 'skipped' }))).toBe(true);
+    expect(isExerciseComplete(lateralRaise, draftWith({ outcome: 'incomplete' }))).toBe(true);
   });
 });
 
@@ -144,14 +94,14 @@ describe('isDayComplete', () => {
   });
 
   it('is false until every exercise in the day is done', () => {
-    const d = draft({ [exerciseKey(1, 0)]: draftWith({ completed: true }) });
+    const d = draft({ [exerciseKey(1, 0)]: draftWith({ outcome: 'completed' }) });
     expect(isDayComplete(validPlan, d, 1)).toBe(false); // day 1 has two exercises
   });
 
   it('is true once every exercise in the day is completed', () => {
     const d = draft({
-      [exerciseKey(1, 0)]: draftWith({ completed: true }),
-      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+      [exerciseKey(1, 0)]: draftWith({ outcome: 'completed' }),
+      [exerciseKey(1, 1)]: draftWith({ outcome: 'completed' }),
     });
     expect(isDayComplete(validPlan, d, 1)).toBe(true);
   });
@@ -161,7 +111,7 @@ describe('isDayComplete', () => {
   });
 
   // The day and its exercise rows must agree about what "done" means: rows tick on
-  // `isExerciseComplete` (the flag or every planned set logged) and `isDayComplete`,
+  // `isItemDone` (swapped out, an outcome, or every planned set logged) and `isDayComplete`,
   // which `initialDayNumber` reads, uses the same definition.
   const threeSets = [
     { weightKg: 5, reps: 15 },
@@ -185,12 +135,12 @@ describe('isDayComplete', () => {
     expect(isDayComplete(validPlan, d, 1)).toBe(false);
   });
 
-  // The flag still stands on its own — that is how an exercise done *without*
+  // An outcome alone still counts — that is how an exercise done *without*
   // numbers gets recorded, which the Log schema names `completedWithoutSets`.
   it('still accepts the flag alone, for work done without numbers', () => {
     const d = draft({
       [exerciseKey(1, 0)]: draftWith({ sets: threeSets }),
-      [exerciseKey(1, 1)]: draftWith({ completed: true }),
+      [exerciseKey(1, 1)]: draftWith({ outcome: 'completed' }),
     });
     expect(isDayComplete(validPlan, d, 1)).toBe(true);
   });
@@ -237,7 +187,7 @@ describe('buildLogJson', () => {
             { weightKg: 5, reps: 15 },
             { weightKg: 5, reps: 13 },
           ],
-          completed: true,
+          outcome: 'completed',
           difficulty: 'moderate',
         }),
       },
@@ -252,7 +202,7 @@ describe('buildLogJson', () => {
   });
 
   describe('an exercise marked done with nothing logged against it', () => {
-    // `completed: true` with `setsLogged: []` and the work described in `notes` as
+    // `outcome: 'completed'` with `setsLogged: []` and the work described in `notes` as
     // prose. Progression reads `setsLogged`, so the exposure would be invisible while
     // the day reads as finished.
 
@@ -260,7 +210,7 @@ describe('buildLogJson', () => {
       const draft: WeekDraft = {
         ...emptyWeekDraft(3),
         exercises: {
-          [exerciseKey(1, 0)]: draftWith({ sets: [], completed: true, notes: 'did these on the machine' }),
+          [exerciseKey(1, 0)]: draftWith({ sets: [], outcome: 'completed', notes: 'did these on the machine' }),
         },
       };
 
@@ -277,7 +227,7 @@ describe('buildLogJson', () => {
       const draft: WeekDraft = {
         ...emptyWeekDraft(3),
         exercises: {
-          [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 12 }], completed: true }),
+          [exerciseKey(1, 0)]: draftWith({ sets: [{ weightKg: 5, reps: 12 }], outcome: 'completed' }),
         },
       };
 
@@ -291,7 +241,7 @@ describe('buildLogJson', () => {
       const draft: WeekDraft = {
         ...emptyWeekDraft(3),
         exercises: {
-          [exerciseKey(1, 0)]: draftWith({ sets: [], completed: false, notes: 'skipped, machine busy' }),
+          [exerciseKey(1, 0)]: draftWith({ sets: [], notes: 'skipped, machine busy' }),
         },
       };
 
@@ -431,14 +381,59 @@ describe('buildLogJson', () => {
     expect(log.days[0].exercises[0].setsLogged).toHaveLength(1);
   });
 
-  // Pain travels as difficulty + notes, which works for any joint.
+  describe('whether a planned exercise reads as finished', () => {
+    // Lateral raise is planned for 3 sets. The API and the planner read a row with no
+    // outcome from `completed`, so a full exercise must not export as unfinished just
+    // because Outcome was never tapped.
+    const sets = (n: number) => Array.from({ length: n }, () => ({ weightKg: 5, reps: 12 }));
+    const exported = (patch: Partial<ExerciseDraft>) =>
+      buildLogJson(validPlan, { ...emptyWeekDraft(3), exercises: { [exerciseKey(1, 0)]: draftWith(patch) } }, '2026-08-02').days[0]
+        .exercises[0];
+
+    it('is finished when every target set is logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(3) }).completed).toBe(true);
+    });
+
+    it('is finished when more than the target sets are logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(4) }).completed).toBe(true);
+    });
+
+    it('is not finished when fewer than the target sets are logged and no outcome was tapped', () => {
+      expect(exported({ sets: sets(2) }).completed).toBe(false);
+    });
+
+    it('is finished when you tapped completed, even with fewer sets than planned', () => {
+      expect(exported({ sets: sets(2), outcome: 'completed' }).completed).toBe(true);
+    });
+
+    it("is not finished when you tapped couldn't complete, even with every set logged", () => {
+      const exercise = exported({ sets: sets(3), outcome: 'incomplete' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBe("couldn't complete");
+    });
+
+    it("keeps how it felt over couldn't complete when both are set", () => {
+      const exercise = exported({ sets: sets(3), outcome: 'incomplete', difficulty: 'hard' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBe('hard');
+    });
+
+    it('is not finished when you tapped skipped, even with every set logged', () => {
+      const exercise = exported({ sets: sets(3), outcome: 'skipped' });
+      expect(exercise.completed).toBe(false);
+      expect(exercise.difficulty).toBeUndefined();
+    });
+  });
+
+  // Pain travels as "couldn't complete" plus notes, which works for any joint. The
+  // app records it as an outcome; the exported log calls it a difficulty.
   it('carries a bad exposure through as difficulty plus notes', () => {
     const draft: WeekDraft = {
       ...emptyWeekDraft(3),
       exercises: {
         [exerciseKey(3, 0)]: draftWith({
           sets: [{ weightKg: 60, reps: 8 }],
-          difficulty: "couldn't complete",
+          outcome: 'incomplete',
           notes: 'sharp pain on the way down, stopped early',
         }),
       },
@@ -513,5 +508,47 @@ describe('buildLogJson', () => {
 
     expect(log.days[0].exercises[0]).not.toHaveProperty('implement');
     expect(log.days[0].exercises[0]).not.toHaveProperty('romVariant');
+  });
+});
+
+describe('ending a day', () => {
+  const day1 = validPlan.days[0]; // Lateral Raise and Shrug, 3 sets each
+  const week = (exercises: WeekDraft['exercises']): WeekDraft => ({ ...emptyWeekDraft(3), exercises });
+  const sets = (n: number) => Array.from({ length: n }, () => ({ weightKg: 5, reps: 12 }));
+  const names = (items: { exercise: PlanExercise }[]) => items.map((i) => i.exercise.patternId);
+
+  it('keeps the sets of an exercise not done as couldn\'t finish, and skips one with none', () => {
+    const draft = week({ [exerciseKey(1, 0)]: draftWith({ sets: sets(2) }) });
+    const left = unfinished(day1, draft);
+    expect(names(left.incomplete)).toEqual(['lateral_raise']);
+    expect(names(left.skipped)).toEqual(['shrug']);
+
+    const ended = endDay(day1, draft);
+    expect(ended.exercises[exerciseKey(1, 0)]).toMatchObject({ outcome: 'incomplete', sets: sets(2) });
+    expect(ended.exercises[exerciseKey(1, 1)]).toMatchObject({ outcome: 'skipped', sets: [] });
+  });
+
+  it('leaves alone what is done, by an outcome or by every set', () => {
+    const draft = week({
+      [exerciseKey(1, 0)]: draftWith({ sets: sets(3) }),
+      [exerciseKey(1, 1)]: draftWith({ sets: sets(1), outcome: 'incomplete', difficulty: 'hard' }),
+    });
+    expect(endDay(day1, draft)).toEqual(draft);
+  });
+
+  it('leaves an exercise swapped out, and an off-plan one with no set, as they are', () => {
+    const base = addOffPlan(addOffPlan(emptyWeekDraft(3), 1, { patternId: 'cable_crunch', insteadOf: 1 }), 1, {
+      patternId: 'face_pull',
+    });
+    const draft = { ...base, exercises: { [exerciseKey(1, 0)]: draftWith({ sets: sets(3) }) } };
+    const left = unfinished(day1, draft);
+    expect(names(left.unstarted)).toEqual(['cable_crunch', 'face_pull']);
+    expect(left.skipped).toEqual([]);
+    expect(endDay(day1, draft)).toEqual(draft);
+  });
+
+  it('keeps what the lifter wrote on an exercise it skips', () => {
+    const draft = week({ [exerciseKey(1, 1)]: draftWith({ notes: 'shoulder twinge' }) });
+    expect(endDay(day1, draft).exercises[exerciseKey(1, 1)]).toMatchObject({ outcome: 'skipped', notes: 'shoulder twinge' });
   });
 });
