@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
-import { jobGone, keys, useJob, usePlanDays } from '@/api/query';
+import { jobGone, queryKeys, useJob, usePlanDays } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { JobStatus, Phase } from '@/api/schema';
 import { Dialog } from '@/components/ui/dialog';
@@ -12,11 +12,11 @@ import {
   dayNames,
   entryKey,
   jobLabel,
-  outcomeOf,
+  jobOutcomeOf,
   parseEntries,
-  type Entries,
-  type Entry,
-  type Outcome,
+  type PlanningEntries,
+  type PlanningEntry,
+  type JobOutcome,
 } from '@/store/planning';
 import { useStore } from '@/store/store';
 import { retrySends, useServerDays } from './server-sync';
@@ -38,7 +38,7 @@ export type Arrival = { week: number; day: number };
 type Started = { status: 'started' } | { status: 'busy' } | { status: 'refused'; text: string };
 
 type Planning = {
-  entries: Entries;
+  entries: PlanningEntries;
   /** Starts the planner on a day; `phase` is the kind of week, asked only when starting one. Day logs still waiting to be sent go first. */
   start: (week: number, day: number, phase?: Phase) => Promise<Started>;
   /** The day's result has been looked over: its line goes. */
@@ -61,13 +61,13 @@ const refusalText = (e: unknown) =>
 export function PlanningProvider({ children }: { children: React.ReactNode }) {
   const plan = usePlanDays();
   const [ready, setReady] = useState(false);
-  const [entries, setEntries] = useState<Entries>({});
+  const [entries, setEntries] = useState<PlanningEntries>({});
   // Read by the actions, which must see a change the moment it is made, not at the next render.
-  const latest = useRef<Entries>({});
+  const latest = useRef<PlanningEntries>({});
   const sending = useRef(new Set<string>());
   const listeners = useRef(new Set<(arrival: Arrival) => void>());
 
-  const change = useCallback((fn: (e: Entries) => Entries) => {
+  const change = useCallback((fn: (e: PlanningEntries) => PlanningEntries) => {
     latest.current = fn(latest.current);
     setEntries(latest.current);
   }, []);
@@ -75,7 +75,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   const { mutateAsync } = plan;
   /** Asks the server for the job; the key makes asking again the same job. */
   const ask = useCallback(
-    async (week: number, day: number, entry: Entry, before?: Entry): Promise<Started> => {
+    async (week: number, day: number, entry: PlanningEntry, before?: PlanningEntry): Promise<Started> => {
       const k = entryKey(week, day);
       sending.current.add(k);
       try {
@@ -103,7 +103,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       if (sending.current.has(k)) return { status: 'busy' };
       sending.current.add(k);
       retrySends();
-      const entry: Entry = { key: newKey(), startedAt: Date.now(), looked: false, ...(phase ? { phase } : {}) };
+      const entry: PlanningEntry = { key: newKey(), startedAt: Date.now(), looked: false, ...(phase ? { phase } : {}) };
       const before = latest.current[k];
       change((e) => ({ ...e, [k]: entry }));
       return ask(week, day, entry, before);
@@ -128,7 +128,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       const stored = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
-      let read: Entries = {};
+      let read: PlanningEntries = {};
       try {
         read = parseEntries(stored ? JSON.parse(stored) : null);
       } catch {
@@ -168,14 +168,14 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
  * a result that was already there (after a restart) is not an arrival; seeing a job
  * run and then end well is.
  */
-function Watch({ id, entry, onReady }: { id: string; entry: Entry; onReady: (week: number, day: number) => void }) {
+function Watch({ id, entry, onReady }: { id: string; entry: PlanningEntry; onReady: (week: number, day: number) => void }) {
   const qc = useQueryClient();
   const [week, day] = id.split(':').map(Number);
   const job = useJob(entry.job!, entry.startedAt);
   const gone = jobGone(job.error);
-  const kind = outcomeOf(job.data, day, gone).kind;
+  const kind = jobOutcomeOf(job.data, day, gone).kind;
   const known = job.data != null || gone;
-  const was = useRef<Outcome['kind']>(undefined);
+  const was = useRef<JobOutcome['kind']>(undefined);
 
   useEffect(() => {
     if (!known) return;
@@ -183,8 +183,8 @@ function Watch({ id, entry, onReady }: { id: string; entry: Entry; onReady: (wee
     was.current = kind;
     if (kind === 'running' || before === kind) return;
     // The planned day, or the new week, shows up in the lists.
-    qc.invalidateQueries({ queryKey: keys.weeks });
-    qc.invalidateQueries({ queryKey: keys.week(week) });
+    qc.invalidateQueries({ queryKey: queryKeys.weeks });
+    qc.invalidateQueries({ queryKey: queryKeys.week(week) });
     if (kind === 'ready' && before === 'running') onReady(week, day);
   }, [known, kind, qc, week, day, onReady]);
 
@@ -198,11 +198,11 @@ export function usePlanning(): Planning {
 }
 
 /** A day's job, read from the cache the watcher fills. No entry: nothing has been asked of the planner. */
-export function useJobOutcome(week: number, day: number): { entry: Entry | undefined; status: JobStatus | undefined; outcome: Outcome } {
+export function useJobOutcome(week: number, day: number): { entry: PlanningEntry | undefined; status: JobStatus | undefined; outcome: JobOutcome } {
   const { entries } = usePlanning();
   const entry = entries[entryKey(week, day)];
   const job = useJob(entry?.job ?? null, entry?.startedAt ?? 0);
-  return { entry, status: job.data, outcome: outcomeOf(job.data, day, jobGone(job.error)) };
+  return { entry, status: job.data, outcome: jobOutcomeOf(job.data, day, jobGone(job.error)) };
 }
 
 /**

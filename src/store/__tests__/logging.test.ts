@@ -26,7 +26,7 @@ import {
   weightChanged,
   weightDown,
   weightUp,
-  type Working,
+  type WheelValues,
 } from '../logging';
 
 const exercise = (patch: Partial<PlanExercise> = {}): PlanExercise => ({
@@ -145,7 +145,7 @@ describe('the wheels move along what exists', () => {
 });
 
 describe('the beads', () => {
-  const working: Working = { weightKg: 40, reps: 12 };
+  const working: WheelValues = { weightKg: 40, reps: 12 };
 
   it('shows every planned set, the next one as now', () => {
     expect(beads(3, [], working, null, lifted)).toEqual([

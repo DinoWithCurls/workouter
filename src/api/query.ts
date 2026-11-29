@@ -19,7 +19,7 @@ import { DayLog, Job, JobStatus, PlanCheck, Phase, Profile } from './schema';
  * registered here, since a function can't be saved to disk.
  */
 
-export const keys = {
+export const queryKeys = {
   weeks: ['weeks'] as const,
   week: (week: number) => ['week', week] as const,
   dayPlan: (week: number, day: number) => ['dayPlan', week, day] as const,
@@ -36,7 +36,7 @@ export type SaveDayLog = { week: number; day: number; log: DayLog };
 export type PlanDays = { week: number; days: number[]; idempotencyKey: string; phase?: Phase };
 
 /** Worth trying again as it is: no response, the server down, or asked to wait. */
-export const transient = (e: unknown) =>
+export const isTransient = (e: unknown) =>
   !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.status === 429;
 
 /**
@@ -47,7 +47,7 @@ export const transient = (e: unknown) =>
  * nothing logged on either side is lost.
  */
 export async function sendDayLog(client: Client, qc: QueryClient, { week, day, log }: SaveDayLog) {
-  const etag = qc.getQueryData<DayLogData>(keys.dayLog(week, day))?.etag;
+  const etag = qc.getQueryData<DayLogData>(queryKeys.dayLog(week, day))?.etag;
   let sent = log;
   let res: PutDayLogResult;
   try {
@@ -59,9 +59,9 @@ export async function sendDayLog(client: Client, qc: QueryClient, { week, day, l
     res = await client.putDayLog(week, day, sent, server?.etag);
   }
   const data: DayLogData = { log: sent, etag: res.etag };
-  qc.setQueryData(keys.dayLog(week, day), data);
-  qc.invalidateQueries({ queryKey: keys.week(week) });
-  qc.invalidateQueries({ queryKey: keys.weeks });
+  qc.setQueryData(queryKeys.dayLog(week, day), data);
+  qc.invalidateQueries({ queryKey: queryKeys.week(week) });
+  qc.invalidateQueries({ queryKey: queryKeys.weeks });
   return res.stored;
 }
 
@@ -82,19 +82,19 @@ export function makeQueryClient(client: Client): QueryClient {
         // A read stays fresh for 30 s; after that it is read again on focus.
         staleTime: 30_000,
         gcTime: 7 * 24 * 60 * 60 * 1000,
-        retry: (n, e) => transient(e) && n < 3,
+        retry: (n, e) => isTransient(e) && n < 3,
       },
     },
   });
   qc.setMutationDefaults(['dayLog'], {
     mutationFn: (v: SaveDayLog) => sendDayLog(client, qc, v),
-    retry: (n, e) => transient(e) && n < 5,
+    retry: (n, e) => isTransient(e) && n < 5,
   });
   qc.setMutationDefaults(['planDays'], {
     // The key travels in the variables, so a retried or resumed request reuses it.
     mutationFn: (v: PlanDays) => client.planDays(v.week, v.days, v.idempotencyKey, v.phase),
     // A 429 is a refusal with its own words (rate limit, budget): shown, not waited out.
-    retry: (n, e) => transient(e) && !(e instanceof ApiError && e.status === 429) && n < 3,
+    retry: (n, e) => isTransient(e) && !(e instanceof ApiError && e.status === 429) && n < 3,
   });
   return qc;
 }
@@ -110,37 +110,37 @@ export function useClient(): Client {
 
 export function useWeeks() {
   const client = useClient();
-  return useQuery({ queryKey: keys.weeks, queryFn: () => client.weeks() });
+  return useQuery({ queryKey: queryKeys.weeks, queryFn: () => client.weeks() });
 }
 
 export function useWeek(week: number) {
   const client = useClient();
-  return useQuery({ queryKey: keys.week(week), queryFn: () => client.week(week) });
+  return useQuery({ queryKey: queryKeys.week(week), queryFn: () => client.week(week) });
 }
 
 export function useDayPlan(week: number, day: number) {
   const client = useClient();
-  return useQuery({ queryKey: keys.dayPlan(week, day), queryFn: () => client.dayPlan(week, day) });
+  return useQuery({ queryKey: queryKeys.dayPlan(week, day), queryFn: () => client.dayPlan(week, day) });
 }
 
 export function useDayLog(week: number, day: number) {
   const client = useClient();
-  return useQuery<DayLogData>({ queryKey: keys.dayLog(week, day), queryFn: () => client.dayLog(week, day) });
+  return useQuery<DayLogData>({ queryKey: queryKeys.dayLog(week, day), queryFn: () => client.dayLog(week, day) });
 }
 
 export function useMovements(week: number, day: number, enabled = true) {
   const client = useClient();
-  return useQuery({ queryKey: keys.movements(week, day), queryFn: () => client.movements(week, day), enabled });
+  return useQuery({ queryKey: queryKeys.movements(week, day), queryFn: () => client.movements(week, day), enabled });
 }
 
 export function useProfile() {
   const client = useClient();
-  return useQuery({ queryKey: keys.profile, queryFn: () => client.profile() });
+  return useQuery({ queryKey: queryKeys.profile, queryFn: () => client.profile() });
 }
 
 export function useProfileView() {
   const client = useClient();
-  return useQuery({ queryKey: keys.profileView, queryFn: () => client.profileView() });
+  return useQuery({ queryKey: queryKeys.profileView, queryFn: () => client.profileView() });
 }
 
 /**
@@ -151,7 +151,7 @@ export function useProfileView() {
 export function useLibrary() {
   const client = useClient();
   return useQuery({
-    queryKey: keys.library,
+    queryKey: queryKeys.library,
     queryFn: () => client.library(),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -163,10 +163,10 @@ export const noProfile = (e: unknown) => e instanceof ApiError && e.status === 4
 
 /** The profile is now `next`: the cache holds it, and what is drawn from it is read again. */
 async function profileSaved(qc: QueryClient, next: Profile) {
-  qc.setQueryData(keys.profile, next);
+  qc.setQueryData(queryKeys.profile, next);
   await Promise.all([
-    qc.invalidateQueries({ queryKey: keys.profile }),
-    qc.invalidateQueries({ queryKey: keys.profileView }),
+    qc.invalidateQueries({ queryKey: queryKeys.profile }),
+    qc.invalidateQueries({ queryKey: queryKeys.profileView }),
   ]);
 }
 
@@ -236,8 +236,8 @@ export function usePutPlan() {
     mutationFn: (plan) => client.putPlan(plan.week, plan),
     onSuccess: async (_, plan) => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: keys.weeks }),
-        qc.invalidateQueries({ queryKey: keys.week(plan.week) }),
+        qc.invalidateQueries({ queryKey: queryKeys.weeks }),
+        qc.invalidateQueries({ queryKey: queryKeys.week(plan.week) }),
         qc.invalidateQueries({ queryKey: ['dayPlan', plan.week] }),
         qc.invalidateQueries({ queryKey: ['movements', plan.week] }),
       ]);
@@ -256,7 +256,7 @@ export const jobRefetch = (state: { data?: JobStatus; error: unknown }, since: n
 export function useJob(id: string | null, since: number) {
   const client = useClient();
   return useQuery({
-    queryKey: keys.job(id ?? ''),
+    queryKey: queryKeys.job(id ?? ''),
     queryFn: () => client.job(id!),
     enabled: id != null,
     refetchInterval: (q) => jobRefetch(q.state, since),
@@ -274,6 +274,6 @@ export function usePlanDays() {
   const qc = useQueryClient();
   return useMutation<Job, Error, PlanDays>({
     mutationKey: ['planDays'],
-    onSuccess: (_, v) => qc.invalidateQueries({ queryKey: keys.week(v.week) }),
+    onSuccess: (_, v) => qc.invalidateQueries({ queryKey: queryKeys.week(v.week) }),
   });
 }

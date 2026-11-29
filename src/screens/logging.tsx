@@ -33,7 +33,7 @@ import {
   dayTitle,
   equipmentLine,
   feelQuestion,
-  fw,
+  loadText,
   logButton,
   logValue,
   offPlanLabel,
@@ -324,7 +324,7 @@ function ExerciseHead({
         </Txt>
         {planMeasure.weighted && !offPlan ? (
           <Txt num weight={800} size={30} tone="ink" numberOfLines={1}>
-            {fw(exercise.targetWeightKg)}
+            {loadText(exercise.targetWeightKg)}
             <Txt weight={500} size={15} tone="inkMuted"> {planUnit}</Txt>
           </Txt>
         ) : null}
@@ -568,10 +568,10 @@ function Wheels({
       {measure.weighted && implement ? (
         <Wheel
           label="Weight"
-          value={fw(working.weightKg)}
+          value={loadText(working.weightKg)}
           unit={copy.unit}
-          above={fw(weightUp(implement, working.weightKg))}
-          below={below == null ? null : fw(below)}
+          above={loadText(weightUp(implement, working.weightKg))}
+          below={below == null ? null : loadText(below)}
           onUp={() => {
             setDirection((x) => ({ ...x, w: 'up' }));
             setWorking((w) => ({ ...w, weightKg: weightUp(implement, w.weightKg) }));

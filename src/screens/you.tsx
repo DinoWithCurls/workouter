@@ -18,7 +18,7 @@ import {
   profileRows,
   SCHEDULE_FIELDS,
   rightNowCards,
-  type Card,
+  type ProfileCard,
 } from '@/store/you';
 import { sepLineStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
@@ -240,7 +240,7 @@ const LONG = 140;
 type CardAction = { label: string; onPress: () => void };
 
 /** The buttons a card carries: what can be done to the entry it stands for. */
-function cardActions(card: Card, open: (e: Edit) => void): CardAction[] {
+function cardActions(card: ProfileCard, open: (e: Edit) => void): CardAction[] {
   const t = card.target;
   if (!t) return [];
   if (t.kind === 'issue')
@@ -252,7 +252,7 @@ function cardActions(card: Card, open: (e: Edit) => void): CardAction[] {
   return [{ label: 'Allow it again', onPress: () => open({ kind: 'allow', patternId: t.id }) }];
 }
 
-function ConstraintCard({ card, actions = [] }: { card: Card; actions?: CardAction[] }) {
+function ConstraintCard({ card, actions = [] }: { card: ProfileCard; actions?: CardAction[] }) {
   const { tokens, color } = useLook();
   const [open, setOpen] = useState(false);
   const long = card.lines.some((l) => l.text.length > LONG);

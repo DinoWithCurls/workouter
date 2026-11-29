@@ -30,7 +30,7 @@ import {
   initialDayNumber,
   missingFeel,
   resumeTarget,
-  strip,
+  dayStripTiles,
   unplannedDay,
   weekDone,
   type MissingFeel,
@@ -200,7 +200,7 @@ function WeekDay({
       <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
         <WeekHeader week={plan.week} phase={plan.phase} hasMenu={menuItems.length > 0} onMenu={() => setMenu(true)} />
 
-        <DayStrip week={plan.week} tiles={strip(plan, draft, server)} selected={selected} onSelect={onSelect} shown={shown} reduceMotion={reduceMotion} />
+        <DayStrip week={plan.week} tiles={dayStripTiles(plan, draft, server)} selected={selected} onSelect={onSelect} shown={shown} reduceMotion={reduceMotion} />
 
         {/* A refused day's own send line says it already. */}
         {refused && failure !== 'refused' ? (

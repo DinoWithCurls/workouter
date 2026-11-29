@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Client } from '@/api/client';
-import { ClientProvider, keys, makeQueryClient } from '@/api/query';
+import { ClientProvider, queryKeys, makeQueryClient } from '@/api/query';
 import type { Library } from '@/api/schema';
 import { LibraryGate, useLibraryGate } from '@/components/library-gate';
 import library from '@/data/__fixtures__/library.json';
@@ -67,7 +67,7 @@ function Root() {
 export async function renderApp(server: Client = emptyServer, cached: CachedLibrary = 'fresh') {
   qc = makeQueryClient(server);
   if (cached !== 'none') {
-    qc.setQueryData(keys.library, library as Library, { updatedAt: Date.now() - (cached === 'stale' ? 60_000 : 0) });
+    qc.setQueryData(queryKeys.library, library as Library, { updatedAt: Date.now() - (cached === 'stale' ? 60_000 : 0) });
   }
   return render(
     <SafeAreaProvider initialMetrics={metrics}>

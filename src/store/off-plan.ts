@@ -11,7 +11,7 @@ import type { Plan } from '@/schema';
 import type { DayTint } from '@/theme/palettes';
 
 import { dayItems, exerciseKey, offPlanExercise, offPlanOf, type OffPlanEntry, type WeekDraft } from './log';
-import { fw, measureOf, setText } from './logging';
+import { loadText, measureOf, setText } from './logging';
 
 /**
  * The rules of the Off-plan screen, as pure functions: what it offers, the muscle
@@ -121,7 +121,7 @@ export function offPlanOptions(
         return {
           ...base,
           startWeightKg: theirs.weightKg,
-          last: `${fw(theirs.weightKg)} kg`,
+          last: `${loadText(theirs.weightKg)} kg`,
           when: theirs.week === plan.week ? 'last, this week' : `last, week ${theirs.week}`,
         };
       }
@@ -159,7 +159,7 @@ const dayWord = (tint: DayTint) => (tint === 'neutral' ? 'this day' : `a ${tint}
  * movement the coach never plans is "never planned"; one an open issue blocks is
  * left out while it is open.
  */
-export function footnote(source: OffPlanSource, tint: DayTint): string {
+export function offPlanFootnote(source: OffPlanSource, tint: DayTint): string {
   if (source.kind === 'library') {
     return `Showing every movement for ${dayWord(tint)}. Without the server, the coach's limits aren't checked here.`;
   }

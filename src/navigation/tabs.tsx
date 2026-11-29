@@ -6,7 +6,7 @@ import { ScreenBoundary } from '@/components/screen-boundary';
 import FirstRunScreen from '@/screens/first-run';
 import HistoryScreen from '@/screens/history';
 import HistoryWeekScreen, { type HistoryWeekParams } from '@/screens/history-week';
-import ImportScreen from '@/screens/paste-a-plan';
+import PasteAPlanScreen from '@/screens/paste-a-plan';
 import LoggingScreen, { type LoggingParams } from '@/screens/logging';
 import OffPlanScreen, { type OffPlanParams } from '@/screens/off-plan';
 import PlanningScreen, { type PlanningParams } from '@/screens/planning';
@@ -171,7 +171,7 @@ export function Navigation() {
       screenLayout={({ route, children }) => <ScreenBoundary route={route}>{children}</ScreenBoundary>}
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color('ground') } }}>
       <Root.Screen name="Tabs" component={Tabs} />
-      <Root.Screen name="PasteAPlan" component={ImportScreen} />
+      <Root.Screen name="PasteAPlan" component={PasteAPlanScreen} />
       <Root.Screen name="FirstRun" component={FirstRunScreen} />
       <Root.Screen name="Logging" component={LoggingScreen} />
       <Root.Screen name="OffPlan" component={OffPlanScreen} />

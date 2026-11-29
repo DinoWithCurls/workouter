@@ -7,7 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { createClient } from './client';
-import { ClientProvider, keys, makeQueryClient, transient } from './query';
+import { ClientProvider, queryKeys, makeQueryClient, isTransient } from './query';
 import { refusedStore } from './refused';
 
 // React Query learns about the network and the app's foreground from these; on
@@ -18,7 +18,7 @@ onlineManager.setEventListener((setOnline) =>
 );
 
 /** The server answered that what was read is not there (or not this phone's), as opposed to not answering. */
-const gone = (e: unknown) => e != null && !transient(e);
+const gone = (e: unknown) => e != null && !isTransient(e);
 
 /**
  * What is kept on the phone: every read that holds data, unless the server answered
@@ -28,7 +28,7 @@ const gone = (e: unknown) => e != null && !transient(e);
  * whatever the failure, since nothing can be drawn without one.
  */
 export const shouldKeep = (q: Query) =>
-  q.state.data !== undefined && (q.queryKey[0] === keys.library[0] || !gone(q.state.error));
+  q.state.data !== undefined && (q.queryKey[0] === queryKeys.library[0] || !gone(q.state.error));
 
 /**
  * A kept read whose last attempt failed is saved as the read it last was, so a start
