@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import type { RootStackParamList } from '@/navigation/tabs';
 import { jobStart, timeline, type TimelineItem } from '@/store/planning';
 import { useStore } from '@/store/store';
@@ -67,9 +67,9 @@ function Planning({ week, day }: { week: number; day: number }) {
         : 'Planning stopped.';
 
   const aside = (text: string) => (
-    <Txt size={14} tone="inkMuted" style={{ paddingBottom: 4 }} className="text-center">
+    <ThemedText size={14} tone="inkMuted" style={{ paddingBottom: 4 }} className="text-center">
       {text}
-    </Txt>
+    </ThemedText>
   );
 
   return (
@@ -77,15 +77,15 @@ function Planning({ week, day }: { week: number; day: number }) {
       <PageHeader back={`Week ${plan?.week ?? week}`} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <Txt
+        <ThemedText
           accessibilityRole="header"
-          weight={tokens.titleFw}
+          weight={tokens.titleWeight}
           size={28}
-          tone={tokens.dayCol}
+          tone={tokens.dayColor}
           style={{ lineHeight: 31 }}>
           {`Planning ${info.title}`}
-        </Txt>
-        <Txt size={16} tone="inkMuted" style={{ marginTop: 6, lineHeight: 23 }}>{sub}</Txt>
+        </ThemedText>
+        <ThemedText size={16} tone="inkMuted" style={{ marginTop: 6, lineHeight: 23 }}>{sub}</ThemedText>
 
         <View style={{ marginTop: 22 }}>
           {items.map((item, i) => (
@@ -120,7 +120,7 @@ function Planning({ week, day }: { week: number; day: number }) {
 /** One step of the timeline: its dot and the line down to the next, the time, the words. */
 function Step({ item, last, animate }: { item: TimelineItem; last: boolean; animate: boolean }) {
   const { tokens, color } = useLook();
-  const dot = item.kind === 'done' ? color('inkMuted') : color(tokens.sigText);
+  const dot = item.kind === 'done' ? color('inkMuted') : color(tokens.linkText);
 
   return (
     <Animated.View entering={animate ? rise : undefined} style={{ gap: 12 }} className="flex-row">
@@ -137,14 +137,14 @@ function Step({ item, last, animate }: { item: TimelineItem; last: boolean; anim
         {last ? null : <View style={{ width: 2, marginVertical: 4, backgroundColor: color('rule') }} className="flex-1" />}
       </View>
       <View style={{ paddingBottom: 18, gap: 6 }} className="min-w-0 flex-1">
-        {item.time ? <Txt num weight={600} size={13} tone="inkMuted">{item.time}</Txt> : null}
-        <Txt
+        {item.time ? <ThemedText num weight={600} size={13} tone="inkMuted">{item.time}</ThemedText> : null}
+        <ThemedText
           weight={item.kind === 'final' ? 700 : item.kind === 'failure' ? 600 : 400}
           size={item.kind === 'final' ? 18 : 16}
-          tone={item.kind === 'final' ? tokens.sigText : item.kind === 'failure' ? 'changed' : 'ink'}
+          tone={item.kind === 'final' ? tokens.linkText : item.kind === 'failure' ? 'changed' : 'ink'}
           style={{ lineHeight: item.kind === 'final' ? 26 : 23 }}>
           {item.text}
-        </Txt>
+        </ThemedText>
       </View>
     </Animated.View>
   );

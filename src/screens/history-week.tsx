@@ -6,9 +6,9 @@ import { useDayLog, useDayPlan, useWeek, useWeeks } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { Week } from '@/api/schema';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { historyDay, weekKind, weekLine, type Tone } from '@/store/history';
-import { sepLineStyle, type Paint } from '@/theme/looks';
+import { dividerStyle, type Paint } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 export type HistoryWeekParams = { week: number };
@@ -35,17 +35,17 @@ export default function HistoryWeekScreen({ route }: StaticScreenProps<HistoryWe
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <PageHeader back="History" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + bottom }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink" style={{ lineHeight: 32 }}>
+        <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={28} tone="ink" style={{ lineHeight: 32 }}>
           Week {week}
           {kind ? ` · ${kind}` : ''}
-        </Txt>
+        </ThemedText>
         {row ? (
-          <Txt num size={15} tone="inkMuted" style={{ marginTop: 4 }}>{weekLine(row)}</Txt>
+          <ThemedText num size={15} tone="inkMuted" style={{ marginTop: 4 }}>{weekLine(row)}</ThemedText>
         ) : null}
         {view.isError && !view.data ? (
-          <Txt size={15} tone="inkMuted" style={{ marginTop: 20, lineHeight: 22 }}>
+          <ThemedText size={15} tone="inkMuted" style={{ marginTop: 20, lineHeight: 22 }}>
             {isRefused(view.error) ? REFUSED_LINE : `Can’t reach the server, and this phone hasn’t read Week ${week} yet.`}
-          </Txt>
+          </ThemedText>
         ) : null}
         {days.map((d) => (
           <Day key={d.day} week={week} day={d} />
@@ -64,24 +64,24 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
 
   return (
     <View style={{ marginTop: 20, gap: 6 }}>
-      <Txt
+      <ThemedText
         accessibilityRole="header"
         weight={700}
         size={18}
         tone="ink"
-        style={{ paddingBottom: 6, borderBottomWidth: tokens.headRule, borderColor: color('ink') }}>
+        style={{ paddingBottom: 6, borderBottomWidth: tokens.titleRule, borderColor: color('ink') }}>
         {title}
-      </Txt>
+      </ThemedText>
       {!shown && (plan.isError || log.isError) ? (
         <View style={{ minHeight: 48 }} className="justify-center">
-          <Txt size={15} tone="inkMuted">
+          <ThemedText size={15} tone="inkMuted">
             {isRefused(plan.error) || isRefused(log.error) ? REFUSED_LINE : 'Can’t reach the server for this day.'}
-          </Txt>
+          </ThemedText>
         </View>
       ) : null}
       {shown?.kind === 'empty' ? (
         <View style={{ minHeight: 48 }} className="justify-center">
-          <Txt size={15} tone="inkMuted">{shown.text}</Txt>
+          <ThemedText size={15} tone="inkMuted">{shown.text}</ThemedText>
         </View>
       ) : null}
       {shown?.kind === 'rows'
@@ -90,18 +90,18 @@ function Day({ week, day }: { week: number; day: Week['days'][number] }) {
               key={i}
               accessible
               accessibilityLabel={`${r.name}: ${r.done}. ${r.plan}${r.note ? `. Note: ${r.note}` : ''}`}
-              style={{ paddingVertical: 8, gap: 2, ...sepLineStyle(tokens, color('rule')) }}>
+              style={{ paddingVertical: 8, gap: 2, ...dividerStyle(tokens, color('rule')) }}>
               <View style={{ gap: 12 }} className="flex-row items-baseline justify-between">
-                <Txt weight={600} size={16} tone="ink" className="flex-shrink">
+                <ThemedText weight={600} size={16} tone="ink" className="flex-shrink">
                   {r.name}
-                </Txt>
-                <Txt num weight={600} size={15} tone={TONE[r.tone]} style={{ maxWidth: '62%', textAlign: 'right' }}>
+                </ThemedText>
+                <ThemedText num weight={600} size={15} tone={TONE[r.tone]} style={{ maxWidth: '62%', textAlign: 'right' }}>
                   {r.done}
-                </Txt>
+                </ThemedText>
               </View>
-              <Txt num size={13} tone={TONE[r.tone]}>{r.plan}</Txt>
+              <ThemedText num size={13} tone={TONE[r.tone]}>{r.plan}</ThemedText>
               {r.note ? (
-                <Txt size={14} tone="inkMuted" style={{ lineHeight: 20 }}>“{r.note}”</Txt>
+                <ThemedText size={14} tone="inkMuted" style={{ lineHeight: 20 }}>“{r.note}”</ThemedText>
               ) : null}
             </View>
           ))

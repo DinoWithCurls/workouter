@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { Chips, Field, Label, SaveFailure } from '@/components/you/sheets';
 import {
   type Answers,
@@ -29,7 +29,7 @@ import {
 import { ISSUE_AREAS, ISSUE_KINDS, LIMITS, localDate } from '@/store/profile-edit';
 import { newestPlanned } from '@/sync/server-sync';
 import { useStartPlanning } from '@/sync/planning';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /** Welcome, five questions, then Ready. */
@@ -95,13 +95,13 @@ export default function FirstRunScreen() {
   if (stored === undefined) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-ground p-8">
-        <Txt size={16} tone="inkMuted">
+        <ThemedText size={16} tone="inkMuted">
           {profile.isError
             ? isRefused(profile.error)
               ? REFUSED_LINE
               : "Can't reach the server to read your profile."
             : 'Reading your profile…'}
-        </Txt>
+        </ThemedText>
         {profile.isError ? (
           <View style={{ gap: 8 }} className="flex-row">
             <Button variant="outline" kind="back" label="Cancel" onPress={() => navigation.goBack()} />
@@ -168,17 +168,17 @@ function Steps({ stored }: { stored: Profile | null }) {
   };
 
   const title = (text: string) => (
-    <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
+    <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={28} tone="ink">
       {text}
-    </Txt>
+    </ThemedText>
   );
   const note = (text: string, extra: object = {}) => (
-    <Txt size={15} tone="inkMuted" style={{ lineHeight: 21.75, ...extra }}>{text}</Txt>
+    <ThemedText size={15} tone="inkMuted" style={{ lineHeight: 21.75, ...extra }}>{text}</ThemedText>
   );
   const label = (text: string, extra: object = {}) => (
-    <Txt weight={600} size={15} tone="inkMuted" style={extra}>{text}</Txt>
+    <ThemedText weight={600} size={15} tone="inkMuted" style={extra}>{text}</ThemedText>
   );
-  const row = { minHeight: 48, gap: 12, ...sepLineStyle(tokens, color('rule')) };
+  const row = { minHeight: 48, gap: 12, ...dividerStyle(tokens, color('rule')) };
   // A stored answer in the user's own words wraps, so a choice grows with it.
   const option = { size: 17, style: { minHeight: 60, paddingVertical: 8, paddingHorizontal: 18 } };
 
@@ -201,13 +201,13 @@ function Steps({ stored }: { stored: Profile | null }) {
               accessibilityIgnoresInvertColors
               style={{ width: 88, height: 88, borderRadius: 44 }}
             />
-            <Txt accessibilityRole="header" weight={tokens.titleFw} size={44} tone="ink" style={{ lineHeight: 44 }}>
+            <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={44} tone="ink" style={{ lineHeight: 44 }}>
               workouter
-            </Txt>
-            <Txt size={18} tone="note" style={{ lineHeight: 27 }}>
+            </ThemedText>
+            <ThemedText size={18} tone="note" style={{ lineHeight: 27 }}>
               A logbook with a coach attached. The coach plans one day at a time from what you actually did; this app shows the plan at
               the gym and records what happened.
-            </Txt>
+            </ThemedText>
             {note("Five quick questions so the coach knows who it's planning for. No account needed.", { fontSize: 16, lineHeight: 24 })}
           </View>
         ) : null}
@@ -287,9 +287,9 @@ function Steps({ stored }: { stored: Profile | null }) {
             <Pressable
               onPress={() => set({ longDay: !a.longDay })}
               accessibilityRole="none"
-              style={{ minHeight: 52, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
+              style={{ minHeight: 52, gap: 12, ...dividerStyle(tokens, color('rule')) }}
               className="flex-row items-center justify-between">
-              <Txt size={16} tone="ink">One longer day?</Txt>
+              <ThemedText size={16} tone="ink">One longer day?</ThemedText>
               <Switch value={a.longDay} onChange={(longDay) => set({ longDay })} accessibilityLabel="One longer day" />
             </Pressable>
             {a.longDay ? (
@@ -320,10 +320,10 @@ function Steps({ stored }: { stored: Profile | null }) {
             {note('The coach plans around it from the first day. Skip this if nothing hurts.')}
             {a.issues.map((issue, i) => (
               <View key={i} style={row} className="flex-row items-center justify-between">
-                <Txt weight={600} size={16} tone="ink" className="flex-shrink">
+                <ThemedText weight={600} size={16} tone="ink" className="flex-shrink">
                   {issue.area}, {issue.kind.toLowerCase()}
-                  {issue.note ? <Txt tone="inkMuted"> · {issue.note}</Txt> : null}
-                </Txt>
+                  {issue.note ? <ThemedText tone="inkMuted"> · {issue.note}</ThemedText> : null}
+                </ThemedText>
                 <Button
                   label="Remove"
                   tone="inkMuted"
@@ -347,8 +347,8 @@ function Steps({ stored }: { stored: Profile | null }) {
             <View>
               {readySummary(a).map((r) => (
                 <View key={r.label} style={row} className="flex-row items-center justify-between">
-                  <Txt size={15} tone="inkMuted">{r.label}</Txt>
-                  <Txt weight={600} size={16} tone="ink" style={{ flexShrink: 1, textAlign: 'right' }}>{r.value}</Txt>
+                  <ThemedText size={15} tone="inkMuted">{r.label}</ThemedText>
+                  <ThemedText weight={600} size={16} tone="ink" style={{ flexShrink: 1, textAlign: 'right' }}>{r.value}</ThemedText>
                 </View>
               ))}
             </View>

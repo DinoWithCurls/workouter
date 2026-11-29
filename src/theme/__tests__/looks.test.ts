@@ -1,5 +1,5 @@
 import appJson from '../../../app.json';
-import { BUNDLED_FONTS, font, lookTokens, paint, sepLineStyle, sizeTokens } from '../looks';
+import { BUNDLED_FONTS, font, lookTokens, paint, dividerStyle, sizeTokens } from '../looks';
 
 const WEIGHTS = [400, 500, 600, 700, 800];
 
@@ -56,9 +56,9 @@ describe('fonts', () => {
 
 describe('tokens', () => {
   it('colours day titles with the day’s ink, and only for a day', () => {
-    expect(lookTokens('light', 'pull').dayCol).toBe('action');
-    expect(lookTokens('dark', 'push').dayCol).toBe('action');
-    expect(lookTokens('light', 'neutral').dayCol).toBe('ink');
+    expect(lookTokens('light', 'pull').dayColor).toBe('action');
+    expect(lookTokens('dark', 'push').dayColor).toBe('action');
+    expect(lookTokens('light', 'neutral').dayColor).toBe('ink');
   });
 
   it('resolves the tokens that differ between light and dark', () => {
@@ -77,7 +77,7 @@ describe('tokens', () => {
   });
 
   it('draws row dividers dashed', () => {
-    expect(sepLineStyle(lookTokens('dark'), 'x')).toEqual({
+    expect(dividerStyle(lookTokens('dark'), 'x')).toEqual({
       borderBottomWidth: 1,
       borderBottomColor: 'x',
       borderStyle: 'dashed',
@@ -90,18 +90,18 @@ describe('screen sizes (SPEC §7)', () => {
     expect(sizeTokens(412, 892)).toEqual({
       compact: false,
       stripGap: 4,
-      tileW: 46,
-      tileH: 56,
-      bigFs: 54,
-      wheelBtnH: 44,
-      wheelMidH: 76,
-      wheelNbFs: 21,
-      logH: 64,
+      tileWidth: 46,
+      tileHeight: 56,
+      wheelValueSize: 54,
+      wheelButtonHeight: 44,
+      wheelMiddleHeight: 76,
+      wheelNumberSize: 21,
+      logButtonHeight: 64,
     });
   });
 
   it('shrinks the Logging controls under 760 dp tall', () => {
-    expect(sizeTokens(412, 759)).toMatchObject({ compact: true, bigFs: 43, logH: 52, wheelBtnH: 36, wheelMidH: 60, wheelNbFs: 18 });
+    expect(sizeTokens(412, 759)).toMatchObject({ compact: true, wheelValueSize: 43, logButtonHeight: 52, wheelButtonHeight: 36, wheelMiddleHeight: 60, wheelNumberSize: 18 });
     expect(sizeTokens(412, 760).compact).toBe(false);
   });
 
@@ -109,7 +109,7 @@ describe('screen sizes (SPEC §7)', () => {
     // Content 328 dp is under 330, so the gap closes to 2 and a tile is (328 - 12) / 7.
     const s = sizeTokens(360, 640);
     expect(s.stripGap).toBe(2);
-    expect(s.tileW).toBe(45);
-    expect(7 * s.tileW + 6 * s.stripGap).toBeLessThanOrEqual(360 - 32);
+    expect(s.tileWidth).toBe(45);
+    expect(7 * s.tileWidth + 6 * s.stripGap).toBeLessThanOrEqual(360 - 32);
   });
 });

@@ -9,12 +9,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import type { Tile, TileState } from '@/store/week';
 import { useLook } from '@/theme/look';
 import { paint } from '@/theme/looks';
 
-const AnimatedTxt = Animated.createAnimatedComponent(Txt);
+const AnimatedTxt = Animated.createAnimatedComponent(ThemedText);
 
 /** The bar across a started tile, which the fill rises from. */
 const BAR = 5;
@@ -111,9 +111,9 @@ export function DayStrip({
               <LandingTile
                 key="landing"
                 dayNumber={t.dayNumber}
-                width={size.tileW}
-                height={size.tileH}
-                radius={tokens.tileR}
+                width={size.tileWidth}
+                height={size.tileHeight}
+                radius={tokens.tileRadius}
                 fill={tc}
                 from={color('ink')}
                 to={fg}
@@ -124,9 +124,9 @@ export function DayStrip({
             <View
               key={t.state}
               style={{
-                width: size.tileW,
-                height: size.tileH,
-                borderRadius: tokens.tileR,
+                width: size.tileWidth,
+                height: size.tileHeight,
+                borderRadius: tokens.tileRadius,
                 backgroundColor: t.state === 'done' ? tc : 'transparent',
                 boxShadow: ring ? `inset 0 0 0 ${ring[0]}px ${ring[1]}` : undefined,
                 ...(t.state === 'planning'
@@ -134,7 +134,7 @@ export function DayStrip({
                   : {}),
               }}
               className="items-center justify-center overflow-hidden">
-              <Txt num weight={800} size={22} style={{ color: fg }}>{t.dayNumber}</Txt>
+              <ThemedText num weight={800} size={22} style={{ color: fg }}>{t.dayNumber}</ThemedText>
               {t.state === 'started' ? (
                 <View
                   style={{ height: 5, width: `${t.progress * 100}%`, backgroundColor: tc }}
@@ -143,15 +143,15 @@ export function DayStrip({
               ) : null}
             </View>
             )}
-            <Txt weight={isSelected ? 700 : 500} size={12} tone={isSelected ? 'ink' : 'inkMuted'} numberOfLines={1}>
+            <ThemedText weight={isSelected ? 700 : 500} size={12} tone={isSelected ? 'ink' : 'inkMuted'} numberOfLines={1}>
               {t.label}
-            </Txt>
+            </ThemedText>
             <View
               style={{
                 width: 20,
                 height: 3,
                 borderRadius: 2,
-                backgroundColor: isSelected ? color(tokens.sigText) : 'transparent',
+                backgroundColor: isSelected ? color(tokens.linkText) : 'transparent',
               }}
             />
           </Pressable>

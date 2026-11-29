@@ -14,6 +14,6 @@ describe('HowToSheet: Watch on YouTube', () => {
     const style = StyleSheet.flatten(screen.getByRole('link', { name: 'Watch on YouTube ↗' }).props.style);
     expect(style.backgroundColor).toBe(paint('transparent', 'light'));
     expect(style.boxShadow).toContain(paint('rule', 'light'));
-    expect(style).toMatchObject({ height: 52, borderRadius: lookTokens('light').rBtn });
+    expect(style).toMatchObject({ height: 52, borderRadius: lookTokens('light').buttonRadius });
   });
 });

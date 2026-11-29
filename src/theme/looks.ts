@@ -57,122 +57,122 @@ export type Edge = { y: number; blur: number; paint: Paint };
 
 type LookTokensDef = {
   /** Exercise name on Logging. */
-  headFw: number;
+  exerciseNameWeight: number;
   /** Tab screen titles ("Week 8", "History", "You"). */
-  titleFs: number;
+  titleSize: number;
   /** Titles and section titles. */
-  titleFw: number;
+  titleWeight: number;
   /** Wheel live value. */
-  bigFs: number;
+  wheelValueSize: number;
   /** Load on list rows. */
-  loadFs: number;
+  rowLoadSize: number;
   /** Small radius: tiles, beads, fields, small cards. */
-  r: number;
+  radius: number;
   /** Large radius: cards, wheels, list containers. */
-  rL: number;
+  radiusLarge: number;
   /** Buttons, segmented controls, chips. */
-  rBtn: number;
+  buttonRadius: number;
   /** Log set button. */
-  logH: number;
-  logFs: number;
-  logFw: number;
+  logButtonHeight: number;
+  logButtonSize: number;
+  logButtonWeight: number;
   /** Day strip tile. */
-  tileW: number;
-  tileH: number;
-  tileR: number;
+  tileWidth: number;
+  tileHeight: number;
+  tileRadius: number;
   /** Padding inside the segmented-control track. */
-  segPad: number;
+  segmentPadding: number;
 
   /** Unselected chip or segment. */
-  offBg: Paint;
+  unselectedBg: Paint;
   /** Chips, fields and cards are outlined with an inset 1 dp `rule`. */
-  chipBd: boolean;
+  chipOutline: boolean;
   wheelBg: Paint;
   listBg: Paint;
   /** `[vertical, horizontal]` padding of a list container. */
-  listPad: [number, number];
+  listPadding: [number, number];
   /** Row divider, or none. */
-  sepLine: { width: number; style: 'solid' | 'dashed' } | null;
+  divider: { width: number; style: 'solid' | 'dashed' } | null;
   /** The 1.5 dp `ink` rule under titles and above lists; 0 for none. */
-  headRule: number;
-  diagBg: Paint;
-  /** Logging's bottom panel. `panelR` is its top corners. */
+  titleRule: number;
+  diagramBg: Paint;
+  /** Logging's bottom panel. `panelRadius` is its top corners. */
   panelBg: Paint;
   panelShadow: PerScheme<Edge>;
-  panelR: number;
+  panelRadius: number;
   /** Sheets. `sheetTop` is the hairline drawn above the sheet. */
   sheetBg: Paint;
-  sheetR: number;
+  sheetRadius: number;
   sheetTop: Edge | null;
   /** Planning line, constraint cards, the empty-day card. */
   planBg: Paint;
   fieldBg: Paint;
   /** Segmented track. */
-  segWrap: Paint;
+  segmentTrack: Paint;
   navBg: Paint;
   /** The phase after the week title ("build"). */
-  phaseCol: PerScheme<Paint>;
+  phaseColor: PerScheme<Paint>;
   /** Text links in the action colour. */
-  sigText: PerScheme<Paint>;
+  linkText: PerScheme<Paint>;
   /** Selected segment or chip. */
-  onBg: Paint;
-  onFg: Paint;
+  selectedBg: Paint;
+  selectedFg: Paint;
   /** Behind a sheet. */
   scrim: PerScheme<Paint>;
 };
 
 const TOKENS: LookTokensDef = {
-  headFw: 600,
-  titleFs: 32,
-  titleFw: 600,
-  bigFs: 54,
-  loadFs: 23,
-  r: 4,
-  rL: 4,
-  rBtn: 4,
-  logH: 64,
-  logFs: 19,
-  logFw: 600,
-  tileW: 46,
-  tileH: 56,
-  tileR: 3,
-  segPad: 0,
-  offBg: 'transparent',
-  chipBd: true,
+  exerciseNameWeight: 600,
+  titleSize: 32,
+  titleWeight: 600,
+  wheelValueSize: 54,
+  rowLoadSize: 23,
+  radius: 4,
+  radiusLarge: 4,
+  buttonRadius: 4,
+  logButtonHeight: 64,
+  logButtonSize: 19,
+  logButtonWeight: 600,
+  tileWidth: 46,
+  tileHeight: 56,
+  tileRadius: 3,
+  segmentPadding: 0,
+  unselectedBg: 'transparent',
+  chipOutline: true,
   wheelBg: 'transparent',
   listBg: 'transparent',
-  listPad: [0, 0],
-  sepLine: { width: 1, style: 'dashed' },
-  headRule: 1.5,
-  diagBg: 'transparent',
+  listPadding: [0, 0],
+  divider: { width: 1, style: 'dashed' },
+  titleRule: 1.5,
+  diagramBg: 'transparent',
   panelBg: 'ground',
   panelShadow: {
     light: { y: -1.5, blur: 0, paint: 'ink' },
     dark: { y: -1.5, blur: 0, paint: 'ink' },
   },
-  panelR: 0,
+  panelRadius: 0,
   sheetBg: 'ground',
-  sheetR: 0,
+  sheetRadius: 0,
   sheetTop: { y: -1.5, blur: 0, paint: 'ink' },
   planBg: 'transparent',
   fieldBg: 'transparent',
-  segWrap: 'transparent',
+  segmentTrack: 'transparent',
   navBg: 'ground',
-  phaseCol: { light: 'inkMuted', dark: 'inkMuted' },
-  sigText: { light: 'ink', dark: 'ink' },
-  onBg: 'ink',
-  onFg: 'ground',
+  phaseColor: { light: 'inkMuted', dark: 'inkMuted' },
+  linkText: { light: 'ink', dark: 'ink' },
+  selectedBg: 'ink',
+  selectedFg: 'ground',
   scrim: { light: 'rgba(27,26,23,0.35)', dark: 'rgba(0,0,0,0.6)' },
 };
 
 /** The tokens with light/dark and the day's ink already applied. */
-export type LookTokens = Omit<LookTokensDef, 'panelShadow' | 'phaseCol' | 'sigText' | 'scrim'> & {
+export type LookTokens = Omit<LookTokensDef, 'panelShadow' | 'phaseColor' | 'linkText' | 'scrim'> & {
   panelShadow: Edge;
-  phaseCol: Paint;
-  sigText: Paint;
+  phaseColor: Paint;
+  linkText: Paint;
   scrim: Paint;
   /** Day titles and the back link on Logging: the day's ink, else ink. */
-  dayCol: Paint;
+  dayColor: Paint;
 };
 
 export function lookTokens(scheme: Scheme, tint: DayTint = 'neutral'): LookTokens {
@@ -180,10 +180,10 @@ export function lookTokens(scheme: Scheme, tint: DayTint = 'neutral'): LookToken
   return {
     ...t,
     panelShadow: t.panelShadow[scheme],
-    phaseCol: t.phaseCol[scheme],
-    sigText: t.sigText[scheme],
+    phaseColor: t.phaseColor[scheme],
+    linkText: t.linkText[scheme],
     scrim: t.scrim[scheme],
-    dayCol: tint !== 'neutral' ? 'action' : 'ink',
+    dayColor: tint !== 'neutral' ? 'action' : 'ink',
   };
 }
 
@@ -204,13 +204,13 @@ export type SizeTokens = {
   compact: boolean;
   /** Day strip gap and tile size: seven tiles always fit across. */
   stripGap: number;
-  tileW: number;
-  tileH: number;
-  bigFs: number;
-  wheelBtnH: number;
-  wheelMidH: number;
-  wheelNbFs: number;
-  logH: number;
+  tileWidth: number;
+  tileHeight: number;
+  wheelValueSize: number;
+  wheelButtonHeight: number;
+  wheelMiddleHeight: number;
+  wheelNumberSize: number;
+  logButtonHeight: number;
 };
 
 export function sizeTokens(width: number, height: number): SizeTokens {
@@ -218,24 +218,24 @@ export function sizeTokens(width: number, height: number): SizeTokens {
   const compact = height < COMPACT_HEIGHT;
   const content = width - GUTTERS;
   const stripGap = content < 330 ? 2 : 4;
-  const tileW = Math.min(t.tileW, Math.floor((content - stripGap * 6) / 7));
+  const tileWidth = Math.min(t.tileWidth, Math.floor((content - stripGap * 6) / 7));
   return {
     compact,
     stripGap,
-    tileW,
-    tileH: t.tileH,
-    bigFs: compact ? Math.round(t.bigFs * 0.8) : t.bigFs,
-    wheelBtnH: compact ? 36 : 44,
-    wheelMidH: compact ? 60 : 76,
-    wheelNbFs: compact ? 18 : 21,
-    logH: compact ? t.logH - 12 : t.logH,
+    tileWidth,
+    tileHeight: t.tileHeight,
+    wheelValueSize: compact ? Math.round(t.wheelValueSize * 0.8) : t.wheelValueSize,
+    wheelButtonHeight: compact ? 36 : 44,
+    wheelMiddleHeight: compact ? 60 : 76,
+    wheelNumberSize: compact ? 18 : 21,
+    logButtonHeight: compact ? t.logButtonHeight - 12 : t.logButtonHeight,
   };
 }
 
 /** The row divider as a bottom border, or none. `rule` is the resolved `rule` colour. */
-export function sepLineStyle(t: LookTokens, rule: string) {
-  if (!t.sepLine) return {};
-  return { borderBottomWidth: t.sepLine.width, borderBottomColor: rule, borderStyle: t.sepLine.style };
+export function dividerStyle(t: LookTokens, rule: string) {
+  if (!t.divider) return {};
+  return { borderBottomWidth: t.divider.width, borderBottomColor: rule, borderStyle: t.divider.style };
 }
 
 /** An edge token as a `boxShadow`. `color` resolves its paint. */

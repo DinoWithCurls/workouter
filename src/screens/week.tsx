@@ -8,7 +8,7 @@ import { REFUSED_BODY, REFUSED_LINE, REFUSED_TITLE, usePhoneRefused } from '@/ap
 import type { Phase } from '@/api/schema';
 import { BigButton, Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
-import { CoachNote, Txt } from '@/components/ui/themed-text';
+import { CoachNote, ThemedText } from '@/components/ui/themed-text';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';
@@ -312,21 +312,21 @@ function WeekHeader({
   onMenu: () => void;
 }) {
   const { tokens, color } = useLook();
-  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
+  const titleRule = tokens.titleRule ? { borderBottomWidth: tokens.titleRule, borderColor: color('ink') } : {};
 
   return (
-    <View style={{ minHeight: 52, ...headRule }} className="flex-row items-center justify-between">
+    <View style={{ minHeight: 52, ...titleRule }} className="flex-row items-center justify-between">
       <View style={{ gap: 10 }} className="flex-row items-baseline">
-        <Txt
+        <ThemedText
           accessibilityRole="header"
-          weight={tokens.titleFw}
-          size={tokens.titleFs}
+          weight={tokens.titleWeight}
+          size={tokens.titleSize}
           tone="ink"
-          style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
+          style={{ lineHeight: tokens.titleSize * 1.1, letterSpacing: -0.01 * tokens.titleSize }}>
           Week {week}
-        </Txt>
+        </ThemedText>
         {weekKind(phase) ? (
-          <Txt weight={600} size={17} tone={tokens.phaseCol}>{weekKind(phase)}</Txt>
+          <ThemedText weight={600} size={17} tone={tokens.phaseColor}>{weekKind(phase)}</ThemedText>
         ) : null}
       </View>
       {hasMenu ? (
@@ -357,22 +357,22 @@ function DayHeading({
   onOpen: (exerciseIndex: number) => void;
 }) {
   const { tokens, color } = useLook();
-  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
+  const card = { borderRadius: tokens.radius, boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined };
 
   return (
     <>
       <View style={{ marginTop: 22, gap: 12 }} className="flex-row items-baseline justify-between">
-        <Txt
+        <ThemedText
           accessibilityRole="header"
-          weight={tokens.titleFw}
+          weight={tokens.titleWeight}
           size={24}
-          tone={tokens.dayCol}
+          tone={tokens.dayColor}
           className="flex-shrink">
           {title}
-        </Txt>
-        <Txt size={15} tone="inkMuted" numberOfLines={1}>
+        </ThemedText>
+        <ThemedText size={15} tone="inkMuted" numberOfLines={1}>
           {status}
-        </Txt>
+        </ThemedText>
       </View>
 
       {missing ? (
@@ -380,8 +380,8 @@ function DayHeading({
           onPress={() => onOpen(missing.exerciseIndex)}
           accessibilityRole="button"
           style={{ ...card, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, gap: 4, backgroundColor: color('surface') }}>
-          <Txt size={15} tone="ink" style={{ lineHeight: 21 }}>{missing.text}</Txt>
-          <Txt weight={700} size={15} tone={tokens.sigText}>{missing.cta} ›</Txt>
+          <ThemedText size={15} tone="ink" style={{ lineHeight: 21 }}>{missing.text}</ThemedText>
+          <ThemedText weight={700} size={15} tone={tokens.linkText}>{missing.cta} ›</ThemedText>
         </Pressable>
       ) : null}
     </>
@@ -405,11 +405,11 @@ function ExerciseList({
     <View
       style={{
         marginTop: 10,
-        borderRadius: tokens.rL,
-        paddingVertical: tokens.listPad[0],
-        paddingHorizontal: tokens.listPad[1],
+        borderRadius: tokens.radiusLarge,
+        paddingVertical: tokens.listPadding[0],
+        paddingHorizontal: tokens.listPadding[1],
         backgroundColor: color(tokens.listBg),
-        borderTopWidth: tokens.headRule,
+        borderTopWidth: tokens.titleRule,
         borderColor: color('ink'),
       }}>
       {items.map((item) => {
@@ -442,11 +442,11 @@ function UnplannedCard({
   onSteps: () => void;
 }) {
   const { tokens, color } = useLook();
-  const card = { borderRadius: tokens.r, boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined };
+  const card = { borderRadius: tokens.radius, boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined };
 
   return (
-    <View style={{ ...card, borderRadius: tokens.rL, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
-      <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>{unplanned?.text}</Txt>
+    <View style={{ ...card, borderRadius: tokens.radiusLarge, marginTop: 14, paddingVertical: 20, paddingHorizontal: 18, gap: 12, backgroundColor: color(tokens.planBg) }}>
+      <ThemedText size={16} tone="ink" style={{ lineHeight: 24 }}>{unplanned?.text}</ThemedText>
       {serverWeek && unplanned ? (
         <PlanAction state={unplanned.state} running={running} onPlan={onPlan} onSteps={onSteps} />
       ) : null}
@@ -489,9 +489,9 @@ function Notice({ text, bad = true, onRetry }: { text: string; bad?: boolean; on
           boxShadow: `inset 0 0 0 1.5px ${color(bad ? 'changed' : 'inkMuted')}`,
         }}
       />
-      <Txt size={14} tone={bad ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
+      <ThemedText size={14} tone={bad ? 'changed' : 'inkMuted'} style={{ lineHeight: 20 }} className="flex-1">
         {text}
-      </Txt>
+      </ThemedText>
       {/* Its label sits on the message's first line. */}
       {onRetry ? <Button label="Retry" onPress={onRetry} style={{ marginTop: -14 }} /> : null}
     </View>
@@ -508,8 +508,8 @@ function SendingLock({ day }: { day: number }) {
       accessibilityViewIsModal
       style={[StyleSheet.absoluteFill, { backgroundColor: color(tokens.scrim) }]}
       className="items-center justify-center">
-      <View style={{ borderRadius: tokens.r, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
-        <Txt weight={600} size={17} tone="ink">{`Sending Day ${day}…`}</Txt>
+      <View style={{ borderRadius: tokens.radius, paddingVertical: 14, paddingHorizontal: 22, backgroundColor: color('surface') }}>
+        <ThemedText weight={600} size={17} tone="ink">{`Sending Day ${day}…`}</ThemedText>
       </View>
     </View>
   );
