@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import app from '../../app.json';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { setsLogged } from '@/store/log';
 import { crashDetails, dayOf, recoveryTitle, type RecoveryRoute, savedSentence } from '@/store/recovery';
 import { readStoredDraft, useStore, useStoreActions } from '@/store/store';
@@ -137,25 +137,25 @@ function Recovery({
   return (
     <View style={{ paddingTop: top, paddingBottom: 16 + bottom, paddingHorizontal: 20 }} className="flex-1 bg-ground">
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 14 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} size={30} tone="ink" style={{ lineHeight: 33 }}>
+        <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={30} tone="ink" style={{ lineHeight: 33 }}>
           {recoveryTitle(route)}
-        </Txt>
+        </ThemedText>
         {saved ? (
-          <Txt size={17} tone="ink" style={{ lineHeight: 25.5 }}>
+          <ThemedText size={17} tone="ink" style={{ lineHeight: 25.5 }}>
             {saved}
-          </Txt>
+          </ThemedText>
         ) : null}
-        <Txt size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>
+        <ThemedText size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>
           Trying again usually fixes it. If it keeps happening, copy the details for a bug report.
-        </Txt>
+        </ThemedText>
       </ScrollView>
 
       <View style={{ gap: 8 }}>
         <Button variant="primary" kind="main" label="Try again" onPress={onRetry} />
         <Button onPress={onCopy} height={52} style={{ alignItems: 'center' }}>
-          <Txt accessibilityLiveRegion="polite" weight={600} size={15} tone="ink">
+          <ThemedText accessibilityLiveRegion="polite" weight={600} size={15} tone="ink">
             {copy === 'copied' ? 'Copied. Paste it into a bug report.' : copy === 'failed' ? "Couldn't copy" : 'Copy details'}
-          </Txt>
+          </ThemedText>
         </Button>
       </View>
     </View>

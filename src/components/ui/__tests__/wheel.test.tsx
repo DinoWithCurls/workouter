@@ -1,4 +1,4 @@
-import { fireEvent, renderWithProviders, screen } from '@/test-utils';
+import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { DRAG_SLOP, DRAG_STEP, Wheel, type WheelDirection } from '../wheel';
 

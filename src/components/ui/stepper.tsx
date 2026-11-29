@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /** A number kept to the step's precision, so 80 + 0.5 is 80.5 and never 80.50000000000001. */
@@ -44,34 +44,34 @@ export function Stepper({
         disabled={disabled}
         accessibilityLabel={`${sign < 0 ? 'Less' : 'More'} ${label}`}
         style={{ width: 52 }}>
-        <Txt num weight={700} size={24} tone="ink" style={{ lineHeight: 28 }}>{sign < 0 ? '−' : '+'}</Txt>
+        <ThemedText num weight={700} size={24} tone="ink" style={{ lineHeight: 28 }}>{sign < 0 ? '−' : '+'}</ThemedText>
       </Button>
     );
   };
 
   return (
     <View style={{ gap: 6 }}>
-      <Txt weight={600} size={14} tone="inkMuted">{label}</Txt>
+      <ThemedText weight={600} size={14} tone="inkMuted">{label}</ThemedText>
       <View
         style={{
           height: large ? 72 : 64,
           paddingHorizontal: 6,
-          borderRadius: tokens.rL,
+          borderRadius: tokens.radiusLarge,
           backgroundColor: color(tokens.wheelBg),
           borderWidth: 1.5,
           borderColor: color('rule'),
         }}
         className="flex-row items-center justify-between">
         {button(-1)}
-        <Txt
+        <ThemedText
           accessibilityLabel={`${label} ${value}${unit ? ` ${unit}` : ''}`}
           num
           weight={800}
           size={large ? 34 : 30}
           tone="ink">
           {value}
-          {unit ? <Txt weight={500} size={15} tone="inkMuted"> {unit}</Txt> : null}
-        </Txt>
+          {unit ? <ThemedText weight={500} size={15} tone="inkMuted"> {unit}</ThemedText> : null}
+        </ThemedText>
         {button(1)}
       </View>
     </View>

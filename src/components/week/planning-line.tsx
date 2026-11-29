@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { lineShown, planningLine } from '@/store/planning';
 import { useDayInfo, useJobOutcome } from '@/sync/planning';
 import { useLook } from '@/theme/look';
@@ -36,9 +36,9 @@ export function PlanningLine({ week, day }: { week: number; day: number }) {
         paddingVertical: 10,
         paddingHorizontal: 14,
         gap: 12,
-        borderRadius: tokens.r,
+        borderRadius: tokens.radius,
         backgroundColor: color(tokens.planBg),
-        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+        boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}
       className="flex-row items-center">
       {line.live ? (
@@ -47,10 +47,10 @@ export function PlanningLine({ week, day }: { week: number; day: number }) {
         <View style={{ width: 10, height: 10, borderRadius: 5, boxShadow: `inset 0 0 0 2px ${hue}` }} />
       )}
       <View style={{ gap: 2 }} className="min-w-0 flex-1">
-        <Txt weight={700} size={14} style={{ color: hue }}>{line.head}</Txt>
-        <Txt size={15} tone="ink" numberOfLines={2} style={{ lineHeight: 20 }}>{line.text}</Txt>
+        <ThemedText weight={700} size={14} style={{ color: hue }}>{line.head}</ThemedText>
+        <ThemedText size={15} tone="ink" numberOfLines={2} style={{ lineHeight: 20 }}>{line.text}</ThemedText>
       </View>
-      <Txt size={20} tone="inkMuted">›</Txt>
+      <ThemedText size={20} tone="inkMuted">›</ThemedText>
     </Pressable>
   );
 }

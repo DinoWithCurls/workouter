@@ -9,7 +9,7 @@ import { ClientProvider, makeQueryClient } from '@/api/query';
 import { DayLog, DayPlan } from '@/api/schema';
 import { exerciseKey } from '@/store/log';
 import { StoreActions, StoreProvider, StoreState, useStore, useStoreActions } from '@/store/store';
-import { advance } from '@/test-utils';
+import { advance } from '@/test/render';
 import { retrySends, sendFailure, ServerSync, useSendFailure, useSendLock } from '../server-sync';
 
 /**

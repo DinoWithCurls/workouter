@@ -3,7 +3,7 @@ import { AppState, Keyboard, type TextInput } from 'react-native';
 import type { ImplementId } from '@/data';
 import type { LoggedSet, PlanExercise } from '@/schema';
 import { resolveEquipment } from '@/store/logging';
-import { act, advance, renderHook } from '@/test-utils';
+import { act, advance, renderHook } from '@/test/render';
 
 import { useNoteDraft, useRestClock, useSetEntry, useTyping } from '../hooks';
 

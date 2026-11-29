@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import type { Bead } from '@/store/logging';
 import { useLook } from '@/theme/look';
 
@@ -64,7 +64,7 @@ export function Beads({
             const tap = b.kind === 'logged' || b.kind === 'editing';
             const bg = b.kind === 'logged' ? 'surfaceStrong' : b.kind === 'editing' ? 'action' : 'transparent';
             const fg =
-              b.kind === 'logged' ? 'ink' : b.kind === 'editing' ? 'actionInk' : b.kind === 'now' ? tokens.sigText : 'inkFaint';
+              b.kind === 'logged' ? 'ink' : b.kind === 'editing' ? 'actionInk' : b.kind === 'now' ? tokens.linkText : 'inkFaint';
             const ring =
               b.kind === 'now'
                 ? `inset 0 0 0 2px ${color('action')}`
@@ -86,13 +86,13 @@ export function Beads({
                   accessibilityHint={b.kind === 'logged' ? 'Correct or remove this set' : undefined}
                   style={{
                     height: 54,
-                    borderRadius: tokens.r,
+                    borderRadius: tokens.radius,
                     backgroundColor: color(bg),
                     boxShadow: ring,
                   }}
                   className="items-center justify-center">
-                  <Txt weight={600} size={12} tone={fg} style={{ lineHeight: 13, opacity: 0.85 }}>{b.label}</Txt>
-                  <Txt
+                  <ThemedText weight={600} size={12} tone={fg} style={{ lineHeight: 13, opacity: 0.85 }}>{b.label}</ThemedText>
+                  <ThemedText
                     num
                     weight={700}
                     size={19}
@@ -102,7 +102,7 @@ export function Beads({
                     minimumFontScale={0.7}
                     style={{ lineHeight: 21 }}>
                     {b.value}
-                  </Txt>
+                  </ThemedText>
                 </Pressable>
               </Animated.View>
             );

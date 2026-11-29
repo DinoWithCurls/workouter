@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, withTiming } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 export type WheelDirection = 'up' | 'down' | null;
@@ -14,7 +14,7 @@ export const DRAG_STEP = 48;
 /** How far it moves before a touch is a drag and not a tap on ▲ or ▼. */
 export const DRAG_SLOP = 8;
 
-const AnimatedTxt = Animated.createAnimatedComponent(Txt);
+const AnimatedTxt = Animated.createAnimatedComponent(ThemedText);
 
 /** The new value slides in from the side it moved toward. */
 const fromAbove = () => {
@@ -115,14 +115,14 @@ export function Wheel({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       accessibilityLabel={hint}
-      style={{ height: size.wheelBtnH, gap: 8 }}
+      style={{ height: size.wheelButtonHeight, gap: 8 }}
       className="w-full flex-row items-center justify-center">
       {text == null ? null : (
         <>
           <Text style={{ fontSize: 9, color: color('inkFaint') }}>{glyph}</Text>
-          <Txt num weight={700} size={size.wheelNbFs} tone="inkMuted" style={{ fontVariant: ['tabular-nums'] }}>
+          <ThemedText num weight={700} size={size.wheelNumberSize} tone="inkMuted" style={{ fontVariant: ['tabular-nums'] }}>
             {text}
-          </Txt>
+          </ThemedText>
         </>
       )}
     </Pressable>
@@ -142,14 +142,14 @@ export function Wheel({
       {...dragHandlers}
       style={{
         backgroundColor: color(tokens.wheelBg),
-        borderRadius: tokens.rL,
+        borderRadius: tokens.radiusLarge,
         paddingTop: 2,
         paddingBottom: 4,
-        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+        boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}
       className="flex-1 items-center">
       {step('▲', above, onUp, `${label} up to ${above}`)}
-      <View style={{ height: size.wheelMidH, gap: 6 }} className="flex-row items-center overflow-hidden">
+      <View style={{ height: size.wheelMiddleHeight, gap: 6 }} className="flex-row items-center overflow-hidden">
         <AnimatedTxt
           key={value}
           entering={reduceMotion || direction == null ? undefined : direction === 'up' ? fromAbove : fromBelow}
@@ -158,15 +158,15 @@ export function Wheel({
           minimumFontScale={0.7}
           num
           weight={800}
-          size={size.bigFs}
+          size={size.wheelValueSize}
           tone={changed ? 'changed' : 'ink'}
-          style={{ lineHeight: Math.round(size.bigFs * 0.9), fontVariant: ['tabular-nums'] }}>
+          style={{ lineHeight: Math.round(size.wheelValueSize * 0.9), fontVariant: ['tabular-nums'] }}>
           {value}
         </AnimatedTxt>
         {unit ? (
-          <Txt numberOfLines={1} weight={500} size={15} tone="inkMuted" style={{ alignSelf: 'flex-end', paddingBottom: 14 }}>
+          <ThemedText numberOfLines={1} weight={500} size={15} tone="inkMuted" style={{ alignSelf: 'flex-end', paddingBottom: 14 }}>
             {unit}
-          </Txt>
+          </ThemedText>
         ) : null}
       </View>
       {step('▼', below, onDown, `${label} down to ${below}`)}

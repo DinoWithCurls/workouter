@@ -136,10 +136,10 @@ export function resolveEquipment(
 /* ------------------------------------------------------------------ wheels */
 
 /** What the wheels are set to: the set Log set will save. */
-export type Working = { weightKg: number | null; reps: number };
+export type WheelValues = { weightKg: number | null; reps: number };
 
 /** A load as written on screen: "40", "2.5", "—" for none yet. */
-export const fw = (v: number | null | undefined) => (v == null ? '—' : String(v));
+export const loadText = (v: number | null | undefined) => (v == null ? '—' : String(v));
 
 /**
  * Where the wheels start: the last set logged, so the next set follows yours, or the
@@ -152,7 +152,7 @@ export function startingValues(
   sets: LoggedSet[],
   implement: ImplementId | undefined,
   measure: Measure,
-): Working {
+): WheelValues {
   const last = sets.at(-1);
   if (last) return { weightKg: measure.weighted ? last.weightKg : null, reps: last.reps };
 
@@ -216,7 +216,7 @@ export function setText(set: { weightKg: number | null; reps: number }, measure:
   if (measure.repUnit === 's') return `${set.reps}s`;
   if (measure.repUnit === 'min') return `${set.reps} min`;
   if (!measure.weighted) return String(set.reps);
-  return `${fw(set.weightKg)}×${set.reps}`;
+  return `${loadText(set.weightKg)}×${set.reps}`;
 }
 
 /**
@@ -227,7 +227,7 @@ export function setText(set: { weightKg: number | null; reps: number }, measure:
 export function beads(
   planned: number,
   sets: LoggedSet[],
-  working: Working,
+  working: WheelValues,
   editIndex: number | null,
   measure: Measure,
 ): Bead[] {
@@ -262,19 +262,19 @@ export function logButton(planned: number, logged: number, editIndex: number | n
 }
 
 /** The values the button will save: "40 × 12", "45 s". */
-export function logValue(working: Working, measure: Measure): string {
+export function logValue(working: WheelValues, measure: Measure): string {
   if (measure.repUnit === 's') return `${working.reps} s`;
   if (measure.repUnit === 'min') return `${working.reps} min`;
   if (!measure.weighted) return String(working.reps);
-  return `${fw(working.weightKg)} × ${working.reps}`;
+  return `${loadText(working.weightKg)} × ${working.reps}`;
 }
 
 /** A weighted set can't be saved with no weight on the wheel. */
-export const canLog = (working: Working, measure: Measure) =>
+export const canLog = (working: WheelValues, measure: Measure) =>
   !(measure.weighted && working.weightKg == null);
 
 /** The set Log set saves. A weightless exercise is stored at 0. */
-export const toSet = (working: Working): LoggedSet => ({
+export const toSet = (working: WheelValues): LoggedSet => ({
   weightKg: working.weightKg ?? 0,
   reps: working.reps,
 });
@@ -302,7 +302,7 @@ export const feelQuestion = (planned: number) =>
  */
 export function changedLine(
   exercise: PlanExercise,
-  working: Working,
+  working: WheelValues,
   implement: ImplementId | undefined,
   planned: ImplementId | undefined,
   measure: Measure,
@@ -314,11 +314,11 @@ export function changedLine(
     return `On ${e.label.toLowerCase()} now · ${e.unit}`;
   }
   if (exercise.targetWeightKg == null || working.weightKg === exercise.targetWeightKg) return null;
-  return `Plan said ${fw(exercise.targetWeightKg)} ${e.unit} · the next sets follow yours`;
+  return `Plan said ${loadText(exercise.targetWeightKg)} ${e.unit} · the next sets follow yours`;
 }
 
 /** The weight on the wheel differs from the plan's, so it draws in the changed colour. */
-export const weightChanged = (exercise: PlanExercise, working: Working, measure: Measure) =>
+export const weightChanged = (exercise: PlanExercise, working: WheelValues, measure: Measure) =>
   measure.weighted && exercise.targetSets > 0 && exercise.targetWeightKg != null && working.weightKg !== exercise.targetWeightKg;
 
 /** Above an off-plan exercise's name: "Off-plan · instead of Plank", or "Off-plan". */
@@ -335,7 +335,7 @@ export const restSecondsOf = (exercise: PlanExercise) => exercise.restSeconds ||
 
 /* -------------------------------------------------------------- rest timer */
 
-export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+export const clockText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export type Rest = { text: string; fraction: number; done: boolean };
 
@@ -348,7 +348,7 @@ export function restState(startedAt: number, now: number, restSeconds: number): 
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const done = elapsed >= restSeconds;
   return {
-    text: done ? `done · ${clock(elapsed)}` : `${clock(elapsed)} of ${clock(restSeconds)}`,
+    text: done ? `done · ${clockText(elapsed)}` : `${clockText(elapsed)} of ${clockText(restSeconds)}`,
     fraction: Math.min(1, elapsed / restSeconds),
     done,
   };

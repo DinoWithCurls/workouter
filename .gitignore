@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -50,3 +51,6 @@ example
 
 # A local native module's Gradle output
 modules/*/android/build/
+
+# Editor settings are per person; extensions.json (recommended extensions) is shared.
+.vscode/settings.json

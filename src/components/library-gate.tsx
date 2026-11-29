@@ -7,7 +7,7 @@ import { useLibrary } from '@/api/query';
 import { REFUSED_BODY, REFUSED_TITLE, usePhoneRefused } from '@/api/refused';
 import type { Library } from '@/api/schema';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { setLibrary } from '@/data';
 import { useLook } from '@/theme/look';
 
@@ -70,19 +70,19 @@ function ServerNeeded({ onRetry, trying, refused }: { onRetry: () => void; tryin
   return (
     <SafeAreaView className="flex-1 justify-center bg-ground p-8">
       <View style={{ gap: 12 }}>
-        <Txt
+        <ThemedText
           accessibilityRole="header"
-          weight={tokens.titleFw}
-          size={tokens.titleFs}
+          weight={tokens.titleWeight}
+          size={tokens.titleSize}
           tone="ink"
-          style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
+          style={{ lineHeight: tokens.titleSize * 1.1, letterSpacing: -0.01 * tokens.titleSize }}>
           {refused ? REFUSED_TITLE : 'Can’t reach the server'}
-        </Txt>
-        <Txt size={16} tone="inkMuted" style={{ lineHeight: 24 }}>
+        </ThemedText>
+        <ThemedText size={16} tone="inkMuted" style={{ lineHeight: 24 }}>
           {refused
             ? REFUSED_BODY
             : 'This phone needs the server once to load the movement list. Check the connection and try again.'}
-        </Txt>
+        </ThemedText>
       </View>
       <Button
         variant="primary"

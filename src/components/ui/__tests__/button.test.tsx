@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { lookTokens, paint } from '@/theme/looks';
-import { act, fireEvent, renderWithProviders, screen } from '@/test-utils';
+import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { BigButton, Button } from '../button';
 import { Choice } from '../choice';
@@ -59,7 +59,7 @@ describe('Button', () => {
       </>,
     );
     expect(styleOf('Retry')).toMatchObject({ height: 48, paddingHorizontal: 4 });
-    expect(styleOf('Spot it')).toMatchObject({ height: 52, borderRadius: tokens.rBtn });
+    expect(styleOf('Spot it')).toMatchObject({ height: 52, borderRadius: tokens.buttonRadius });
   });
 
   it("draws a card's main action 56 tall and a small one inside it 44", async () => {
@@ -108,7 +108,7 @@ describe('BigButton', () => {
   it("is as tall as Log set's, says what it saves, and presses", async () => {
     const onPress = jest.fn();
     await renderWithProviders(<BigButton label="Log set 1" value="40 × 12" onPress={onPress} accessibilityLabel="Log set 1, 40 × 12" />);
-    expect(styleOf('Log set 1, 40 × 12')).toMatchObject({ height: tokens.logH, backgroundColor: colour('action') });
+    expect(styleOf('Log set 1, 40 × 12')).toMatchObject({ height: tokens.logButtonHeight, backgroundColor: colour('action') });
     expect(screen.getByText('40 × 12')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Log set 1, 40 × 12' }));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -150,8 +150,8 @@ describe('Choice', () => {
       </>,
     );
     expect(screen.getByRole('radio', { name: 'Barbell' }).props.accessibilityState).toEqual({ checked: true });
-    expect(styleOf('Barbell', 'radio').backgroundColor).toBe(colour(tokens.onBg));
-    expect(styleOf('Dumbbell', 'radio').backgroundColor).toBe(colour(tokens.offBg));
+    expect(styleOf('Barbell', 'radio').backgroundColor).toBe(colour(tokens.selectedBg));
+    expect(styleOf('Dumbbell', 'radio').backgroundColor).toBe(colour(tokens.unselectedBg));
   });
 
   it('rings the rest on nothing, and leaves the pick unringed', async () => {

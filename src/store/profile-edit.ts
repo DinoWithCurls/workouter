@@ -190,7 +190,7 @@ export const setGoals = (doc: Profile, text: string): Profile => ({ ...doc, goal
 /* ----------------------------------------------------------------- schedule */
 
 /** The days a plan can have a week. */
-export const DAYS = [3, 4, 5, 6] as const;
+export const DAYS_PER_WEEK = [3, 4, 5, 6] as const;
 
 /** The day types the planner knows. */
 const DAY_TYPES = ['push', 'pull', 'legs'] as const;

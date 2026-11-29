@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /** A full-width button inside a card: the one thing to press, or the quieter way in. */
@@ -41,13 +41,13 @@ export function StartWeekCard({ week, onStart }: { week: number; onStart: () => 
         paddingVertical: 18,
         paddingHorizontal: 18,
         gap: 12,
-        borderRadius: tokens.rL,
+        borderRadius: tokens.radiusLarge,
         backgroundColor: color(tokens.planBg),
-        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+        boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}>
-      <Txt size={16} tone="ink" style={{ lineHeight: 24 }}>
+      <ThemedText size={16} tone="ink" style={{ lineHeight: 24 }}>
         {`Week ${week} is done. Start Week ${week + 1} when you're ready.`}
-      </Txt>
+      </ThemedText>
       <CardButton label={`Start Week ${week + 1}`} onPress={onStart} />
     </View>
   );

@@ -5,10 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWeeks } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { historyWeeks, type HistoryWeek } from '@/store/history';
 import { useStore } from '@/store/store';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /**
@@ -23,7 +23,7 @@ export default function HistoryScreen() {
   const weeks = useWeeks();
   const current = useStore().plan?.week;
   const rows = historyWeeks(weeks.data, current);
-  const headRule = tokens.headRule ? { borderBottomWidth: tokens.headRule, borderColor: color('ink') } : {};
+  const titleRule = tokens.titleRule ? { borderBottomWidth: tokens.titleRule, borderColor: color('ink') } : {};
   const body = { size: 15, tone: 'inkMuted', style: { lineHeight: 22 } } as const;
 
   const open = (w: HistoryWeek) =>
@@ -32,24 +32,24 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 20 }}>
-        <View style={{ minHeight: 52, ...headRule }} className="justify-center">
-          <Txt
+        <View style={{ minHeight: 52, ...titleRule }} className="justify-center">
+          <ThemedText
             accessibilityRole="header"
-            weight={tokens.titleFw}
-            size={tokens.titleFs}
+            weight={tokens.titleWeight}
+            size={tokens.titleSize}
             tone="ink"
-            style={{ lineHeight: tokens.titleFs * 1.1, letterSpacing: -0.01 * tokens.titleFs }}>
+            style={{ lineHeight: tokens.titleSize * 1.1, letterSpacing: -0.01 * tokens.titleSize }}>
             History
-          </Txt>
+          </ThemedText>
         </View>
 
         {rows.length > 0 ? (
           <View
             style={{
               marginTop: 12,
-              borderRadius: tokens.rL,
-              paddingVertical: tokens.listPad[0],
-              paddingHorizontal: tokens.listPad[1],
+              borderRadius: tokens.radiusLarge,
+              paddingVertical: tokens.listPadding[0],
+              paddingHorizontal: tokens.listPadding[1],
               backgroundColor: color(tokens.listBg),
             }}>
             {rows.map((w) => (
@@ -58,31 +58,31 @@ export default function HistoryScreen() {
                 onPress={() => open(w)}
                 accessibilityRole="button"
                 accessibilityLabel={`Week ${w.week}${w.kind ? `, ${w.kind}` : ''}${w.current ? ', this week' : ''}. ${w.line}`}
-                style={{ minHeight: 72, paddingVertical: 10, gap: 12, ...sepLineStyle(tokens, color('rule')) }}
+                style={{ minHeight: 72, paddingVertical: 10, gap: 12, ...dividerStyle(tokens, color('rule')) }}
                 className="flex-row items-center justify-between">
                 <View style={{ gap: 3 }} className="flex-shrink">
                   <View style={{ gap: 8 }} className="flex-row items-baseline">
-                    <Txt weight={tokens.titleFw} size={20} tone="ink">
+                    <ThemedText weight={tokens.titleWeight} size={20} tone="ink">
                       Week {w.week}
-                    </Txt>
-                    {w.kind ? <Txt size={15} tone="inkMuted">{w.kind}</Txt> : null}
-                    {w.current ? <Txt weight={700} size={13} tone={tokens.sigText}>this week</Txt> : null}
+                    </ThemedText>
+                    {w.kind ? <ThemedText size={15} tone="inkMuted">{w.kind}</ThemedText> : null}
+                    {w.current ? <ThemedText weight={700} size={13} tone={tokens.linkText}>this week</ThemedText> : null}
                   </View>
-                  <Txt num size={14} tone="inkMuted">{w.line}</Txt>
+                  <ThemedText num size={14} tone="inkMuted">{w.line}</ThemedText>
                 </View>
-                <Txt size={20} tone="inkMuted">›</Txt>
+                <ThemedText size={20} tone="inkMuted">›</ThemedText>
               </Pressable>
             ))}
           </View>
         ) : weeks.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Txt {...body}>
+            <ThemedText {...body}>
               {isRefused(weeks.error) ? REFUSED_LINE : 'Can’t reach the server, and this phone hasn’t read your weeks yet.'}
-            </Txt>
+            </ThemedText>
             <Button label="Try again" onPress={() => void weeks.refetch()} className="self-start" />
           </View>
         ) : weeks.isSuccess ? (
-          <Txt {...body} style={{ ...body.style, marginTop: 16 }}>No weeks yet. A week shows up here once it’s planned.</Txt>
+          <ThemedText {...body} style={{ ...body.style, marginTop: 16 }}>No weeks yet. A week shows up here once it’s planned.</ThemedText>
         ) : null}
       </ScrollView>
     </SafeAreaView>

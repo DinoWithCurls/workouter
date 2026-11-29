@@ -118,15 +118,14 @@ export const splitForDays = (days: number, initial: Answers): string[] =>
 export const toggleGoal = (goals: string[], goal: string): string[] =>
   goals.includes(goal) ? goals.filter((g) => g !== goal) : [...goals, goal].slice(-MAX_GOALS);
 
-/** The Ready step's lines. */
-export function summary(a: Answers): { k: string; v: string }[] {
+export function readySummary(a: Answers): { label: string; value: string }[] {
   return [
-    { k: 'Goals', v: a.goals.join(', ') || 'none picked' },
-    { k: 'Experience', v: a.experience ?? 'not said' },
-    { k: 'Schedule', v: `${a.days} days · ${splitLabel(a.days, a.split)}` },
-    { k: 'Time', v: `${a.minutes} min a day${a.longDay ? `, last day ${a.lastMinutes}` : ''}` },
-    { k: 'Body', v: `${a.heightCm} cm · ${a.weightKg} kg` },
-    { k: 'Hurting', v: a.issues.map((i) => `${i.area}, ${i.kind.toLowerCase()}`).join('; ') || 'nothing' },
+    { label: 'Goals', value: a.goals.join(', ') || 'none picked' },
+    { label: 'Experience', value: a.experience ?? 'not said' },
+    { label: 'Schedule', value: `${a.days} days · ${splitLabel(a.days, a.split)}` },
+    { label: 'Time', value: `${a.minutes} min a day${a.longDay ? `, last day ${a.lastMinutes}` : ''}` },
+    { label: 'Body', value: `${a.heightCm} cm · ${a.weightKg} kg` },
+    { label: 'Hurting', value: a.issues.map((i) => `${i.area}, ${i.kind.toLowerCase()}`).join('; ') || 'nothing' },
   ];
 }
 

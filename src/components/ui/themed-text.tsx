@@ -8,7 +8,7 @@ import type { Paint } from '@/theme/looks';
  * A size or tone left out is inherited, so a run inside another text changes only
  * what it names.
  */
-export function Txt({
+export function ThemedText({
   weight = 400,
   size,
   tone,
@@ -33,9 +33,9 @@ export function Txt({
 /** A note from the coach, as Logging and Week show it. */
 export function CoachNote({ text, style }: { text: string; style?: TextProps['style'] }) {
   return (
-    <Txt size={16} tone="note" style={[{ lineHeight: 23 }, style]}>
-      <Txt weight={700}>Coach: </Txt>
+    <ThemedText size={16} tone="note" style={[{ lineHeight: 23 }, style]}>
+      <ThemedText weight={700}>Coach: </ThemedText>
       {text}
-    </Txt>
+    </ThemedText>
   );
 }

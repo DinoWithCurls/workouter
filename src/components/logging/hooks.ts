@@ -14,7 +14,7 @@ import {
   startingValues,
   toSet,
   type Equipment,
-  type Working,
+  type WheelValues,
 } from '@/store/logging';
 import { useStoreActions } from '@/store/store';
 
@@ -95,7 +95,7 @@ export function useSetEntry({
   patch: (p: Partial<ExerciseDraft>) => void;
 }) {
   const { logSet, updateSet, removeSet } = useStoreActions();
-  const [working, setWorking] = useState<Working>(() => startingValues(exercise, sets, implement, measure));
+  const [working, setWorking] = useState<WheelValues>(() => startingValues(exercise, sets, implement, measure));
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [direction, setDirection] = useState<{ w: WheelDirection; r: WheelDirection }>({ w: null, r: null });
 

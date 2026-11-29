@@ -7,14 +7,14 @@ import {
   jobLabel,
   jobStart,
   lineShown,
-  outcomeOf,
+  jobOutcomeOf,
   parseEntries,
   planningLine,
   reviewRow,
   reviewSub,
   sessionMinutes,
   timeline,
-  type Entry,
+  type PlanningEntry,
 } from '../planning';
 
 const at = (s: number) => new Date(Date.parse('2026-10-13T10:00:00Z') + s * 1000).toISOString();
@@ -42,35 +42,35 @@ function status(
   };
 }
 
-describe('outcomeOf', () => {
+describe('jobOutcomeOf', () => {
   it('is running until the job has ended, and before it has been read', () => {
-    expect(outcomeOf(undefined, 3).kind).toBe('running');
-    expect(outcomeOf(status('queued'), 3).kind).toBe('running');
-    expect(outcomeOf(status('running'), 3).kind).toBe('running');
+    expect(jobOutcomeOf(undefined, 3).kind).toBe('running');
+    expect(jobOutcomeOf(status('queued'), 3).kind).toBe('running');
+    expect(jobOutcomeOf(status('running'), 3).kind).toBe('running');
   });
 
   it('is ready when the job is done and accepted the day', () => {
-    expect(outcomeOf(status('done'), 3).kind).toBe('ready');
+    expect(jobOutcomeOf(status('done'), 3).kind).toBe('ready');
   });
 
   it("is stopped, with the day's own reason first, when the day was not accepted", () => {
-    expect(outcomeOf(status('done', { accepted: false, dayReason: 'checks failed', jobReason: 'job reason' }), 3)).toMatchObject({
+    expect(jobOutcomeOf(status('done', { accepted: false, dayReason: 'checks failed', jobReason: 'job reason' }), 3)).toMatchObject({
       kind: 'stopped',
       text: 'checks failed',
     });
-    expect(outcomeOf(status('failed', { jobReason: 'budget used' }), 3)).toMatchObject({ kind: 'stopped', text: 'budget used' });
-    expect(outcomeOf(status('failed'), 3)).toMatchObject({ kind: 'stopped', text: 'Planning stopped.' });
+    expect(jobOutcomeOf(status('failed', { jobReason: 'budget used' }), 3)).toMatchObject({ kind: 'stopped', text: 'budget used' });
+    expect(jobOutcomeOf(status('failed'), 3)).toMatchObject({ kind: 'stopped', text: 'Planning stopped.' });
   });
 
   it("reads only the day's own steps, in order", () => {
     const s = status('running', { steps: [[1, 'one'], [2, 'two']] });
     s.steps.push({ day: 4, n: 1, at: at(3), text: 'another day' });
     s.steps.reverse();
-    expect(outcomeOf(s, 3).steps.map((x) => x.text)).toEqual(['one', 'two']);
+    expect(jobOutcomeOf(s, 3).steps.map((x) => x.text)).toEqual(['one', 'two']);
   });
 
   it('is stopped for a job the server no longer has', () => {
-    expect(outcomeOf(undefined, 3, true)).toMatchObject({ kind: 'stopped', text: expect.stringContaining('no longer has this job') });
+    expect(jobOutcomeOf(undefined, 3, true)).toMatchObject({ kind: 'stopped', text: expect.stringContaining('no longer has this job') });
   });
 });
 
@@ -84,14 +84,14 @@ describe('the planning line', () => {
   });
 
   it('says the step and shows the latest while it runs', () => {
-    const started = planningLine(outcomeOf(status('running'), 3), names);
+    const started = planningLine(jobOutcomeOf(status('running'), 3), names);
     expect(started).toMatchObject({ head: 'Day 3 planning', text: 'Getting started…', live: true, opens: 'Planning' });
-    const second = outcomeOf(status('running', { steps: [[1, 'Planning Day 3 · Legs'], [9, 'Looked up 6 weeks of Leg Press']] }), 3);
+    const second = jobOutcomeOf(status('running', { steps: [[1, 'Planning Day 3 · Legs'], [9, 'Looked up 6 weeks of Leg Press']] }), 3);
     expect(planningLine(second, names)).toMatchObject({ head: 'Day 3 planning · step 2', text: 'Looked up 6 weeks of Leg Press' });
   });
 
   it('says it is ready to look over, and opens the plan', () => {
-    expect(planningLine(outcomeOf(status('done'), 3), names)).toMatchObject({
+    expect(planningLine(jobOutcomeOf(status('done'), 3), names)).toMatchObject({
       head: 'Day 3 · Legs is ready to look over',
       live: false,
       stopped: false,
@@ -100,7 +100,7 @@ describe('the planning line', () => {
   });
 
   it('says it stopped, with the reason, and opens the steps', () => {
-    expect(planningLine(outcomeOf(status('failed', { jobReason: 'budget used' }), 3), names)).toMatchObject({
+    expect(planningLine(jobOutcomeOf(status('failed', { jobReason: 'budget used' }), 3), names)).toMatchObject({
       head: 'Day 3 planning stopped',
       text: 'budget used',
       stopped: true,
@@ -109,17 +109,17 @@ describe('the planning line', () => {
   });
 
   describe('is drawn', () => {
-    const entry: Entry = { key: 'k', job: 'j1', startedAt: 0, looked: false };
+    const entry: PlanningEntry = { key: 'k', job: 'j1', startedAt: 0, looked: false };
     const server = (plan: 'none' | 'ready') => ({ day: 3, type: 'legs', label: 'Legs', plan });
 
     it('while it runs, and until a ready result is looked over', () => {
-      expect(lineShown(entry, outcomeOf(status('running'), 3), server('none'))).toBe(true);
-      expect(lineShown(entry, outcomeOf(status('done'), 3), server('ready'))).toBe(true);
-      expect(lineShown({ ...entry, looked: true }, outcomeOf(status('done'), 3), server('ready'))).toBe(false);
+      expect(lineShown(entry, jobOutcomeOf(status('running'), 3), server('none'))).toBe(true);
+      expect(lineShown(entry, jobOutcomeOf(status('done'), 3), server('ready'))).toBe(true);
+      expect(lineShown({ ...entry, looked: true }, jobOutcomeOf(status('done'), 3), server('ready'))).toBe(false);
     });
 
     it('for a stop, unless the server has since planned the day', () => {
-      const stopped = outcomeOf(status('failed'), 3);
+      const stopped = jobOutcomeOf(status('failed'), 3);
       expect(lineShown(entry, stopped, server('none'))).toBe(true);
       expect(lineShown(entry, stopped, undefined)).toBe(true);
       expect(lineShown(entry, stopped, server('ready'))).toBe(false);
@@ -129,7 +129,7 @@ describe('the planning line', () => {
 
 describe('the timeline', () => {
   it('times each step from the job start, with the last one live while it runs', () => {
-    const o = outcomeOf(status('running', { steps: [[5, 'Planning Day 3 · Legs'], [42, 'Looked up 6 weeks of Leg Press']] }), 3);
+    const o = jobOutcomeOf(status('running', { steps: [[5, 'Planning Day 3 · Legs'], [42, 'Looked up 6 weeks of Leg Press']] }), 3);
     expect(timeline(o, jobStart(status('running')))).toEqual([
       { n: 1, time: '0:05', text: 'Planning Day 3 · Legs', kind: 'done' },
       { n: 2, time: '0:42', text: 'Looked up 6 weeks of Leg Press', kind: 'live' },
@@ -138,21 +138,21 @@ describe('the timeline', () => {
 
   it('ends on a final step when accepted, and a failure when stopped', () => {
     const steps: [number, string][] = [[5, 'a'], [125, 'b']];
-    expect(timeline(outcomeOf(status('done', { steps }), 3), 0).map((i) => i.kind)).toEqual(['done', 'final']);
-    const stopped = timeline(outcomeOf(status('failed', { steps }), 3), Date.parse(at(0)));
+    expect(timeline(jobOutcomeOf(status('done', { steps }), 3), 0).map((i) => i.kind)).toEqual(['done', 'final']);
+    const stopped = timeline(jobOutcomeOf(status('failed', { steps }), 3), Date.parse(at(0)));
     expect(stopped.map((i) => i.kind)).toEqual(['done', 'failure']);
     expect(stopped[1].time).toBe('2:05');
   });
 
   it('gives a job that stopped before its first step the reason as its step', () => {
-    expect(timeline(outcomeOf(status('failed', { jobReason: 'budget used' }), 3), null)).toEqual([
+    expect(timeline(jobOutcomeOf(status('failed', { jobReason: 'budget used' }), 3), null)).toEqual([
       { n: 1, time: '', text: 'budget used', kind: 'failure' },
     ]);
-    expect(timeline(outcomeOf(status('running'), 3), null)).toEqual([]);
+    expect(timeline(jobOutcomeOf(status('running'), 3), null)).toEqual([]);
   });
 
   it('has no times when the job start is not known', () => {
-    expect(timeline(outcomeOf(status('running', { steps: [[5, 'a']] }), 3), null)[0].time).toBe('');
+    expect(timeline(jobOutcomeOf(status('running', { steps: [[5, 'a']] }), 3), null)[0].time).toBe('');
     expect(jobStart(undefined)).toBeNull();
   });
 });

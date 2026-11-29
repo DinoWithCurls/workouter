@@ -1,10 +1,10 @@
 import { Pressable, View } from 'react-native';
 
 import { Diagram } from '@/components/diagrams';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import type { Row } from '@/store/week';
 import { useLook } from '@/theme/look';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 
 /**
  * One exercise on Week: its diagram, the name, the sets so far (or the target), and
@@ -29,10 +29,10 @@ export function ExerciseRow({ patternId, row, onPress }: { patternId: string; ro
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={{ gap: 12, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}
+      style={{ gap: 12, paddingVertical: 8, ...dividerStyle(tokens, color('rule')) }}
       className="flex-row items-center">
       <View
-        style={{ width: 52, height: 52, borderRadius: tokens.r, backgroundColor: color(tokens.diagBg), opacity: swapped ? 0.5 : 1 }}
+        style={{ width: 52, height: 52, borderRadius: tokens.radius, backgroundColor: color(tokens.diagramBg), opacity: swapped ? 0.5 : 1 }}
         className="items-center justify-center">
         <Diagram
           patternId={patternId}
@@ -43,30 +43,30 @@ export function ExerciseRow({ patternId, row, onPress }: { patternId: string; ro
       </View>
 
       <View style={{ gap: 3 }} className="min-w-0 flex-1">
-        <Txt
+        <ThemedText
           weight={row.live ? 700 : 600}
           size={17}
           tone={quiet}
           style={{ textDecorationLine: swapped ? 'line-through' : 'none' }}>
           {row.name}
-        </Txt>
-        <Txt num size={14} tone={offPlan ? 'changed' : 'inkMuted'} numberOfLines={1}>{row.sub}</Txt>
+        </ThemedText>
+        <ThemedText num size={14} tone={offPlan ? 'changed' : 'inkMuted'} numberOfLines={1}>{row.sub}</ThemedText>
       </View>
 
       <View style={{ gap: 4 }} className="items-end">
         {row.load ? (
-          <Txt
+          <ThemedText
             num
             weight={800}
-            size={tokens.loadFs}
+            size={tokens.rowLoadSize}
             tone={offPlan && !row.done ? 'changed' : quiet}
             numberOfLines={1}
-            style={{ lineHeight: tokens.loadFs }}>
+            style={{ lineHeight: tokens.rowLoadSize }}>
             {row.load.value}
             {row.load.unit ? (
-              <Txt num weight={500} size={13} tone="inkMuted"> {row.load.unit}</Txt>
+              <ThemedText num weight={500} size={13} tone="inkMuted"> {row.load.unit}</ThemedText>
             ) : null}
-          </Txt>
+          </ThemedText>
         ) : null}
         <View style={{ gap: 3 }} className="flex-row">
           {row.beads.map((logged, i) => (

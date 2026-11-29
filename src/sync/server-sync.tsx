@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter } from 'react-native';
 
 import { ApiError } from '@/api/client';
-import { DayLogData, dayScope, keys, useClient, useSaveDayLog, useWeeks } from '@/api/query';
+import { DayLogData, dayScope, queryKeys, useClient, useSaveDayLog, useWeeks } from '@/api/query';
 import { isRefused } from '@/api/refused';
 import { DayLog, DayPlan, Weeks } from '@/api/schema';
 import { hasAnyData, type WeekDraft } from '@/store/log';
@@ -22,7 +22,6 @@ const LOCK_MAX_MS = 20_000;
 /** Sent by `retrySends`; every day still unsent that may be sent is tried again at once. */
 const RETRY_NOW = 'workouter:retrySends';
 
-/** The newest week with a planned day. */
 export const newestPlanned = (weeks: Weeks | undefined) =>
   weeks?.weeks.filter((w) => w.planDays > 0).at(-1)?.week;
 
@@ -36,7 +35,7 @@ function useServerWeek() {
   const week = newestPlanned(weeks.data);
 
   const summary = useQuery({
-    queryKey: keys.week(week ?? 0),
+    queryKey: queryKeys.week(week ?? 0),
     queryFn: () => client.week(week!),
     enabled: week != null,
   });
@@ -44,13 +43,13 @@ function useServerWeek() {
 
   const plans = useQueries({
     queries: days.map((day) => ({
-      queryKey: keys.dayPlan(week!, day),
+      queryKey: queryKeys.dayPlan(week!, day),
       queryFn: () => client.dayPlan(week!, day),
     })),
   });
   const logs = useQueries({
     queries: days.map((day) => ({
-      queryKey: keys.dayLog(week!, day),
+      queryKey: queryKeys.dayLog(week!, day),
       queryFn: () => client.dayLog(week!, day),
     })),
   });
@@ -78,7 +77,7 @@ function useServerWeek() {
 export function useServerDays(week: number): ServerDay[] | undefined {
   const client = useClient();
   const current = useIsServerWeek(week);
-  const summary = useQuery({ queryKey: keys.week(week), queryFn: () => client.week(week), enabled: current });
+  const summary = useQuery({ queryKey: queryKeys.week(week), queryFn: () => client.week(week), enabled: current });
   return current ? summary.data?.days : undefined;
 }
 
@@ -187,9 +186,9 @@ function DaySync({ week, day }: { week: number; day: number }) {
 
   const send = useEffectEvent((inProgress = false) => {
     if (count === 0 || !draft || inFlight.current || !(done || inProgress)) return;
-    const dayPlan = qc.getQueryData<DayPlan | null>(keys.dayPlan(week, day));
+    const dayPlan = qc.getQueryData<DayPlan | null>(queryKeys.dayPlan(week, day));
     if (!dayPlan) return;
-    const server: DayLog | null = qc.getQueryData<DayLogData>(keys.dayLog(week, day))?.log ?? null;
+    const server: DayLog | null = qc.getQueryData<DayLogData>(queryKeys.dayLog(week, day))?.log ?? null;
     const log = toDayLog(dayPlan, draft, server);
     if (log.entries.length === 0 && !server) {
       markSent(key, count);

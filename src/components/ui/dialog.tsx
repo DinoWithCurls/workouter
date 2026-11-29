@@ -3,7 +3,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
 
@@ -70,16 +70,16 @@ export function Dialog({
               gap: 16,
               padding: 20,
               backgroundColor: color(tokens.sheetBg),
-              borderRadius: tokens.sheetR,
+              borderRadius: tokens.sheetRadius,
               boxShadow: tokens.sheetTop ? `inset 0 0 0 1.5px ${color(tokens.sheetTop.paint)}` : undefined,
             }}
             className="w-full">
             <View style={{ gap: 6 }}>
-              <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink" style={{ lineHeight: 25 }}>
+              <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={20} tone="ink" style={{ lineHeight: 25 }}>
                 {title}
-              </Txt>
+              </ThemedText>
               {supportingText ? (
-                <Txt size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>{supportingText}</Txt>
+                <ThemedText size={15} tone="inkMuted" style={{ lineHeight: 22.5 }}>{supportingText}</ThemedText>
               ) : null}
             </View>
 
@@ -121,8 +121,8 @@ export function DialogOption({
 }) {
   return (
     <Button variant="strong" onPress={onPress} style={{ alignItems: 'flex-start', paddingVertical: 12, paddingHorizontal: 16, gap: 2 }}>
-      <Txt weight={700} size={16} tone="ink">{label}</Txt>
-      {description ? <Txt size={13} tone="inkMuted" style={{ lineHeight: 18 }}>{description}</Txt> : null}
+      <ThemedText weight={700} size={16} tone="ink">{label}</ThemedText>
+      {description ? <ThemedText size={13} tone="inkMuted" style={{ lineHeight: 18 }}>{description}</ThemedText> : null}
     </Button>
   );
 }

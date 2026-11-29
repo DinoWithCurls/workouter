@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 import type { Paint } from '@/theme/looks';
 
@@ -64,7 +64,7 @@ export function Button({ variant = 'quiet', kind, label, style, children, ...pro
   const fill: Record<Variant, ViewStyle> = {
     primary: { backgroundColor: color('action') },
     outline: { boxShadow: ring(1.5) },
-    field: { backgroundColor: color(tokens.fieldBg), boxShadow: tokens.chipBd ? ring(1) : undefined },
+    field: { backgroundColor: color(tokens.fieldBg), boxShadow: tokens.chipOutline ? ring(1) : undefined },
     strong: { backgroundColor: color('surfaceStrong') },
     quiet: {},
   };
@@ -75,14 +75,14 @@ export function Button({ variant = 'quiet', kind, label, style, children, ...pro
       {...rest}
       style={[
         { height, paddingHorizontal, justifyContent: 'center' },
-        !quiet && { alignItems: 'center', borderRadius: tokens.rBtn, ...fill[variant] },
+        !quiet && { alignItems: 'center', borderRadius: tokens.buttonRadius, ...fill[variant] },
         rest.disabled && { opacity: DISABLED },
         style,
       ]}>
       {label != null ? (
-        <Txt weight={weight} size={size} tone={tone ?? (variant === 'primary' ? 'actionInk' : 'ink')}>
+        <ThemedText weight={weight} size={size} tone={tone ?? (variant === 'primary' ? 'actionInk' : 'ink')}>
           {label}
-        </Txt>
+        </ThemedText>
       ) : (
         children
       )}
@@ -108,8 +108,8 @@ export function BigButton({
     if (!reduceMotion) scale.set(withTiming(to, { duration: 90 }));
   };
   const text = {
-    weight: tokens.logFw,
-    size: tokens.logFs,
+    weight: tokens.logButtonWeight,
+    size: tokens.logButtonSize,
     tone: variant === 'primary' ? 'actionInk' : 'ink',
     numberOfLines: 1,
   } as const;
@@ -120,11 +120,11 @@ export function BigButton({
         variant={variant}
         onPressIn={() => press(0.98)}
         onPressOut={() => press(1)}
-        height={size.logH}
+        height={size.logButtonHeight}
         style={{ paddingHorizontal: 22, gap: 12, flexDirection: 'row', justifyContent: value == null ? 'center' : 'space-between' }}
         {...rest}>
-        <Txt {...text} className="flex-shrink">{label}</Txt>
-        {value != null ? <Txt {...text} num style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt> : null}
+        <ThemedText {...text} className="flex-shrink">{label}</ThemedText>
+        {value != null ? <ThemedText {...text} num style={{ fontVariant: ['tabular-nums'] }}>{value}</ThemedText> : null}
       </Button>
     </Animated.View>
   );

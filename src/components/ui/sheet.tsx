@@ -22,7 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { edgeShadow } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';
@@ -106,8 +106,8 @@ export function Sheet({
             style={{
               maxHeight: '86%',
               backgroundColor: color(tokens.sheetBg),
-              borderTopLeftRadius: tokens.sheetR,
-              borderTopRightRadius: tokens.sheetR,
+              borderTopLeftRadius: tokens.sheetRadius,
+              borderTopRightRadius: tokens.sheetRadius,
               boxShadow: tokens.sheetTop ? edgeShadow(tokens.sheetTop, color) : undefined,
             }}>
             <ScrollView
@@ -119,9 +119,9 @@ export function Sheet({
                 gap: 12,
               }}>
               <View style={{ minHeight: 48 }} className="flex-row items-center justify-between">
-                <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink">
+                <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={20} tone="ink">
                   {title}
-                </Txt>
+                </ThemedText>
                 <Button label="Close" tone="inkMuted" onPress={onClose} />
               </View>
               {children}

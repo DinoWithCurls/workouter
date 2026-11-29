@@ -6,7 +6,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { getPattern, patternIds } from '@/data';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
@@ -45,7 +45,7 @@ const stored = (): Profile => ({
     preferredTime: 'evening',
   },
   holds: [
-    { id: 'hold-all', said: '2026-10-03', level: 'hold', scope: 'everything', text: 'No increases for now.', endsWhen: 'he says so', origin: { by: 'chat' } },
+    { id: 'hold-all', said: '2026-10-03', level: 'hold', scope: 'everything', text: 'No increases for now.', endsWhen: 'I say so', origin: { by: 'chat' } },
   ],
   openIssues: [
     {
@@ -334,7 +334,7 @@ describe('Edit on a hold', () => {
     await press('Edit: No increases for now.');
 
     expect(screen.getByRole('header', { name: 'Edit hold' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Ends when').props.value).toBe('he says so');
+    expect(screen.getByLabelText('Ends when').props.value).toBe('I say so');
     await type('What', 'No increases until the trip is over.');
     await type('Ends when', 'After 20 Oct.');
     await save();
@@ -369,7 +369,7 @@ describe('Edit on a hold', () => {
     await press('Edit: No increases for now.');
     expect(screen.getByRole('header', { name: 'Edit hold' })).toBeOnTheScreen();
     expect(screen.getByLabelText('What').props.value).toBe('No increases for now.');
-    expect(screen.getByLabelText('Ends when').props.value).toBe('he says so');
+    expect(screen.getByLabelText('Ends when').props.value).toBe('I say so');
   });
 });
 
@@ -776,7 +776,7 @@ describe('Add a hold', () => {
     expect(server.state.puts).toHaveLength(0);
   });
 
-  it('adds a hold on everything, with how strict, in his words and when it ends', async () => {
+  it('adds a hold on everything, with how strict, in their own words and when it ends', async () => {
     const server = await start();
     await press('Add a hold');
     await pick('One rung lighter');

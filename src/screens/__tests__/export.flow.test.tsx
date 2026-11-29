@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 
 import { validPlan, validPlanJson } from '@/schema/__fixtures__/plan';
 import { buildLogJson, type WeekDraft } from '@/store/log';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 /**

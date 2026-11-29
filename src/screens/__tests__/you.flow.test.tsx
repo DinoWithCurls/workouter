@@ -4,10 +4,10 @@ import { StyleSheet } from 'react-native';
 import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
-import { setPhoneScheme } from '@/test-phone';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
+import { setPhoneScheme } from '@/test/phone';
 import { paint } from '@/theme/looks';
-import { advance } from '@/test-utils';
+import { advance } from '@/test/render';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**
@@ -27,7 +27,7 @@ const profile: Profile = {
   body: { heightCm: 180, weightKg: 80, trainingAge: 'two years' },
   goals: ['build strength'],
   schedule: { split: ['push', 'pull', 'legs', 'rest'], daysPerWeek: 3, sessionBudget: { weekday: { minutes: 60 } } },
-  holds: [{ id: 'hold-all', said: '2026-10-03', level: 'hold', scope: 'everything', text: 'No increases for now.', endsWhen: 'he says so' }],
+  holds: [{ id: 'hold-all', said: '2026-10-03', level: 'hold', scope: 'everything', text: 'No increases for now.', endsWhen: 'I say so' }],
   openIssues: [{ id: 'sore-shoulder-2026-10', reported: '2026-10-02', week: 6, text: 'Shoulder aches.', handling: LONG, clearsWhen: 'Two sessions without it.' }],
   excludedMovements: [{ patternId: 'deadlift', reason: 'Lower back.', prescribeInstead: 'chest_supported_row' }],
   retiredIssues: [
@@ -64,7 +64,7 @@ it('says what each section is, and its text buttons say what they do', async () 
   expect(within(screen.getByRole('button', { name: 'Less about Sore shoulder' })).getByText('Less')).toBeOnTheScreen();
 });
 
-it('shows what shapes his training, what the coach does with each, what cleared, and the profile', async () => {
+it('shows what shapes their training, what the coach does with each, what cleared, and the profile', async () => {
   await AsyncStorage.clear();
   await renderApp(server());
   await openYou();

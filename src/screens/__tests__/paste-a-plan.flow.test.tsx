@@ -5,7 +5,7 @@ import { ApiError, type Client } from '@/api/client';
 import type { DayPlan } from '@/api/schema';
 import type { Plan } from '@/schema';
 import { exerciseKey } from '@/store/log';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**
@@ -262,7 +262,7 @@ describe('a plan that is valid', () => {
     expect(putPlan).toHaveBeenCalledTimes(2);
   });
 
-  it('Cancel goes back to the text, which is as he left it', async () => {
+  it('Cancel goes back to the text, which is as the person left it', async () => {
     await seedLog();
     const { client } = makeServer(makeWorld());
     const box = await openPaste(client);

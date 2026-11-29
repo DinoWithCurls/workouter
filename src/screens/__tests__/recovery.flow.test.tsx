@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { armThrowOnNextScreen, disarmThrow } from '@/components/screen-boundary';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { exerciseKey } from '@/store/log';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**

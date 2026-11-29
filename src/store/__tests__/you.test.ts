@@ -15,7 +15,7 @@ const profile: Profile = {
   },
   availability: { awayUntil: '2026-10-20' },
   holds: [
-    { id: 'hold-legs', said: '2026-10-01', week: 6, level: 'light', scope: 'legs', text: 'Go easy on legs.', endsWhen: 'he says so' },
+    { id: 'hold-legs', said: '2026-10-01', week: 6, level: 'light', scope: 'legs', text: 'Go easy on legs.', endsWhen: 'I say so' },
     { id: 'hold-all', said: '2026-10-03', text: 'No increases.' },
   ],
   openIssues: [
@@ -46,7 +46,7 @@ describe('dayMonth and titleFromId', () => {
   });
 
   it('turns an id into words, less its date', () => {
-    expect(titleFromId('knee-and-achilles-2026-08')).toBe('Knee and achilles');
+    expect(titleFromId('left-shoulder-2026-08')).toBe('Left shoulder');
     expect(titleFromId('sore-shoulder-2026-10-02')).toBe('Sore shoulder');
     expect(titleFromId('old_wrist')).toBe('Old wrist');
   });
@@ -92,7 +92,7 @@ describe('rightNowCards and alwaysCards', () => {
       lines: [
         { label: 'Affects', text: 'legs' },
         { label: 'The coach', text: 'Keeps them, one rung lighter' },
-        { label: 'Ends when', text: 'he says so' },
+        { label: 'Ends when', text: 'I say so' },
       ],
     });
     // No level is a plain hold; no scope or end leaves those lines out.

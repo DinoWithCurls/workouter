@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { useLook } from '@/theme/look';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 
 export type MenuItem = { label: string; onPress: () => void };
 
@@ -19,7 +19,7 @@ export function WeekMenu({ visible, title, items, onClose }: { visible: boolean;
             label={item.label}
             size={17}
             onPress={item.onPress}
-            style={{ minHeight: 56, ...sepLineStyle(tokens, color('rule')) }}
+            style={{ minHeight: 56, ...dividerStyle(tokens, color('rule')) }}
           />
         ))}
       </View>

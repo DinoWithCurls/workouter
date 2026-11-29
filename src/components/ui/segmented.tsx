@@ -1,11 +1,11 @@
 import { Pressable, View } from 'react-native';
 
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /**
  * Three choices side by side: How it felt, Outcome, light/dark. The selected
- * one is `onBg`/`onFg`; the rest are ringed.
+ * one is `selectedBg`/`selectedFg`; the rest are ringed.
  *
  * With `clearable`, tapping the selected segment clears it (an answer can be taken
  * back); without it there is always a selection.
@@ -31,9 +31,9 @@ export function Segmented<T extends string>({
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
       style={{
-        padding: tokens.segPad,
-        borderRadius: tokens.rBtn,
-        backgroundColor: color(tokens.segWrap),
+        padding: tokens.segmentPadding,
+        borderRadius: tokens.buttonRadius,
+        backgroundColor: color(tokens.segmentTrack),
         gap: 4,
       }}
       className="flex-row">
@@ -47,15 +47,15 @@ export function Segmented<T extends string>({
             accessibilityState={{ checked: selected }}
             style={{
               height: 48,
-              borderRadius: tokens.rBtn,
-              backgroundColor: color(selected ? tokens.onBg : tokens.offBg),
+              borderRadius: tokens.buttonRadius,
+              backgroundColor: color(selected ? tokens.selectedBg : tokens.unselectedBg),
               boxShadow:
-                !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+                !selected && tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
             }}
             className="flex-1 items-center justify-center">
-            <Txt numberOfLines={1} weight={600} size={fontSize} tone={selected ? tokens.onFg : 'ink'}>
+            <ThemedText numberOfLines={1} weight={600} size={fontSize} tone={selected ? tokens.selectedFg : 'ink'}>
               {o.label}
-            </Txt>
+            </ThemedText>
           </Pressable>
         );
       })}

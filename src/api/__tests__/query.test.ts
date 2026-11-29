@@ -3,7 +3,7 @@ import { dehydrate, hydrate, MutationObserver, onlineManager, QueryClient } from
 import { example } from '../__fixtures__/examples';
 import { ApiError, Client } from '../client';
 import { DayLog, DayLogStored, JobStatus } from '../schema';
-import { dayScope, jobPollInterval, jobRefetch, keys, makeQueryClient as makeClient, PlanDays, SaveDayLog, sendDayLog } from '../query';
+import { dayScope, jobPollInterval, jobRefetch, queryKeys, makeQueryClient as makeClient, PlanDays, SaveDayLog, sendDayLog } from '../query';
 
 const stored = example('day-log-stored.json') as DayLogStored;
 
@@ -47,10 +47,10 @@ describe('sending a day log', () => {
   it('sends the ETag in the cache and keeps the one it gets back', async () => {
     const { client, sent } = fakeClient('"2"');
     const qc = makeQueryClient(client);
-    qc.setQueryData(keys.dayLog(8, 1), { log: log(9), etag: '"1"' });
+    qc.setQueryData(queryKeys.dayLog(8, 1), { log: log(9), etag: '"1"' });
     await sendDayLog(client, qc, { week: 8, day: 1, log: log(10) });
     expect(sent[0].ifMatch).toBe('"1"');
-    expect(qc.getQueryData(keys.dayLog(8, 1))).toEqual({ log: log(10), etag: '"2"' });
+    expect(qc.getQueryData(queryKeys.dayLog(8, 1))).toEqual({ log: log(10), etag: '"2"' });
   });
 
   it.each(['stale', 'if_match_required'])('on %s, merges the server copy and sends once more', async (code) => {

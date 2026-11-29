@@ -7,7 +7,7 @@ import {
   mergeAnswers,
   splitForDays,
   splitOptions,
-  summary,
+  readySummary,
   toggleGoal,
 } from '../first-run';
 
@@ -67,7 +67,7 @@ describe('answers from a stored profile', () => {
     expect(toggleGoal(['Muscle', 'Strength'], 'Muscle')).toEqual(['Strength']);
   });
 
-  it('offers the splits for the days chosen, and keeps a stored split of his own as an option', () => {
+  it('offers the splits for the days chosen, and keeps a stored split of their own as an option', () => {
     const mine = answersFrom({ ...stored(), schedule: { daysPerWeek: 4, split: ['push', 'pull', 'legs', 'full', 'rest', 'rest', 'rest'] } });
     expect(splitOptions(4, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Full', 'Push, Pull, Legs, Push']);
     // Another day count shows its own, and coming back to the stored count restores the stored split.
@@ -86,15 +86,15 @@ describe('answers from a stored profile', () => {
   });
 
   it('says the summary in the lifter’s words', () => {
-    expect(summary(answersFrom(stored()))).toEqual([
-      { k: 'Goals', v: 'build strength, Muscle' },
-      { k: 'Experience', v: 'lifting on and off for about four years' },
-      { k: 'Schedule', v: '6 days · Push, Pull, Legs ×2' },
-      { k: 'Time', v: '60 min a day, last day 90' },
-      { k: 'Body', v: '178 cm · 84 kg' },
-      { k: 'Hurting', v: 'nothing' },
+    expect(readySummary(answersFrom(stored()))).toEqual([
+      { label: 'Goals', value: 'build strength, Muscle' },
+      { label: 'Experience', value: 'lifting on and off for about four years' },
+      { label: 'Schedule', value: '6 days · Push, Pull, Legs ×2' },
+      { label: 'Time', value: '60 min a day, last day 90' },
+      { label: 'Body', value: '178 cm · 84 kg' },
+      { label: 'Hurting', value: 'nothing' },
     ]);
-    expect(summary(answersFrom(null))[0]).toEqual({ k: 'Goals', v: 'none picked' });
+    expect(readySummary(answersFrom(null))[0]).toEqual({ label: 'Goals', value: 'none picked' });
   });
 });
 

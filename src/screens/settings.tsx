@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Switch } from '@/components/ui/switch';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import { getPattern } from '@/data';
 import { copyLogToClipboard, shareLog } from '@/lib/export';
 import type { Plan } from '@/schema';
@@ -17,7 +17,7 @@ import { buildLogJson, findMissingDifficulty, type WeekDraft } from '@/store/log
 import { usePrefs } from '@/store/prefs';
 import { useStore } from '@/store/store';
 import { retrySends, useServerStatus, useWaitingDays } from '@/sync/server-sync';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /**
@@ -39,19 +39,19 @@ export default function SettingsScreen() {
   };
 
   const sectionLabel = (text: string, marginTop: number) => (
-    <Txt weight={700} size={14} tone="inkMuted" style={{ marginTop }}>
+    <ThemedText weight={700} size={14} tone="inkMuted" style={{ marginTop }}>
       {text}
-    </Txt>
+    </ThemedText>
   );
-  const row = { minHeight: 60, ...sepLineStyle(tokens, color('rule')) };
+  const row = { minHeight: 60, ...dividerStyle(tokens, color('rule')) };
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <PageHeader back="You" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
+        <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={28} tone="ink">
           Settings
-        </Txt>
+        </ThemedText>
 
         {sectionLabel('Training', 24)}
         <Pressable
@@ -64,14 +64,14 @@ export default function SettingsScreen() {
         </Pressable>
         <View style={row} className="flex-row items-center justify-between">
           <TwoLines title="Units" sub="lb comes later" />
-          <Txt weight={600} size={16} tone="ink">kg</Txt>
+          <ThemedText weight={600} size={16} tone="ink">kg</ThemedText>
         </View>
 
         {sectionLabel('Sync', 24)}
         <View style={{ ...row, gap: 12 }} className="flex-row items-center justify-between">
-          <Txt size={15} tone="ink" style={{ lineHeight: 21 }} className="flex-shrink">
+          <ThemedText size={15} tone="ink" style={{ lineHeight: 21 }} className="flex-shrink">
             {syncLine(waiting, server.status === 'error', refused)}
-          </Txt>
+          </ThemedText>
           {waiting.completed.length + waiting.inProgress.length > 0 ? <Button label="Send now" onPress={sendNow} /> : null}
         </View>
 
@@ -121,8 +121,8 @@ export function syncLine(waiting: { completed: number[]; inProgress: number[] },
 function TwoLines({ title, sub }: { title: string; sub?: string }) {
   return (
     <View style={{ gap: 2 }} className="flex-shrink">
-      <Txt weight={600} size={16} tone="ink">{title}</Txt>
-      {sub ? <Txt size={14} tone="inkMuted">{sub}</Txt> : null}
+      <ThemedText weight={600} size={16} tone="ink">{title}</ThemedText>
+      {sub ? <ThemedText size={14} tone="inkMuted">{sub}</ThemedText> : null}
     </View>
   );
 }
@@ -134,10 +134,10 @@ function LinkRow({ title, sub, onPress }: { title: string; sub?: string; onPress
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={{ minHeight: 60, ...sepLineStyle(tokens, color('rule')) }}
+      style={{ minHeight: 60, ...dividerStyle(tokens, color('rule')) }}
       className="flex-row items-center justify-between">
       <TwoLines title={title} sub={sub} />
-      <Txt size={20} tone="inkMuted">›</Txt>
+      <ThemedText size={20} tone="inkMuted">›</ThemedText>
     </Pressable>
   );
 }

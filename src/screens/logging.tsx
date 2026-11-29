@@ -11,7 +11,7 @@ import { EquipmentSheet, HowToSheet } from '@/components/logging/sheets';
 import { BigButton, Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
-import { CoachNote, Txt } from '@/components/ui/txt';
+import { CoachNote, ThemedText } from '@/components/ui/themed-text';
 import { Wheel } from '@/components/ui/wheel';
 import { getPattern } from '@/data';
 import { FEELINGS, type Feeling, OUTCOMES, type Outcome, type PlanDay, type PlanExercise } from '@/schema';
@@ -33,7 +33,7 @@ import {
   dayTitle,
   equipmentLine,
   feelQuestion,
-  fw,
+  loadText,
   logButton,
   logValue,
   offPlanLabel,
@@ -50,7 +50,7 @@ import {
 } from '@/store/logging';
 import { usePrefs } from '@/store/prefs';
 import { useStore, useStoreActions } from '@/store/store';
-import { edgeShadow, sepLineStyle } from '@/theme/looks';
+import { edgeShadow, dividerStyle } from '@/theme/looks';
 import { TintScope, useLook } from '@/theme/look';
 
 export type LoggingParams = { day: number; exerciseIndex: number };
@@ -155,12 +155,12 @@ function ExerciseLog({
     <View style={{ paddingTop: top }} className="flex-1 bg-ground">
       <PageHeader
         back={dayTitle(day)}
-        backPaint={tokens.dayCol}
+        backPaint={tokens.dayColor}
         onBack={onBack}
         right={
           <View className="flex-row items-center">
             <PageButton label="Previous exercise" glyph="‹" disabled={pos <= 0} onPress={() => onPage(real[pos - 1].index)} />
-            <Txt num size={15} tone="inkMuted">{pos + 1} / {count}</Txt>
+            <ThemedText num size={15} tone="inkMuted">{pos + 1} / {count}</ThemedText>
             <PageButton label="Next exercise" glyph="›" disabled={pos >= count - 1} onPress={() => onPage(real[pos + 1].index)} />
           </View>
         }
@@ -274,33 +274,33 @@ function ExerciseHead({
   const eq = equipmentLine(implement, asPlanned, measure);
   const canChange = implementOptions.length > 1 || Object.keys(romOptions).length > 1;
   // The target is a band: ruled above as well as below.
-  const rule = sepLineStyle(tokens, color('rule'));
+  const rule = dividerStyle(tokens, color('rule'));
   const band = { ...rule, borderTopWidth: rule.borderBottomWidth, borderTopColor: rule.borderBottomColor };
 
   return (
     <>
       <View style={{ gap: 14 }} className="flex-row items-center">
         <View
-          style={{ width: 84, height: 84, borderRadius: tokens.rL, backgroundColor: color(tokens.diagBg) }}
+          style={{ width: 84, height: 84, borderRadius: tokens.radiusLarge, backgroundColor: color(tokens.diagramBg) }}
           className="items-center justify-center">
           <Diagram patternId={exercise.patternId} stroke={color('ink')} accent={color('diagramGear')} size={72} />
         </View>
         <View style={{ gap: 4 }} className="flex-1">
           {offPlan ? (
-            <Txt weight={700} size={13} tone="changed">
+            <ThemedText weight={700} size={13} tone="changed">
               {offPlanLabel(insteadOf ? (getPattern(insteadOf.exercise.patternId)?.name ?? insteadOf.exercise.patternId) : undefined)}
-            </Txt>
+            </ThemedText>
           ) : null}
-          <Txt
+          <ThemedText
             accessibilityRole="header"
-            weight={tokens.headFw}
+            weight={tokens.exerciseNameWeight}
             size={27}
             tone="ink"
             style={{ lineHeight: 29, letterSpacing: -0.27 }}>
             {pattern?.name ?? exercise.patternId}
-          </Txt>
+          </ThemedText>
           {pattern?.muscle ? (
-            <Txt size={15} tone="inkMuted">{pattern.muscle[0].toUpperCase() + pattern.muscle.slice(1)}</Txt>
+            <ThemedText size={15} tone="inkMuted">{pattern.muscle[0].toUpperCase() + pattern.muscle.slice(1)}</ThemedText>
           ) : null}
         </View>
       </View>
@@ -310,23 +310,23 @@ function ExerciseHead({
         accessibilityRole={canChange ? 'button' : 'text'}
         accessibilityHint={canChange ? 'Change the equipment' : undefined}
         style={{ marginTop: 12, minHeight: 44, gap: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt weight={eq.changed ? 600 : 400} size={15} tone={eq.changed ? 'changed' : 'inkMuted'} className="flex-shrink">
+        <ThemedText weight={eq.changed ? 600 : 400} size={15} tone={eq.changed ? 'changed' : 'inkMuted'} className="flex-shrink">
           {eq.text}
-        </Txt>
-        {canChange ? <Txt weight={600} size={15} tone="ink">Change</Txt> : null}
+        </ThemedText>
+        {canChange ? <ThemedText weight={600} size={15} tone="ink">Change</ThemedText> : null}
       </Button>
 
       <View style={{ marginTop: 4, paddingVertical: 10, gap: 12, ...band }} className="flex-row items-baseline justify-between">
-        <Txt size={17} tone="inkMuted" numberOfLines={1} className="flex-shrink">
+        <ThemedText size={17} tone="inkMuted" numberOfLines={1} className="flex-shrink">
           Target{' '}
-          <Txt num weight={600} tone="ink">{offPlan ? 'none' : targetText(exercise)}</Txt>
+          <ThemedText num weight={600} tone="ink">{offPlan ? 'none' : targetText(exercise)}</ThemedText>
           {offPlan ? '' : ` · rest ${restSecondsOf(exercise)} s`}
-        </Txt>
+        </ThemedText>
         {planMeasure.weighted && !offPlan ? (
-          <Txt num weight={800} size={30} tone="ink" numberOfLines={1}>
-            {fw(exercise.targetWeightKg)}
-            <Txt weight={500} size={15} tone="inkMuted"> {planUnit}</Txt>
-          </Txt>
+          <ThemedText num weight={800} size={30} tone="ink" numberOfLines={1}>
+            {loadText(exercise.targetWeightKg)}
+            <ThemedText weight={500} size={15} tone="inkMuted"> {planUnit}</ThemedText>
+          </ThemedText>
         ) : null}
       </View>
 
@@ -346,7 +346,7 @@ const OUTCOME_LABELS: Record<Outcome, string> = {
 };
 const OUTCOME_OPTIONS = OUTCOMES.map((o) => ({ value: o, label: OUTCOME_LABELS[o] }));
 
-const label = (text: string) => <Txt weight={600} size={14} tone="inkMuted">{text}</Txt>;
+const label = (text: string) => <ThemedText weight={600} size={14} tone="inkMuted">{text}</ThemedText>;
 
 /** What the lifter says about the exercise: how it felt, whether it got done, a note, and the ways out of it. */
 function ExerciseFields({
@@ -376,9 +376,9 @@ function ExerciseFields({
 }) {
   const { tokens, color, font } = useLook();
   const field = {
-    borderRadius: tokens.r,
+    borderRadius: tokens.radius,
     backgroundColor: color(tokens.fieldBg),
-    boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+    boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
   };
 
   return (
@@ -467,8 +467,8 @@ function LogPanel({
         gap: 10,
         backgroundColor: color(tokens.panelBg),
         boxShadow: edgeShadow(tokens.panelShadow, color),
-        borderTopLeftRadius: tokens.panelR,
-        borderTopRightRadius: tokens.panelR,
+        borderTopLeftRadius: tokens.panelRadius,
+        borderTopRightRadius: tokens.panelRadius,
       }}>
       {rest ? (
         <View
@@ -476,7 +476,7 @@ function LogPanel({
           accessibilityLabel={`Rest ${rest.text}`}
           style={{ gap: 10 }}
           className="flex-row items-center">
-          <Txt num size={14} tone="inkMuted">Rest</Txt>
+          <ThemedText num size={14} tone="inkMuted">Rest</ThemedText>
           <View style={{ height: 3, borderRadius: 2, backgroundColor: color('rule') }} className="flex-1">
             <View
               style={{
@@ -487,13 +487,13 @@ function LogPanel({
               }}
             />
           </View>
-          <Txt num size={14} tone="ink" numberOfLines={1}>{rest.text}</Txt>
+          <ThemedText num size={14} tone="ink" numberOfLines={1}>{rest.text}</ThemedText>
         </View>
       ) : null}
 
       {asking ? (
         <View style={{ gap: 8 }}>
-          <Txt weight={600} size={15} tone="ink" style={{ textAlign: 'center' }}>{feelQuestion(planned)}</Txt>
+          <ThemedText weight={600} size={15} tone="ink" style={{ textAlign: 'center' }}>{feelQuestion(planned)}</ThemedText>
           <View style={{ gap: 6 }} className="flex-row">
             {FEEL_OPTIONS.map((o) => (
               <Button
@@ -517,7 +517,7 @@ function LogPanel({
       {/* Its line is kept even when empty, so the wheels above never move under
           the thumb when it appears; one line always, shrunk to fit if it must. */}
       {measure.weighted ? (
-        <Txt
+        <ThemedText
           weight={600}
           size={14}
           tone="changed"
@@ -528,7 +528,7 @@ function LogPanel({
           importantForAccessibility={changed ? 'auto' : 'no-hide-descendants'}
           style={{ marginTop: -2, textAlign: 'center' }}>
           {changed ?? '\u00a0'}
-        </Txt>
+        </ThemedText>
       ) : null}
 
       <BigButton
@@ -568,10 +568,10 @@ function Wheels({
       {measure.weighted && implement ? (
         <Wheel
           label="Weight"
-          value={fw(working.weightKg)}
+          value={loadText(working.weightKg)}
           unit={copy.unit}
-          above={fw(weightUp(implement, working.weightKg))}
-          below={below == null ? null : fw(below)}
+          above={loadText(weightUp(implement, working.weightKg))}
+          below={below == null ? null : loadText(below)}
           onUp={() => {
             setDirection((x) => ({ ...x, w: 'up' }));
             setWorking((w) => ({ ...w, weightKg: weightUp(implement, w.weightKg) }));

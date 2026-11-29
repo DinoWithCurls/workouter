@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { ThemedText } from '@/components/ui/themed-text';
 import type { Paint } from '@/theme/looks';
 
 /**
@@ -31,7 +31,7 @@ export function PageHeader({
         height={48}
         style={{ paddingHorizontal: 12 }}
         className="flex-shrink">
-        <Txt weight={600} size={16} tone={backPaint} numberOfLines={1}>← {back}</Txt>
+        <ThemedText weight={600} size={16} tone={backPaint} numberOfLines={1}>← {back}</ThemedText>
       </Button>
       {right}
     </View>
