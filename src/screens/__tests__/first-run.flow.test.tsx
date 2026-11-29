@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError, type Client } from '@/api/client';
 import type { JobStatus, Profile } from '@/api/schema';
 import { localDate } from '@/store/profile-edit';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**

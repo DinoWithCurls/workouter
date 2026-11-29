@@ -21,15 +21,15 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => {}),
 }));
-jest.mock('expo-file-system', () => require('@/lib/__fixtures__/file-system'));
+jest.mock('expo-file-system', () => require('@/test/expo-file-system'));
 
 // Light or dark is the phone's setting. Tests switch it with `setPhoneScheme`
-// (`@/test-phone`); each one starts in light.
+// (`@/test/phone`); each one starts in light.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
-  default: () => require('@/test-phone').usePhoneScheme(),
+  default: () => require('@/test/phone').usePhoneScheme(),
 }));
-beforeEach(() => require('@/test-phone').resetPhoneScheme());
+beforeEach(() => require('@/test/phone').resetPhoneScheme());
 
 // The phone's ID comes from a local native module. Under Jest every test is on a phone
 // with one, unless it says otherwise.

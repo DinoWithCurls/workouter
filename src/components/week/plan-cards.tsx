@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /** A full-width button inside a card: the one thing to press, or the quieter way in. */

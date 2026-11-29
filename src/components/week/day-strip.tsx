@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import type { Tile, TileState } from '@/store/week';
 import { useLook } from '@/theme/look';
 import { paint } from '@/theme/looks';

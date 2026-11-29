@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 
-import { files, operations, resetFiles } from '@/lib/__fixtures__/file-system';
+import { files, operations, resetFiles } from '@/test/expo-file-system';
 import { copyLogToClipboard, readTextFile, shareLog } from '@/lib/export';
 import type { WorkoutLog } from '@/schema';
 

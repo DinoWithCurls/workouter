@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWeeks } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { historyWeeks, type HistoryWeek } from '@/store/history';
 import { useStore } from '@/store/store';
 import { sepLineStyle } from '@/theme/looks';

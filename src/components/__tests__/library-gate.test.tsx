@@ -7,7 +7,7 @@ import { ClientProvider, keys } from '@/api/query';
 import type { Library } from '@/api/schema';
 import { getPattern } from '@/data';
 import fixture from '@/data/__fixtures__/library.json';
-import { emptyServer, renderApp, teardownApp } from '@/test-app';
+import { emptyServer, renderApp, teardownApp } from '@/test/app';
 
 import { useLibraryGate } from '../library-gate';
 

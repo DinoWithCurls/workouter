@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, withTiming } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 export type WheelDirection = 'up' | 'down' | null;

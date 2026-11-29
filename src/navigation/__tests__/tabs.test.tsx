@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { emptyServer, renderApp, teardownApp } from '@/test-app';
-import { setPhoneScheme } from '@/test-phone';
+import { emptyServer, renderApp, teardownApp } from '@/test/app';
+import { setPhoneScheme } from '@/test/phone';
 import { paint } from '@/theme/looks';
 import { screen } from '@testing-library/react-native';
 

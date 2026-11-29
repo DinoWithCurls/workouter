@@ -6,7 +6,7 @@ import { ScreenBoundary } from '@/components/screen-boundary';
 import FirstRunScreen from '@/screens/first-run';
 import HistoryScreen from '@/screens/history';
 import HistoryWeekScreen, { type HistoryWeekParams } from '@/screens/history-week';
-import ImportScreen from '@/screens/import';
+import ImportScreen from '@/screens/paste-a-plan';
 import LoggingScreen, { type LoggingParams } from '@/screens/logging';
 import OffPlanScreen, { type OffPlanParams } from '@/screens/off-plan';
 import PlanningScreen, { type PlanningParams } from '@/screens/planning';

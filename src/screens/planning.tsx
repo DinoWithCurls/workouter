@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import type { RootStackParamList } from '@/navigation/tabs';
 import { jobStart, timeline, type TimelineItem } from '@/store/planning';
 import { useStore } from '@/store/store';

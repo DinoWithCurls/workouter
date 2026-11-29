@@ -3,7 +3,7 @@ import { AppState, Dimensions, Linking } from 'react-native';
 
 import { getPattern } from '@/data';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, Text } from 'react-native';
 
 import { render, screen } from '@testing-library/react-native';
-import { setPhoneScheme } from '@/test-phone';
+import { setPhoneScheme } from '@/test/phone';
 import { LookProvider, TintScope, useLook } from '../look';
 
 /** Shows what the provider resolved. */

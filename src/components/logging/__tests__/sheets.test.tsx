@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { getPattern } from '@/data';
 import { lookTokens, paint } from '@/theme/looks';
-import { renderWithProviders, screen } from '@/test-utils';
+import { renderWithProviders, screen } from '@/test/render';
 
 import { HowToSheet } from '../sheets';
 

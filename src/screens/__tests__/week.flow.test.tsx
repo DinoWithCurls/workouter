@@ -7,9 +7,9 @@ import type { DayLog, DayPlan } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { exerciseKey } from '@/store/log';
 import { retrySends } from '@/sync/server-sync';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { paint } from '@/theme/looks';
-import { advance } from '@/test-utils';
+import { advance } from '@/test/render';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { Chips, Field, Label, SaveFailure } from '@/components/you/sheets';
 import {
   type Answers,

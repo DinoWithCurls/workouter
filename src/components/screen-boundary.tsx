@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import app from '../../app.json';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { setsLogged } from '@/store/log';
 import { crashDetails, dayOf, recoveryTitle, type RecoveryRoute, savedSentence } from '@/store/recovery';
 import { readStoredDraft, useStore, useStoreActions } from '@/store/store';

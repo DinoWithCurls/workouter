@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useProfile, useProfileView, useSaveProfile, useWeeks, type ProfileEdit } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { YouSheet, type Edit } from '@/components/you/sheets';
 import { localDate } from '@/store/profile-edit';
 import { newestPlanned } from '@/sync/server-sync';

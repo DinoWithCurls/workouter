@@ -8,7 +8,7 @@ import { REFUSED_BODY, REFUSED_LINE, REFUSED_TITLE, usePhoneRefused } from '@/ap
 import type { Phase } from '@/api/schema';
 import { BigButton, Button } from '@/components/ui/button';
 import { Dialog, DialogOption } from '@/components/ui/dialog';
-import { CoachNote, Txt } from '@/components/ui/txt';
+import { CoachNote, Txt } from '@/components/ui/themed-text';
 import { DayStrip } from '@/components/week/day-strip';
 import { ExerciseRow } from '@/components/week/exercise-row';
 import { PlanAction, StartWeekCard } from '@/components/week/plan-cards';

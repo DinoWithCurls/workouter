@@ -7,7 +7,7 @@ import { useLibrary } from '@/api/query';
 import { REFUSED_BODY, REFUSED_TITLE, usePhoneRefused } from '@/api/refused';
 import type { Library } from '@/api/schema';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { setLibrary } from '@/data';
 import { useLook } from '@/theme/look';
 

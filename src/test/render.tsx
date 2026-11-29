@@ -21,7 +21,7 @@ const METRICS: Metrics = {
  * `StoreProvider` is deliberately not here: components take data as props and reach
  * into the store only for actions, so tests that care about those mock
  * `@/store/store` and assert the calls. A test of the whole app uses
- * `renderApp` from `@/test-app`.
+ * `renderApp` from `@/test/app`.
  */
 export function renderWithProviders(
   ui: React.ReactElement,

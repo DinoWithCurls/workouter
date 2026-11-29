@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { paint } from '@/theme/looks';
-import { fireEvent, renderWithProviders, screen } from '@/test-utils';
+import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { Dialog, DialogOption } from '../dialog';
 

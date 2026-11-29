@@ -8,7 +8,7 @@ import { Diagram } from '@/components/diagrams';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import type { RootStackParamList } from '@/navigation/tabs';
 import type { PlanDay } from '@/schema';
 import { dayTint, dayTitle } from '@/store/logging';

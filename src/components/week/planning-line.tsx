@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { lineShown, planningLine } from '@/store/planning';
 import { useDayInfo, useJobOutcome } from '@/sync/planning';
 import { useLook } from '@/theme/look';
