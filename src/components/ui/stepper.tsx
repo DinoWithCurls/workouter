@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /** A number kept to the step's precision, so 80 + 0.5 is 80.5 and never 80.50000000000001. */

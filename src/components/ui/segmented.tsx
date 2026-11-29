@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /**

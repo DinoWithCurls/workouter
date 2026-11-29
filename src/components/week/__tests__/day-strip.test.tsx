@@ -3,7 +3,7 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 
 import type { Tile } from '@/store/week';
 import { paint } from '@/theme/looks';
-import { advance, renderWithProviders, screen, within } from '@/test-utils';
+import { advance, renderWithProviders, screen, within } from '@/test/render';
 
 import { DayStrip } from '../day-strip';
 

@@ -10,7 +10,7 @@ import { useCheckPlan, usePutPlan, useWeeks } from '@/api/query';
 import type { PlanFinding } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { readTextFile } from '@/lib/export';
 import { classifyPaste, type Paste } from '@/schema/paste';
 import type { Plan, ValidationIssue } from '@/schema';

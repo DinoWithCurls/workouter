@@ -11,7 +11,7 @@ import { EquipmentSheet, HowToSheet } from '@/components/logging/sheets';
 import { BigButton, Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
-import { CoachNote, Txt } from '@/components/ui/txt';
+import { CoachNote, Txt } from '@/components/ui/themed-text';
 import { Wheel } from '@/components/ui/wheel';
 import { getPattern } from '@/data';
 import { FEELINGS, type Feeling, OUTCOMES, type Outcome, type PlanDay, type PlanExercise } from '@/schema';

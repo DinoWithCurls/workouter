@@ -5,8 +5,8 @@ import type { Client } from '@/api/client';
 import type { DayLog, DayPlan } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
 import { readStoredDraft } from '@/store/store';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
-import { advance } from '@/test-utils';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
+import { advance } from '@/test/render';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**

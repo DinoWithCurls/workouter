@@ -22,7 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { edgeShadow } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 import { paletteVars } from '@/theme/palettes';

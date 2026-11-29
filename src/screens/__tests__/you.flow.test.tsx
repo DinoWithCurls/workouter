@@ -4,10 +4,10 @@ import { StyleSheet } from 'react-native';
 import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
-import { setPhoneScheme } from '@/test-phone';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
+import { setPhoneScheme } from '@/test/phone';
 import { paint } from '@/theme/looks';
-import { advance } from '@/test-utils';
+import { advance } from '@/test/render';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**

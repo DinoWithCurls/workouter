@@ -3,7 +3,7 @@ import { validPlan } from '@/schema/__fixtures__/plan';
 import WeekScreen from '@/screens/week';
 import { retrySends } from '@/sync/server-sync';
 import { emptyWeekDraft, exerciseKey, type WeekDraft } from '@/store/log';
-import { fireEvent, renderWithProviders } from '@/test-utils';
+import { fireEvent, renderWithProviders } from '@/test/render';
 
 /**
  * The store is mocked so the *screen* can be driven directly: what matters here is

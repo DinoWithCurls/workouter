@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
 import { lookTokens, paint } from '@/theme/looks';
-import { act, fireEvent, renderWithProviders, screen } from '@/test-utils';
+import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { BigButton, Button } from '../button';
 import { Choice } from '../choice';

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
 
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import type { Bead } from '@/store/logging';
 import { useLook } from '@/theme/look';
 

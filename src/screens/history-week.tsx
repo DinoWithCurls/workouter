@@ -6,7 +6,7 @@ import { useDayLog, useDayPlan, useWeek, useWeeks } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import type { Week } from '@/api/schema';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { historyDay, weekKind, weekLine, type Tone } from '@/store/history';
 import { sepLineStyle, type Paint } from '@/theme/looks';
 import { useLook } from '@/theme/look';

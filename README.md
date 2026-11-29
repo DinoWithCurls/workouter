@@ -54,7 +54,7 @@ src/
   lib/                  log export (clipboard, share sheet) and file reading
   navigation/           root stack, bottom tabs and the JS slide transition
   schema/               Zod Plan and Log schemas, tolerant paste parsing
-  screens/              Week, Logging, History, You, Settings, Paste a plan (import.tsx)
+  screens/              Week, Logging, History, You, Settings, Paste a plan (paste-a-plan.tsx)
   store/                StoreProvider (persistence), log building and export,
                         Logging's rules as pure functions (logging.ts), draft remapping
   theme/                palettes, look tokens (fonts, corners, sizes) and the look

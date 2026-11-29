@@ -1,7 +1,7 @@
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
 
 import type { Arrival } from '@/sync/planning';
-import { act, fireEvent, renderWithProviders, screen } from '@/test-utils';
+import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { ReadyBanner } from '../ready-banner';
 

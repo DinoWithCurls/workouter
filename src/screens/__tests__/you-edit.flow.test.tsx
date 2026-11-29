@@ -6,7 +6,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { ApiError, type Client } from '@/api/client';
 import type { Profile } from '@/api/schema';
 import { getPattern, patternIds } from '@/data';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 /**

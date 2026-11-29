@@ -5,7 +5,7 @@ import { ApiError, type Client } from '@/api/client';
 import type { DayPlan } from '@/api/schema';
 import type { Plan } from '@/schema';
 import { exerciseKey } from '@/store/log';
-import { appNavigation, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**

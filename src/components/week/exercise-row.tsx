@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { Diagram } from '@/components/diagrams';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import type { Row } from '@/store/week';
 import { useLook } from '@/theme/look';
 import { sepLineStyle } from '@/theme/looks';

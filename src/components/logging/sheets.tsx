@@ -4,7 +4,7 @@ import { Diagram } from '@/components/diagrams';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { type ImplementId, type MovementPattern } from '@/data';
 import { equipmentCopy, type Measure } from '@/store/logging';
 import { useLook } from '@/theme/look';

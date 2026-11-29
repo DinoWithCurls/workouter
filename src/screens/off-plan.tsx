@@ -9,7 +9,7 @@ import { Diagram } from '@/components/diagrams';
 import { Choice } from '@/components/ui/choice';
 import { hitSlopTo } from '@/components/ui/hit-slop';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { getPattern } from '@/data';
 import type { RootStackParamList } from '@/navigation/tabs';
 import type { Plan, PlanDay } from '@/schema';

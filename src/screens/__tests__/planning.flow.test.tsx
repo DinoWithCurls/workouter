@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError, type Client } from '@/api/client';
 import type { DayPlan, JobStatus } from '@/api/schema';
 import { validPlanJson } from '@/schema/__fixtures__/plan';
-import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test-app';
+import { appNavigation, emptyServer, renderApp, teardownApp } from '@/test/app';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 /**

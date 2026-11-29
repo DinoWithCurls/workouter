@@ -8,7 +8,7 @@ import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
-import { Txt } from '@/components/ui/txt';
+import { Txt } from '@/components/ui/themed-text';
 import { movementLibrary } from '@/data';
 import {
   addDays,

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import type { Bead } from '@/store/logging';
 import { TintScope } from '@/theme/look';
 import { paint } from '@/theme/looks';
-import { renderWithProviders, screen } from '@/test-utils';
+import { renderWithProviders, screen } from '@/test/render';
 
 import { Beads } from '../beads';
 
