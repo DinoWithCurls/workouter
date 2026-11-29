@@ -262,7 +262,7 @@ describe('a plan that is valid', () => {
     expect(putPlan).toHaveBeenCalledTimes(2);
   });
 
-  it('Cancel goes back to the text, which is as he left it', async () => {
+  it('Cancel goes back to the text, which is as the person left it', async () => {
     await seedLog();
     const { client } = makeServer(makeWorld());
     const box = await openPaste(client);

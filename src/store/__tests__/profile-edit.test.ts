@@ -39,7 +39,7 @@ const stored = (): Profile => ({
   },
   availability: { awayUntil: '2026-10-20', note: 'Holiday', reachable: true },
   holds: [
-    { id: 'hold-a', text: 'No increases.', level: 'hold', endsWhen: 'he says so', origin: { by: 'user', week: 5 } },
+    { id: 'hold-a', text: 'No increases.', level: 'hold', endsWhen: 'I say so', origin: { by: 'user', week: 5 } },
     { id: 'hold-b', text: 'Go easy on legs.', level: 'light', source: 'chat' },
   ],
   openIssues: [
@@ -391,7 +391,7 @@ describe('addHold', () => {
 });
 
 describe('exercisesFor and splitFor', () => {
-  it('fits his real sessions: 60 minutes is 5 exercises and 120 is 8', () => {
+  it('fits real sessions: 60 minutes is 5 exercises and 120 is 8', () => {
     expect(exercisesFor(60)).toBe(5);
     expect(exercisesFor(120)).toBe(8);
     expect([30, 45, 75, 90, 105, 135].map(exercisesFor)).toEqual([4, 4, 6, 7, 7, 9]);

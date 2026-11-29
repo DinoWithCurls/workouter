@@ -141,7 +141,7 @@ describe('historyDay', () => {
     ]);
   });
 
-  it('says no sets were logged on an exercise ticked done without them, and shows his note', () => {
+  it('says no sets were logged on an exercise ticked done without them, and shows their note', () => {
     const day = historyDay(
       plan,
       log([

@@ -33,7 +33,7 @@ const when = (iso?: string, week?: number) => [dayMonth(iso), week ? `week ${wee
 export const nameOf = (patternId: string, names?: MovementNames) =>
   names?.[patternId] ?? getPattern(patternId)?.name ?? patternId.replace(/_/g, ' ');
 
-/** "Knee and achilles" from "knee-and-achilles-2026-08": an id, less its date, in words. */
+/** "Left shoulder" from "left-shoulder-2026-08": an id, less its date, in words. */
 export function titleFromId(id: string): string {
   const words = id.replace(/-\d{4}(-\d{2}){0,2}$/, '').replace(/[-_]/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);

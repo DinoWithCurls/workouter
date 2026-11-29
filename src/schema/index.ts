@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 import { implementIds, patternIds } from '@/data';
 
+/*
+ * The app's Plan and Log types: the plan format a pasted plan is checked against
+ * (`parsePlan`) and the log the app exports (`LogSchema`). The API's JSON is parsed
+ * separately, in `api/schema.ts`, and adapted to these types in `sync/adapt.ts`.
+ */
+
 /**
  * How a set of sets felt, as the exported log spells it. "couldn't complete" is an
  * outcome, not a feeling; it is here because the exported log carries it as a
