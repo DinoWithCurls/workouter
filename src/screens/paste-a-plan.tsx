@@ -10,14 +10,14 @@ import { useCheckPlan, usePutPlan, useWeeks } from '@/api/query';
 import type { PlanFinding } from '@/api/schema';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { readTextFile } from '@/lib/export';
 import { classifyPaste, type Paste } from '@/schema/paste';
 import type { Plan, ValidationIssue } from '@/schema';
 import { weekKind } from '@/store/history';
 import { saveFailure } from '@/store/you';
 import { useLook } from '@/theme/look';
-import { MONO, sepLineStyle } from '@/theme/looks';
+import { MONO, dividerStyle } from '@/theme/looks';
 
 /** How many problems or findings are written out before "and n more". */
 const SHOWN = 8;
@@ -84,12 +84,12 @@ export default function PasteAPlanScreen() {
       <PageHeader back="Settings" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink">
+          <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={28} tone="ink">
             Paste a plan
-          </Txt>
-          <Txt {...BODY} tone="inkMuted">
+          </ThemedText>
+          <ThemedText {...BODY} tone="inkMuted">
             For when the coach can&apos;t be reached. Nothing changes until you&apos;ve seen a preview.
-          </Txt>
+          </ThemedText>
 
           <TextInput
             ref={input}
@@ -109,10 +109,10 @@ export default function PasteAPlanScreen() {
               lineHeight: 19.5,
               textAlignVertical: 'top',
               color: color('ink'),
-              borderRadius: tokens.r,
+              borderRadius: tokens.radius,
               backgroundColor: color(tokens.fieldBg),
               // A border, not an inset shadow: Android draws no shadow on a TextInput.
-              ...(tokens.chipBd ? { borderWidth: 1, borderColor: color('rule') } : {}),
+              ...(tokens.chipOutline ? { borderWidth: 1, borderColor: color('rule') } : {}),
             }}
           />
 
@@ -127,13 +127,13 @@ export default function PasteAPlanScreen() {
 
           {result?.kind === 'cut-short' ? (
             <View style={{ gap: 8 }}>
-              <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
+              <ThemedText accessibilityRole="header" weight={700} size={20} tone="changed">
                 {result.lastDay != null ? `It stops in the middle of Day ${result.lastDay}…` : 'It stops before the first day…'}
-              </Txt>
-              <Txt size={15} tone="ink" style={{ lineHeight: 22.5 }}>
+              </ThemedText>
+              <ThemedText size={15} tone="ink" style={{ lineHeight: 22.5 }}>
                 The plan itself may be fine: copy the whole message again, from the first <Text style={MONO}>{'{'}</Text> to the last{' '}
                 <Text style={MONO}>{'}'}</Text>.
-              </Txt>
+              </ThemedText>
               <Button variant="outline" label="Paste again" onPress={pasteAgain} height={52} style={{ paddingHorizontal: 16 }} />
             </View>
           ) : null}
@@ -169,35 +169,35 @@ function Preview({ plan, check, onCancel }: { plan: Plan; check: ReturnType<type
 
   return (
     <View style={{ gap: 10 }}>
-      <Txt accessibilityRole="header" weight={700} size={20} tone="ink">
+      <ThemedText accessibilityRole="header" weight={700} size={20} tone="ink">
         {`Week ${plan.week} · ${weekKind(plan.phase) ?? plan.phase} · ${plural(plan.days.length, 'training day')}`}
-      </Txt>
+      </ThemedText>
       <View>
         {plan.days.map((day) => (
           <View
             key={day.dayNumber}
-            style={{ minHeight: 40, ...sepLineStyle(tokens, color('rule')) }}
+            style={{ minHeight: 40, ...dividerStyle(tokens, color('rule')) }}
             className="flex-row items-center">
-            <Txt num size={15} tone="inkMuted" style={{ width: 32 }}>{day.dayNumber}</Txt>
-            <Txt numberOfLines={1} weight={600} size={15} tone="ink" className="flex-1">
+            <ThemedText num size={15} tone="inkMuted" style={{ width: 32 }}>{day.dayNumber}</ThemedText>
+            <ThemedText numberOfLines={1} weight={600} size={15} tone="ink" className="flex-1">
               {day.label}
-            </Txt>
-            <Txt size={15} tone="inkMuted">{plural(day.exercises.length, 'exercise')}</Txt>
+            </ThemedText>
+            <ThemedText size={15} tone="inkMuted">{plural(day.exercises.length, 'exercise')}</ThemedText>
           </View>
         ))}
       </View>
 
-      <View style={{ gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: tokens.r, backgroundColor: color('surfaceStrong') }}>
+      <View style={{ gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: tokens.radius, backgroundColor: color('surfaceStrong') }}>
         {exists ? (
-          <Txt {...BODY}>{`This replaces Week ${plan.week}'s plan. Anything you logged against it is kept, marked off-plan.`}</Txt>
+          <ThemedText {...BODY}>{`This replaces Week ${plan.week}'s plan. Anything you logged against it is kept, marked off-plan.`}</ThemedText>
         ) : null}
         <Findings check={check} />
       </View>
 
       {put.error ? (
-        <Txt accessibilityRole="alert" weight={600} size={15} tone="changed" style={{ lineHeight: 22 }}>
+        <ThemedText accessibilityRole="alert" weight={600} size={15} tone="changed" style={{ lineHeight: 22 }}>
           {saveFailure(put.error)}
-        </Txt>
+        </ThemedText>
       ) : null}
 
       <Pair
@@ -215,29 +215,29 @@ function Preview({ plan, check, onCancel }: { plan: Plan; check: ReturnType<type
 
 /** The server's words about the plan: still being asked, what it found, or why there is no answer. */
 function Findings({ check }: { check: ReturnType<typeof useCheckPlan> }) {
-  if (check.isPending) return <Txt {...BODY}>Checking the plan with the server…</Txt>;
+  if (check.isPending) return <ThemedText {...BODY}>Checking the plan with the server…</ThemedText>;
 
   if (check.isError) {
     const e = check.error;
     // No answer, or one that isn't the server's: nothing to store it on yet.
     const silent = !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.code === 'bad_response';
     return (
-      <Txt {...BODY}>
+      <ThemedText {...BODY}>
         {silent
           ? "The server can't be reached, so this plan can't be used yet. You can use it once the server is reachable."
           : `The server won't take this plan: ${e.message}`}
-      </Txt>
+      </ThemedText>
     );
   }
 
   const findings = check.data?.findings ?? [];
-  if (findings.length === 0) return <Txt {...BODY}>The server&apos;s checks found nothing to flag.</Txt>;
+  if (findings.length === 0) return <ThemedText {...BODY}>The server&apos;s checks found nothing to flag.</ThemedText>;
   return (
     <View style={{ gap: 8 }}>
       {findings.slice(0, SHOWN).map((f, i) => (
         <Finding key={i} finding={f} />
       ))}
-      {findings.length > SHOWN ? <Txt {...BODY}>{`and ${findings.length - SHOWN} more`}</Txt> : null}
+      {findings.length > SHOWN ? <ThemedText {...BODY}>{`and ${findings.length - SHOWN} more`}</ThemedText> : null}
     </View>
   );
 }
@@ -247,7 +247,7 @@ function Finding({ finding }: { finding: PlanFinding }) {
   return (
     <View style={{ gap: 2 }}>
       <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{`${finding.severity} · ${finding.where}`}</Text>
-      <Txt {...BODY}>{finding.message}</Txt>
+      <ThemedText {...BODY}>{finding.message}</ThemedText>
     </View>
   );
 }
@@ -268,21 +268,21 @@ function Problems({ issues, onBack }: { issues: ValidationIssue[]; onBack: () =>
 
   return (
     <View style={{ gap: 8 }}>
-      <Txt accessibilityRole="header" weight={700} size={20} tone="changed">
+      <ThemedText accessibilityRole="header" weight={700} size={20} tone="changed">
         The paste is complete, but the plan is wrong
-      </Txt>
-      <Txt {...BODY} tone="inkMuted">{`${plural(issues.length, 'problem')}. This is the coach's to fix: send these back.`}</Txt>
+      </ThemedText>
+      <ThemedText {...BODY} tone="inkMuted">{`${plural(issues.length, 'problem')}. This is the coach's to fix: send these back.`}</ThemedText>
       <View>
         {issues.slice(0, SHOWN).map((issue, i) => (
           <View
             key={i}
-            style={{ gap: 2, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}>
+            style={{ gap: 2, paddingVertical: 8, ...dividerStyle(tokens, color('rule')) }}>
             <Text style={{ ...MONO, fontSize: 12, color: color('inkMuted') }}>{issue.path}</Text>
-            <Txt size={15} tone="ink">{issue.message}</Txt>
+            <ThemedText size={15} tone="ink">{issue.message}</ThemedText>
           </View>
         ))}
         {issues.length > SHOWN ? (
-          <Txt size={15} tone="inkMuted" style={{ paddingVertical: 10 }}>{`and ${issues.length - SHOWN} more`}</Txt>
+          <ThemedText size={15} tone="inkMuted" style={{ paddingVertical: 10 }}>{`and ${issues.length - SHOWN} more`}</ThemedText>
         ) : null}
       </View>
       <Pair

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useProfile, useProfileView, useSaveProfile, useWeeks, type ProfileEdit } from '@/api/query';
 import { isRefused, REFUSED_LINE } from '@/api/refused';
 import { Button } from '@/components/ui/button';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { YouSheet, type Edit } from '@/components/you/sheets';
 import { localDate } from '@/store/profile-edit';
 import { newestPlanned } from '@/sync/server-sync';
@@ -20,7 +20,7 @@ import {
   rightNowCards,
   type ProfileCard,
 } from '@/store/you';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 import { useLook } from '@/theme/look';
 
 /**
@@ -62,27 +62,27 @@ export default function YouScreen() {
   const rows = profileRows(p);
   const muted = { size: 14, tone: 'inkMuted', style: { lineHeight: 20 } } as const;
   const section = (text: string, marginTop: number) => (
-    <Txt accessibilityRole="header" weight={tokens.titleFw} size={20} tone="ink" style={{ marginTop }}>
+    <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={20} tone="ink" style={{ marginTop }}>
       {text}
-    </Txt>
+    </ThemedText>
   );
-  const sub = (text: string) => <Txt {...muted} style={{ ...muted.style, marginTop: 4 }}>{text}</Txt>;
-  const row = { minHeight: 52, gap: 12, ...sepLineStyle(tokens, color('rule')) };
+  const sub = (text: string) => <ThemedText {...muted} style={{ ...muted.style, marginTop: 4 }}>{text}</ThemedText>;
+  const row = { minHeight: 52, gap: 12, ...dividerStyle(tokens, color('rule')) };
 
   return (
     <SafeAreaView className="flex-1 bg-ground" edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 16, paddingBottom: 24 }}>
         <View
-          style={{ minHeight: 52, borderBottomWidth: tokens.headRule, borderBottomColor: color('ink') }}
+          style={{ minHeight: 52, borderBottomWidth: tokens.titleRule, borderBottomColor: color('ink') }}
           className="flex-row items-center justify-between">
-          <Txt
+          <ThemedText
             accessibilityRole="header"
-            weight={tokens.titleFw}
-            size={tokens.titleFs}
+            weight={tokens.titleWeight}
+            size={tokens.titleSize}
             tone="ink"
-            style={{ lineHeight: tokens.titleFs }}>
+            style={{ lineHeight: tokens.titleSize }}>
             You
-          </Txt>
+          </ThemedText>
           <Button
             label="Settings"
             tone="inkMuted"
@@ -92,9 +92,9 @@ export default function YouScreen() {
 
         {!p && stored.isError ? (
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Txt {...muted}>
+            <ThemedText {...muted}>
               {isRefused(stored.error) ? REFUSED_LINE : 'Can’t reach the server, and this phone hasn’t read your profile yet.'}
-            </Txt>
+            </ThemedText>
             <Button label="Try again" onPress={() => void Promise.all([stored.refetch(), view.refetch()])} className="self-start" />
           </View>
         ) : null}
@@ -112,8 +112,8 @@ export default function YouScreen() {
 
             <View style={{ ...row, paddingVertical: 8 }} className="mt-2 flex-row items-center justify-between">
               <View className="flex-1">
-                <Txt weight={600} size={16} tone="ink">{awayText(p, today)}</Txt>
-                {away?.note ? <Txt {...muted}>{away.note}</Txt> : null}
+                <ThemedText weight={600} size={16} tone="ink">{awayText(p, today)}</ThemedText>
+                {away?.note ? <ThemedText {...muted}>{away.note}</ThemedText> : null}
               </View>
               {canEdit ? (
                 <View className="flex-row" style={{ gap: 8 }}>
@@ -149,8 +149,8 @@ export default function YouScreen() {
                   accessibilityLabel={`Cleared (${cleared.length})`}
                   accessibilityState={{ expanded: showCleared }}
                   style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Txt weight={600} size={15} tone="inkMuted">Cleared ({cleared.length})</Txt>
-                  <Txt weight={700} size={15} tone="ink">{showCleared ? 'Hide' : 'Show'}</Txt>
+                  <ThemedText weight={600} size={15} tone="inkMuted">Cleared ({cleared.length})</ThemedText>
+                  <ThemedText weight={700} size={15} tone="ink">{showCleared ? 'Hide' : 'Show'}</ThemedText>
                 </Button>
                 {showCleared ? (
                   <View style={{ gap: 10 }}>
@@ -174,15 +174,15 @@ export default function YouScreen() {
                   <View
                     style={{ gap: stacked ? 4 : 12 }}
                     className={stacked ? 'flex-1 justify-center' : 'flex-1 flex-row items-center justify-between'}>
-                    <Txt size={15} tone="inkMuted">{r.label}</Txt>
-                    <Txt weight={600} size={16} tone={r.value ? 'ink' : 'inkMuted'} style={{ lineHeight: 22 }}>
+                    <ThemedText size={15} tone="inkMuted">{r.label}</ThemedText>
+                    <ThemedText weight={600} size={16} tone={r.value ? 'ink' : 'inkMuted'} style={{ lineHeight: 22 }}>
                       {r.value || 'Not set'}
-                    </Txt>
+                    </ThemedText>
                   </View>
                   {editable ? (
-                    <Txt importantForAccessibility="no" size={22} tone="inkFaint">
+                    <ThemedText importantForAccessibility="no" size={22} tone="inkFaint">
                       ›
-                    </Txt>
+                    </ThemedText>
                   ) : null}
                 </>
               );
@@ -263,22 +263,22 @@ function ConstraintCard({ card, actions = [] }: { card: ProfileCard; actions?: C
         paddingVertical: 14,
         paddingHorizontal: 16,
         gap: 6,
-        borderRadius: tokens.rL,
+        borderRadius: tokens.radiusLarge,
         backgroundColor: color(tokens.planBg),
-        boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+        boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
       }}>
       <View className="flex-row justify-between" style={{ gap: 12 }}>
-        <Txt weight={700} size={13} tone="inkMuted">{card.kind}</Txt>
-        {card.date ? <Txt size={13} tone="inkMuted">{card.date}</Txt> : null}
+        <ThemedText weight={700} size={13} tone="inkMuted">{card.kind}</ThemedText>
+        {card.date ? <ThemedText size={13} tone="inkMuted">{card.date}</ThemedText> : null}
       </View>
-      <Txt accessibilityRole="header" weight={700} size={18} tone="ink" style={{ lineHeight: 24 }}>
+      <ThemedText accessibilityRole="header" weight={700} size={18} tone="ink" style={{ lineHeight: 24 }}>
         {card.title}
-      </Txt>
+      </ThemedText>
       {card.lines.map((l) => (
-        <Txt key={l.label} numberOfLines={open ? undefined : 3} size={15} tone="ink" style={{ lineHeight: 22 }}>
-          <Txt tone="inkMuted">{l.label} </Txt>
+        <ThemedText key={l.label} numberOfLines={open ? undefined : 3} size={15} tone="ink" style={{ lineHeight: 22 }}>
+          <ThemedText tone="inkMuted">{l.label} </ThemedText>
           {l.text}
-        </Txt>
+        </ThemedText>
       ))}
       {long ? (
         <Button

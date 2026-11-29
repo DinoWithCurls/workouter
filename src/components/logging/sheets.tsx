@@ -4,7 +4,7 @@ import { Diagram } from '@/components/diagrams';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { type ImplementId, type MovementPattern } from '@/data';
 import { equipmentCopy, type Measure } from '@/store/logging';
 import { useLook } from '@/theme/look';
@@ -29,12 +29,12 @@ export function HowToSheet({
     <Sheet visible={visible} title="How to" onClose={onClose}>
       <View style={{ gap: 14 }} className="flex-row items-start">
         <Diagram patternId={pattern.id} stroke={color('ink')} accent={color('diagramGear')} size={64} />
-        <Txt {...body} tone="ink" className="flex-1">{pattern.spotIt}</Txt>
+        <ThemedText {...body} tone="ink" className="flex-1">{pattern.spotIt}</ThemedText>
       </View>
       {[...romCues, ...pattern.cues].map((cue, i) => (
         <View key={i} className="flex-row">
-          <Txt size={16} tone="inkMuted" style={{ lineHeight: 24, width: 20 }}>–</Txt>
-          <Txt {...body} tone="note" className="flex-1">{cue}</Txt>
+          <ThemedText size={16} tone="inkMuted" style={{ lineHeight: 24, width: 20 }}>–</ThemedText>
+          <ThemedText {...body} tone="note" className="flex-1">{cue}</ThemedText>
         </View>
       ))}
       {youtube != null && (
@@ -90,7 +90,7 @@ export function EquipmentSheet({
   const pick = {
     weight: 700,
     size: 16,
-    style: { minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderRadius: tokens.r },
+    style: { minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderRadius: tokens.radius },
   };
 
   return (
@@ -98,7 +98,7 @@ export function EquipmentSheet({
       <View style={{ gap: 6 }}>
         {options.length > 1 ? (
           <>
-            <Txt size={14} tone="inkMuted">Switching is recorded. The weights on offer change with it.</Txt>
+            <ThemedText size={14} tone="inkMuted">Switching is recorded. The weights on offer change with it.</ThemedText>
             {implementChoices.map((c) => (
               <Choice key={c.id} {...c} {...pick} selected={c.id === implement} onPress={() => onPickImplement(c.id)} />
             ))}
@@ -106,9 +106,9 @@ export function EquipmentSheet({
         ) : null}
         {romChoices.length > 1 ? (
           <>
-            <Txt weight={600} size={14} tone="inkMuted" style={{ marginTop: options.length > 1 ? 12 : 0 }}>
+            <ThemedText weight={600} size={14} tone="inkMuted" style={{ marginTop: options.length > 1 ? 12 : 0 }}>
               Range of motion
-            </Txt>
+            </ThemedText>
             {romChoices.map((c) => (
               <Choice key={c.id} {...c} {...pick} selected={c.id === romVariant} onPress={() => onPickRom(c.id)} />
             ))}

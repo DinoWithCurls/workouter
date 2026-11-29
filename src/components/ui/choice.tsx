@@ -1,6 +1,6 @@
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { useLook } from '@/theme/look';
 
 /**
@@ -32,7 +32,7 @@ export function Choice({
   style?: StyleProp<ViewStyle>;
 }) {
   const { tokens, color } = useLook();
-  const tone = selected ? tokens.onFg : 'ink';
+  const tone = selected ? tokens.selectedFg : 'ink';
   return (
     <Pressable
       onPress={onPress}
@@ -43,17 +43,17 @@ export function Choice({
       style={[
         {
           justifyContent: 'center',
-          borderRadius: tokens.rBtn,
-          backgroundColor: color(selected ? tokens.onBg : tokens.offBg),
-          boxShadow: !selected && tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+          borderRadius: tokens.buttonRadius,
+          backgroundColor: color(selected ? tokens.selectedBg : tokens.unselectedBg),
+          boxShadow: !selected && tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
         },
         style,
       ]}>
-      <Txt weight={weight} size={size} num={num} tone={tone}>{label}</Txt>
+      <ThemedText weight={weight} size={size} num={num} tone={tone}>{label}</ThemedText>
       {detail ? (
-        <Txt size={14} tone={selected ? tone : 'inkMuted'} style={selected && { opacity: 0.75 }}>
+        <ThemedText size={14} tone={selected ? tone : 'inkMuted'} style={selected && { opacity: 0.75 }}>
           {detail}
-        </Txt>
+        </ThemedText>
       ) : null}
     </Pressable>
   );

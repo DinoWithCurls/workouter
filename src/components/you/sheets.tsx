@@ -8,7 +8,7 @@ import { Choice } from '@/components/ui/choice';
 import { Sheet } from '@/components/ui/sheet';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { movementLibrary } from '@/data';
 import {
   addDays,
@@ -152,9 +152,9 @@ export function SaveFailure({ error }: { error: unknown }) {
   return (
     <View
       accessibilityRole="alert"
-      style={{ gap: 2, padding: 12, borderRadius: tokens.r, boxShadow: `inset 0 0 0 1.5px ${color('changed')}` }}>
-      <Txt weight={700} size={15} tone="changed">Couldn’t save</Txt>
-      <Txt size={15} tone="ink" style={{ lineHeight: 22 }}>{saveFailure(error)}</Txt>
+      style={{ gap: 2, padding: 12, borderRadius: tokens.radius, boxShadow: `inset 0 0 0 1.5px ${color('changed')}` }}>
+      <ThemedText weight={700} size={15} tone="changed">Couldn’t save</ThemedText>
+      <ThemedText size={15} tone="ink" style={{ lineHeight: 22 }}>{saveFailure(error)}</ThemedText>
     </View>
   );
 }
@@ -175,7 +175,7 @@ export function Field({
   const { tokens, color, font } = useLook();
   return (
     <View style={{ gap: 6 }}>
-      <Txt weight={600} size={14} tone="inkMuted">{label}</Txt>
+      <ThemedText weight={600} size={14} tone="inkMuted">{label}</ThemedText>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -191,7 +191,7 @@ export function Field({
           fontSize: 16,
           lineHeight: 22,
           textAlignVertical: multiline ? 'top' : 'center',
-          borderRadius: tokens.r,
+          borderRadius: tokens.radius,
           color: color('ink'),
           // A border rather than an inset shadow, which an Android text input does not draw.
           backgroundColor: color(tokens.fieldBg),
@@ -199,18 +199,18 @@ export function Field({
           borderColor: color('rule'),
         }}
       />
-      {hint ? <Txt size={14} tone="inkMuted">{hint}</Txt> : null}
+      {hint ? <ThemedText size={14} tone="inkMuted">{hint}</ThemedText> : null}
     </View>
   );
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <Txt size={15} tone="ink" style={{ lineHeight: 22 }}>{children}</Txt>;
+  return <ThemedText size={15} tone="ink" style={{ lineHeight: 22 }}>{children}</ThemedText>;
 }
 
 /** The small grey heading over a group of choices. */
 export function Label({ children }: { children: React.ReactNode }) {
-  return <Txt weight={600} size={14} tone="inkMuted">{children}</Txt>;
+  return <ThemedText weight={600} size={14} tone="inkMuted">{children}</ThemedText>;
 }
 
 /**
@@ -266,9 +266,9 @@ function NewIssueSheet({ week, saving, error, onSave, onClose }: Save) {
       <Label>What</Label>
       <Chips label="What" options={plain(ISSUE_KINDS)} picked={kind ? [kind] : []} onPick={setKind} />
       <Field label="Note (optional)" value={note} onChange={setNote} multiline />
-      <Txt size={14} tone="inkMuted" style={{ lineHeight: 20 }}>
+      <ThemedText size={14} tone="inkMuted" style={{ lineHeight: 20 }}>
         The coach works out which movements it affects, how to handle it, and when it counts as cleared. You’ll see all of that here.
-      </Txt>
+      </ThemedText>
     </SaveSheet>
   );
 }
@@ -432,7 +432,7 @@ function AwaySheet({ profile, saving, error, onSave, onClose }: Save) {
       {...{ saving, error, onClose }}
       onSave={() => onSave((doc) => setAway(doc, until, note))}>
       <Stepper label="Days away" value={days} onChange={setDays} unit={days === 1 ? 'day' : 'days'} {...LIMITS.awayDays} />
-      <Txt weight={600} size={16} tone="ink">Away until {dayMonth(until)}</Txt>
+      <ThemedText weight={600} size={16} tone="ink">Away until {dayMonth(until)}</ThemedText>
       <Field label="Note (optional)" value={note} onChange={setNote} />
     </SaveSheet>
   );
@@ -510,8 +510,8 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
         style={{ minHeight: 60, gap: 12 }}
         className="flex-row items-center justify-between">
         <View style={{ gap: 2 }} className="flex-shrink">
-          <Txt weight={600} size={16} tone="ink">One longer day?</Txt>
-          <Txt size={14} tone="inkMuted">{longDay ? `Last day ${lastMin} min` : 'Same every day'}</Txt>
+          <ThemedText weight={600} size={16} tone="ink">One longer day?</ThemedText>
+          <ThemedText size={14} tone="inkMuted">{longDay ? `Last day ${lastMin} min` : 'Same every day'}</ThemedText>
         </View>
         <Switch value={longDay} onChange={setLongDay} accessibilityLabel="One longer day" />
       </Pressable>

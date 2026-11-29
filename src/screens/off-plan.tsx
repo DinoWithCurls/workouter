@@ -9,7 +9,7 @@ import { Diagram } from '@/components/diagrams';
 import { Choice } from '@/components/ui/choice';
 import { hitSlopTo } from '@/components/ui/hit-slop';
 import { PageHeader } from '@/components/ui/page-header';
-import { Txt } from '@/components/ui/themed-text';
+import { ThemedText } from '@/components/ui/themed-text';
 import { getPattern } from '@/data';
 import type { RootStackParamList } from '@/navigation/tabs';
 import type { Plan, PlanDay } from '@/schema';
@@ -28,7 +28,7 @@ import {
 } from '@/store/off-plan';
 import { useStore, useStoreActions } from '@/store/store';
 import { newestPlanned } from '@/sync/server-sync';
-import { sepLineStyle } from '@/theme/looks';
+import { dividerStyle } from '@/theme/looks';
 import { TintScope, useLook } from '@/theme/look';
 
 /** `insteadOf` is the planned exercise being swapped out; without it, something is added. */
@@ -95,9 +95,9 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
   };
 
   const field = {
-    borderRadius: tokens.rBtn,
+    borderRadius: tokens.buttonRadius,
     backgroundColor: color(tokens.fieldBg),
-    boxShadow: tokens.chipBd ? `inset 0 0 0 1px ${color('rule')}` : undefined,
+    boxShadow: tokens.chipOutline ? `inset 0 0 0 1px ${color('rule')}` : undefined,
   };
 
   return (
@@ -105,12 +105,12 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
       <PageHeader back="Back" label="Back" onBack={() => navigation.goBack()} />
 
       <View style={{ paddingHorizontal: 16, gap: 6 }}>
-        <Txt accessibilityRole="header" weight={tokens.titleFw} size={28} tone="ink" style={{ lineHeight: 31 }}>
+        <ThemedText accessibilityRole="header" weight={tokens.titleWeight} size={28} tone="ink" style={{ lineHeight: 31 }}>
           {offPlanTitle(day.dayNumber, swappedName)}
-        </Txt>
-        <Txt size={15} tone="inkMuted" style={{ lineHeight: 22 }}>
+        </ThemedText>
+        <ThemedText size={15} tone="inkMuted" style={{ lineHeight: 22 }}>
           {offPlanSub(swappedName)}
-        </Txt>
+        </ThemedText>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -157,28 +157,28 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 + bottom }}
         ListEmptyComponent={
           source == null ? (
-            <Txt size={14} tone="inkMuted" style={{ margin: 4, marginTop: 14 }}>
+            <ThemedText size={14} tone="inkMuted" style={{ margin: 4, marginTop: 14 }}>
               Getting what the coach allows on this day…
-            </Txt>
+            </ThemedText>
           ) : (
             <View
               style={{
-                borderRadius: tokens.rL,
-                paddingVertical: tokens.listPad[0],
-                paddingHorizontal: tokens.listPad[1],
+                borderRadius: tokens.radiusLarge,
+                paddingVertical: tokens.listPadding[0],
+                paddingHorizontal: tokens.listPadding[1],
                 backgroundColor: color(tokens.listBg),
               }}>
-              <Txt size={15} tone="inkMuted" style={{ paddingVertical: 14 }}>
+              <ThemedText size={15} tone="inkMuted" style={{ paddingVertical: 14 }}>
                 {query.trim() ? `Nothing here matches “${query.trim()}”.` : 'Nothing to add on this day.'}
-              </Txt>
+              </ThemedText>
             </View>
           )
         }
         ListFooterComponent={
           source ? (
-            <Txt size={14} tone="inkMuted" style={{ marginTop: 14, marginHorizontal: 4, lineHeight: 20 }}>
+            <ThemedText size={14} tone="inkMuted" style={{ marginTop: 14, marginHorizontal: 4, lineHeight: 20 }}>
               {offPlanFootnote(source, tint)}
-            </Txt>
+            </ThemedText>
           ) : null
         }
       />
@@ -201,7 +201,7 @@ const OptionRow = memo(function OptionRow({
   onPick: (option: OffPlanOption) => void;
 }) {
   const { tokens, color } = useLook();
-  const [padV, padH] = tokens.listPad;
+  const [padV, padH] = tokens.listPadding;
   return (
     <View
       style={{
@@ -209,34 +209,34 @@ const OptionRow = memo(function OptionRow({
         paddingHorizontal: padH,
         paddingTop: first ? padV : 0,
         paddingBottom: last ? padV : 0,
-        borderTopLeftRadius: first ? tokens.rL : 0,
-        borderTopRightRadius: first ? tokens.rL : 0,
-        borderBottomLeftRadius: last ? tokens.rL : 0,
-        borderBottomRightRadius: last ? tokens.rL : 0,
+        borderTopLeftRadius: first ? tokens.radiusLarge : 0,
+        borderTopRightRadius: first ? tokens.radiusLarge : 0,
+        borderBottomLeftRadius: last ? tokens.radiusLarge : 0,
+        borderBottomRightRadius: last ? tokens.radiusLarge : 0,
       }}>
       <Pressable
         onPress={() => onPick(o)}
         accessibilityRole="button"
         accessibilityLabel={[o.name, o.muscle, o.last, o.when].filter(Boolean).join(', ')}
-        style={{ gap: 12, paddingVertical: 8, ...sepLineStyle(tokens, color('rule')) }}
+        style={{ gap: 12, paddingVertical: 8, ...dividerStyle(tokens, color('rule')) }}
         className="flex-row items-center">
         <View
-          style={{ width: 52, height: 52, borderRadius: tokens.r, backgroundColor: color(tokens.diagBg) }}
+          style={{ width: 52, height: 52, borderRadius: tokens.radius, backgroundColor: color(tokens.diagramBg) }}
           className="items-center justify-center">
           {drawn ? <Diagram patternId={o.patternId} stroke={color('ink')} accent={color('diagramGear')} size={44} /> : null}
         </View>
         <View style={{ gap: 2 }} className="min-w-0 flex-1">
-          <Txt weight={600} size={17} tone="ink">{o.name}</Txt>
-          <Txt size={14} tone="inkMuted">{o.muscle}</Txt>
+          <ThemedText weight={600} size={17} tone="ink">{o.name}</ThemedText>
+          <ThemedText size={14} tone="inkMuted">{o.muscle}</ThemedText>
         </View>
         {o.last || o.when ? (
           <View style={{ gap: 2 }} className="items-end">
             {o.last ? (
-              <Txt num numberOfLines={1} weight={700} size={18} tone="ink">
+              <ThemedText num numberOfLines={1} weight={700} size={18} tone="ink">
                 {o.last}
-              </Txt>
+              </ThemedText>
             ) : null}
-            {o.when ? <Txt size={12} tone="inkMuted">{o.when}</Txt> : null}
+            {o.when ? <ThemedText size={12} tone="inkMuted">{o.when}</ThemedText> : null}
           </View>
         ) : null}
       </Pressable>
