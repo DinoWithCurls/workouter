@@ -231,7 +231,7 @@ it('Export in Settings: nothing logged, then How it felt first, then the log', a
   expect(screen.queryByText('Nothing logged yet')).toBeNull();
 });
 
-it('Export sends him to the exercise missing How it felt', async () => {
+it('Export sends the person to the exercise missing How it felt', async () => {
   await seed({ [exerciseKey(1, 1)]: { sets: [set(20, 12)], notes: '' } });
   await renderApp();
   await screen.findByRole('header', { name: 'Week 3' });

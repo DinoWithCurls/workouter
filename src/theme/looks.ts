@@ -62,9 +62,7 @@ type LookTokensDef = {
   titleSize: number;
   /** Titles and section titles. */
   titleWeight: number;
-  /** Wheel live value. */
   wheelValueSize: number;
-  /** Load on list rows. */
   rowLoadSize: number;
   /** Small radius: tiles, beads, fields, small cards. */
   radius: number;
@@ -72,11 +70,9 @@ type LookTokensDef = {
   radiusLarge: number;
   /** Buttons, segmented controls, chips. */
   buttonRadius: number;
-  /** Log set button. */
   logButtonHeight: number;
   logButtonSize: number;
   logButtonWeight: number;
-  /** Day strip tile. */
   tileWidth: number;
   tileHeight: number;
   tileRadius: number;
@@ -91,7 +87,6 @@ type LookTokensDef = {
   listBg: Paint;
   /** `[vertical, horizontal]` padding of a list container. */
   listPadding: [number, number];
-  /** Row divider, or none. */
   divider: { width: number; style: 'solid' | 'dashed' } | null;
   /** The 1.5 dp `ink` rule under titles and above lists; 0 for none. */
   titleRule: number;
@@ -107,7 +102,6 @@ type LookTokensDef = {
   /** Planning line, constraint cards, the empty-day card. */
   planBg: Paint;
   fieldBg: Paint;
-  /** Segmented track. */
   segmentTrack: Paint;
   navBg: Paint;
   /** The phase after the week title ("build"). */

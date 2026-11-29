@@ -67,7 +67,7 @@ describe('answers from a stored profile', () => {
     expect(toggleGoal(['Muscle', 'Strength'], 'Muscle')).toEqual(['Strength']);
   });
 
-  it('offers the splits for the days chosen, and keeps a stored split of his own as an option', () => {
+  it('offers the splits for the days chosen, and keeps a stored split of their own as an option', () => {
     const mine = answersFrom({ ...stored(), schedule: { daysPerWeek: 4, split: ['push', 'pull', 'legs', 'full', 'rest', 'rest', 'rest'] } });
     expect(splitOptions(4, mine).map((o) => o.label)).toEqual(['Push, Pull, Legs, Full', 'Push, Pull, Legs, Push']);
     // Another day count shows its own, and coming back to the stored count restores the stored split.

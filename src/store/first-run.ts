@@ -118,7 +118,6 @@ export const splitForDays = (days: number, initial: Answers): string[] =>
 export const toggleGoal = (goals: string[], goal: string): string[] =>
   goals.includes(goal) ? goals.filter((g) => g !== goal) : [...goals, goal].slice(-MAX_GOALS);
 
-/** The Ready step's lines. */
 export function readySummary(a: Answers): { label: string; value: string }[] {
   return [
     { label: 'Goals', value: a.goals.join(', ') || 'none picked' },

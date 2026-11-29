@@ -22,7 +22,6 @@ const LOCK_MAX_MS = 20_000;
 /** Sent by `retrySends`; every day still unsent that may be sent is tried again at once. */
 const RETRY_NOW = 'workouter:retrySends';
 
-/** The newest week with a planned day. */
 export const newestPlanned = (weeks: Weeks | undefined) =>
   weeks?.weeks.filter((w) => w.planDays > 0).at(-1)?.week;
 
