@@ -26,9 +26,15 @@ in Paste a plan (You › Settings). The exported log is handed back so the next 
 ## Configuration
 
 `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_APP_KEY` are read at build time. Local builds read
-them from `.env.local` (gitignored); EAS builds read EAS environment variables. Never
-commit a key. With both the key and the phone's Android ID present the app sends
+them from `.env.local` (gitignored); EAS builds read EAS environment variables. Every
+`EXPO_PUBLIC_` value is compiled into the APK, so the app key is not a secret: anyone with
+the APK can read it. It is kept out of git only so that a clone does not carry it. What
+it gives is enrolment of one phone; once a phone holds the token the server enrols no other
+device. With both the key and the phone's Android ID present the app sends
 `Authorization: Bearer <key>:<id>`; without either it sends none.
+
+Before the first commit, `brew install pre-commit && pre-commit install`: the hook runs
+gitleaks on what is staged, and CI's `secrets` job scans the whole history.
 
 ## Stack
 
