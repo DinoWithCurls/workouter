@@ -18,7 +18,7 @@ import { dayTint } from '@/store/logging';
 import {
   entryFor,
   filterOptions,
-  footnote,
+  offPlanFootnote,
   muscleChips,
   offPlanOptions,
   offPlanSub,
@@ -177,7 +177,7 @@ function OffPlan({ plan, draft, day, insteadOf }: { plan: Plan; draft: WeekDraft
         ListFooterComponent={
           source ? (
             <Txt size={14} tone="inkMuted" style={{ marginTop: 14, marginHorizontal: 4, lineHeight: 20 }}>
-              {footnote(source, tint)}
+              {offPlanFootnote(source, tint)}
             </Txt>
           ) : null
         }

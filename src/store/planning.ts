@@ -3,7 +3,7 @@ import { defaultImplementFor, getPattern } from '@/data';
 import type { PlanDay, PlanExercise } from '@/schema';
 
 import { parseTargetReps } from './log';
-import { clock, equipmentCopy, fw, measureOf, targetText } from './logging';
+import { clockText, equipmentCopy, loadText, measureOf, targetText } from './logging';
 import type { ServerDay } from './week';
 
 /**
@@ -15,7 +15,7 @@ import type { ServerDay } from './week';
 /* ------------------------------------------------------ what the phone keeps */
 
 /** A day's planning job, as the phone keeps it. */
-export type Entry = {
+export type PlanningEntry = {
   /** The idempotency key, written before the request: a request cut short is made again with it. */
   key: string;
   /** The server's job; absent until the request has been answered. */
@@ -28,16 +28,16 @@ export type Entry = {
 };
 
 /** By `${week}:${day}`. */
-export type Entries = Record<string, Entry>;
+export type PlanningEntries = Record<string, PlanningEntry>;
 
 export const entryKey = (week: number, day: number) => `${week}:${day}`;
 
 /** `workouter:planning` as read back: anything that isn't an entry is dropped. */
-export function parseEntries(raw: unknown): Entries {
+export function parseEntries(raw: unknown): PlanningEntries {
   if (!raw || typeof raw !== 'object') return {};
-  const entries: Entries = {};
+  const entries: PlanningEntries = {};
   for (const [k, v] of Object.entries(raw)) {
-    const e = v as Partial<Entry> | null;
+    const e = v as Partial<PlanningEntry> | null;
     if (!/^\d+:\d+$/.test(k) || !e || typeof e.key !== 'string' || typeof e.startedAt !== 'number') continue;
     entries[k] = {
       key: e.key,
@@ -51,7 +51,7 @@ export function parseEntries(raw: unknown): Entries {
 }
 
 /** The days with an entry in `week` or after it, in the order they are drawn. */
-export function entriesFrom(entries: Entries, week: number): { week: number; day: number }[] {
+export function entriesFrom(entries: PlanningEntries, week: number): { week: number; day: number }[] {
   return Object.keys(entries)
     .map((k) => {
       const [w, d] = k.split(':').map(Number);
@@ -63,7 +63,7 @@ export function entriesFrom(entries: Entries, week: number): { week: number; day
 
 /* ------------------------------------------------------------ what a job is */
 
-export type Outcome =
+export type JobOutcome =
   | { kind: 'running'; steps: JobStep[] }
   | { kind: 'ready'; steps: JobStep[] }
   | { kind: 'stopped'; steps: JobStep[]; text: string };
@@ -72,7 +72,7 @@ export type Outcome =
  * Where a day's job stands. A job not read yet counts as running; a job the server
  * no longer knows (`gone`) as stopped, since nothing more will come of it.
  */
-export function outcomeOf(status: JobStatus | undefined, day: number, gone = false): Outcome {
+export function jobOutcomeOf(status: JobStatus | undefined, day: number, gone = false): JobOutcome {
   const steps = (status?.steps ?? []).filter((s) => s.day === day).sort((a, b) => a.n - b.n);
   if (gone) return { kind: 'stopped', steps, text: "The server no longer has this job. Planning this day again will start a new one." };
   if (!status || status.job.status === 'queued' || status.job.status === 'running') return { kind: 'running', steps };
@@ -111,7 +111,7 @@ type Line = {
   opens: 'Planning' | 'Review';
 };
 
-export function planningLine(outcome: Outcome, names: { short: string; title: string }): Line {
+export function planningLine(outcome: JobOutcome, names: { short: string; title: string }): Line {
   const latest = outcome.steps.at(-1);
   switch (outcome.kind) {
     case 'running':
@@ -133,7 +133,7 @@ export function planningLine(outcome: Outcome, names: { short: string; title: st
  * Whether Week draws the day's line: while it runs, until a ready result is looked
  * over, and while a stop stands. A stop on a day the server has since planned is old news.
  */
-export function lineShown(entry: Entry, outcome: Outcome, serverDay: ServerDay | undefined): boolean {
+export function lineShown(entry: PlanningEntry, outcome: JobOutcome, serverDay: ServerDay | undefined): boolean {
   if (outcome.kind === 'running') return true;
   if (outcome.kind === 'ready') return !entry.looked;
   return serverDay?.plan !== 'ready';
@@ -156,14 +156,14 @@ export function jobStart(status: JobStatus | undefined): number | null {
   return Number.isNaN(at) ? null : at;
 }
 
-export function timeline(outcome: Outcome, start: number | null): TimelineItem[] {
+export function timeline(outcome: JobOutcome, start: number | null): TimelineItem[] {
   const last = outcome.steps.length - 1;
   const lastKind = { running: 'live', ready: 'final', stopped: 'failure' } as const;
   const items = outcome.steps.map((s, i): TimelineItem => {
     const at = Date.parse(s.at);
     return {
       n: s.n,
-      time: start == null || Number.isNaN(at) ? '' : clock(Math.max(0, Math.round((at - start) / 1000))),
+      time: start == null || Number.isNaN(at) ? '' : clockText(Math.max(0, Math.round((at - start) / 1000))),
       text: s.text,
       kind: i === last ? lastKind[outcome.kind] : 'done',
     };
@@ -213,6 +213,6 @@ export function reviewRow(exercise: PlanExercise): ReviewRow {
     name: getPattern(exercise.patternId)?.name ?? exercise.patternId,
     sub: exercise.restSeconds > 0 ? `${targetText(exercise)} · rest ${exercise.restSeconds} s` : targetText(exercise),
     note: exercise.notes,
-    load: measure.weighted ? { value: fw(exercise.targetWeightKg), unit: equipmentCopy(implement, measure).unit } : null,
+    load: measure.weighted ? { value: loadText(exercise.targetWeightKg), unit: equipmentCopy(implement, measure).unit } : null,
   };
 }

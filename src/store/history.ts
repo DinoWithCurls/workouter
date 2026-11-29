@@ -2,7 +2,7 @@ import type { DayLog, DayPlan, LogEntry, Slot, Weeks } from '@/api/schema';
 import { defaultImplementFor, getPattern } from '@/data';
 import type { PlanExercise } from '@/schema';
 
-import { fw, measureOf, targetText, type RepUnit } from './logging';
+import { loadText, measureOf, targetText, type RepUnit } from './logging';
 
 /**
  * The rules of History, as pure functions: what each week's line says, and each
@@ -58,7 +58,7 @@ function setsText(sets: LogEntry['sets'], repUnit: RepUnit): string {
   const one = (s: LogEntry['sets'][number]) => {
     if (repUnit === 's') return `${s.reps}s`;
     if (repUnit === 'min') return `${s.reps} min`;
-    return s.weightKg ? `${fw(s.weightKg)}×${s.reps}` : String(s.reps);
+    return s.weightKg ? `${loadText(s.weightKg)}×${s.reps}` : String(s.reps);
   };
   return sets.map(one).join('  ');
 }
@@ -67,7 +67,7 @@ const repUnitOf = (targetReps: string): RepUnit => measureOf({ targetReps } as P
 
 /** "3 × 8–12 @ 40": the target, and the load when it has one. */
 function planText(slot: Slot): string {
-  const at = repUnitOf(slot.targetReps) === 'reps' && slot.targetWeightKg ? ` @ ${fw(slot.targetWeightKg)}` : '';
+  const at = repUnitOf(slot.targetReps) === 'reps' && slot.targetWeightKg ? ` @ ${loadText(slot.targetWeightKg)}` : '';
   return `${targetText(slot as PlanExercise)}${at}`;
 }
 

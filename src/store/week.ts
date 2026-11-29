@@ -13,7 +13,7 @@ import {
   type DayItem,
   type WeekDraft,
 } from './log';
-import { dayTint, equipmentCopy, fw, measureOf, setText, targetText } from './logging';
+import { dayTint, equipmentCopy, loadText, measureOf, setText, targetText } from './logging';
 
 /**
  * The rules of the Week screen, as pure functions: what each day tile shows, what
@@ -111,7 +111,7 @@ export function dayTypeLabel(day: Pick<PlanDay, 'label' | 'type'>): string {
  * plan yet, then rest to make seven. `server` is absent until the server is read,
  * and while it can't be.
  */
-export function strip(plan: Plan, draft: WeekDraft, server?: ServerDay[]): Tile[] {
+export function dayStripTiles(plan: Plan, draft: WeekDraft, server?: ServerDay[]): Tile[] {
   const count = Math.max(WEEK_LENGTH, plan.days.length);
   return Array.from({ length: count }, (_, i): Tile => {
     const dayNumber = i + 1;
@@ -240,7 +240,7 @@ export function exerciseRow(dayNumber: number, item: DayItem, items: DayItem[], 
       ...base,
       kind: 'offPlan',
       sub: n > 0 ? `${label} · ${logged}` : label,
-      load: measure.weighted ? { value: fw(at), unit } : null,
+      load: measure.weighted ? { value: loadText(at), unit } : null,
       beads: Array.from({ length: Math.min(MAX_BEADS, Math.max(1, n)) }, (_, i) => i < n),
       done,
       live: !done && n > 0,
@@ -258,7 +258,7 @@ export function exerciseRow(dayNumber: number, item: DayItem, items: DayItem[], 
         : d.outcome === 'incomplete'
           ? `${logged} · couldn’t finish`
           : logged,
-    load: measure.weighted ? { value: fw(exercise.targetWeightKg), unit } : null,
+    load: measure.weighted ? { value: loadText(exercise.targetWeightKg), unit } : null,
     beads: Array.from({ length: Math.min(MAX_BEADS, Math.max(exercise.targetSets, n)) }, (_, i) => i < n),
     done,
     live: !done && n > 0,

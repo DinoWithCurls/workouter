@@ -5,7 +5,7 @@ import { emptyWeekDraft, exerciseKey, type WeekDraft } from '../log';
 import {
   entryFor,
   filterOptions,
-  footnote,
+  offPlanFootnote,
   lastThisWeek,
   muscleChips,
   offPlanOptions,
@@ -147,9 +147,9 @@ describe('the words', () => {
   });
 
   it('the footnote says whose list it is and what it leaves out', () => {
-    expect(footnote(server([]), 'pull')).toBe('Showing what the coach allows on a pull day.');
+    expect(offPlanFootnote(server([]), 'pull')).toBe('Showing what the coach allows on a pull day.');
     expect(
-      footnote(
+      offPlanFootnote(
         server(
           [],
           [
@@ -163,7 +163,7 @@ describe('the words', () => {
     ).toBe(
       'Showing what the coach allows on a pull day. Bent-Over Row and Deadlift are never planned. Shrug is left out while an issue is open.',
     );
-    expect(footnote({ kind: 'library' }, 'legs')).toBe(
+    expect(offPlanFootnote({ kind: 'library' }, 'legs')).toBe(
       "Showing every movement for a legs day. Without the server, the coach's limits aren't checked here.",
     );
   });

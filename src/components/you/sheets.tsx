@@ -24,7 +24,7 @@ import {
   type HoldLevel,
   ISSUE_AREAS,
   ISSUE_KINDS,
-  DAYS,
+  DAYS_PER_WEEK,
   LIMITS,
   LONG_DAY_EXTRA,
   localDate,
@@ -36,7 +36,7 @@ import {
   setTrainingAge,
   setWeight,
 } from '@/store/profile-edit';
-import { awayNow, dayMonth, nameOf, saveFailure, titleFromId, type Names } from '@/store/you';
+import { awayNow, dayMonth, nameOf, saveFailure, titleFromId, type MovementNames } from '@/store/you';
 import { useLook } from '@/theme/look';
 
 /** What the You screen is editing, which names the sheet to show. */
@@ -52,7 +52,7 @@ const MAX_TEXT = 2000;
 type Save = {
   /** The stored profile as this phone last read it: what the sheets start from. */
   profile: Profile;
-  names: Names;
+  names: MovementNames;
   /** The plan week it is now: the newest the server has planned, or 1. */
   week: number;
   saving: boolean;
@@ -464,7 +464,7 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
   const weekday = s?.sessionBudget?.weekday?.minutes;
   const last = s?.sessionBudget?.saturday?.minutes;
   const { min, max, step } = LIMITS.minutes;
-  const [days, setDays] = useState(Math.min(DAYS[DAYS.length - 1], Math.max(DAYS[0], was)));
+  const [days, setDays] = useState(Math.min(DAYS_PER_WEEK[DAYS_PER_WEEK.length - 1], Math.max(DAYS_PER_WEEK[0], was)));
   const [minutes, setMinutes] = useState(Math.min(max, Math.max(min, Math.round((weekday ?? 60) / step) * step)));
   const [longDay, setLongDay] = useState(weekday != null && last != null && last > weekday);
   // The stored last day when it is the longer one, so changing only the days cannot cut it.
@@ -484,7 +484,7 @@ function ScheduleSheet({ profile, saving, error, onSave, onClose }: Save) {
       onSave={() => onSave((doc) => setSchedule(doc, to))}>
       <Label>Days per week</Label>
       <View accessibilityRole="radiogroup" accessibilityLabel="Days per week" className="flex-row" style={{ gap: 6 }}>
-        {DAYS.map((d) => (
+        {DAYS_PER_WEEK.map((d) => (
           <Choice
             key={d}
             label={String(d)}

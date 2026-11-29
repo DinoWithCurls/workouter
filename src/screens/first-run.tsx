@@ -23,7 +23,7 @@ import {
   type NewIssue,
   splitForDays,
   splitOptions,
-  summary,
+  readySummary,
   toggleGoal,
 } from '@/store/first-run';
 import { ISSUE_AREAS, ISSUE_KINDS, LIMITS, localDate } from '@/store/profile-edit';
@@ -345,10 +345,10 @@ function Steps({ stored }: { stored: Profile | null }) {
                 : 'This updates your profile. Your plan and your log stay as they are.',
             )}
             <View>
-              {summary(a).map((r) => (
-                <View key={r.k} style={row} className="flex-row items-center justify-between">
-                  <Txt size={15} tone="inkMuted">{r.k}</Txt>
-                  <Txt weight={600} size={16} tone="ink" style={{ flexShrink: 1, textAlign: 'right' }}>{r.v}</Txt>
+              {readySummary(a).map((r) => (
+                <View key={r.label} style={row} className="flex-row items-center justify-between">
+                  <Txt size={15} tone="inkMuted">{r.label}</Txt>
+                  <Txt weight={600} size={16} tone="ink" style={{ flexShrink: 1, textAlign: 'right' }}>{r.value}</Txt>
                 </View>
               ))}
             </View>

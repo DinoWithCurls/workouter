@@ -12,7 +12,7 @@ import {
   initialDayNumber,
   missingFeel,
   resumeTarget,
-  strip,
+  dayStripTiles,
   unplannedDay,
   weekDone,
   type ServerDay,
@@ -99,16 +99,16 @@ describe('dayTypeLabel', () => {
   });
 });
 
-describe('strip', () => {
+describe('dayStripTiles', () => {
   it("draws seven days, the plan's and then rest", () => {
-    const tiles = strip(validPlan, emptyWeekDraft(3));
+    const tiles = dayStripTiles(validPlan, emptyWeekDraft(3));
     expect(tiles.map((t) => t.state)).toEqual(['planned', 'planned', 'planned', 'planned', 'planned', 'rest', 'rest']);
     expect(tiles[5]).toEqual({ dayNumber: 6, label: 'Rest', state: 'rest', progress: 0, tint: 'neutral' });
     expect(tiles[2]).toMatchObject({ dayNumber: 3, label: 'Legs', tint: 'legs' });
   });
 
   it('shows done, and started with how far', () => {
-    const tiles = strip(
+    const tiles = dayStripTiles(
       validPlan,
       draft({
         [exerciseKey(1, 0)]: done,
@@ -124,23 +124,23 @@ describe('strip', () => {
 
   it('moves the bar with every set, not only with each exercise finished', () => {
     // Day 1 plans 3 + 3 sets.
-    const one = strip(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)] }) }));
+    const one = dayStripTiles(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)] }) }));
     expect(one[0]).toMatchObject({ state: 'started', progress: 1 / 6 });
-    const two = strip(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)] }), [exerciseKey(1, 1)]: ex({ sets: [set(20, 12)] }) }));
+    const two = dayStripTiles(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)] }), [exerciseKey(1, 1)]: ex({ sets: [set(20, 12)] }) }));
     expect(two[0].progress).toBe(2 / 6);
   });
 
   it('counts extra sets no further than the plan, and an exercise ended early in full', () => {
     const extra = Array(5).fill(set(5, 15));
-    expect(strip(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: extra }) }))[0].progress).toBe(0.5);
+    expect(dayStripTiles(validPlan, draft({ [exerciseKey(1, 0)]: ex({ sets: extra }) }))[0].progress).toBe(0.5);
     const ended = draft({ [exerciseKey(1, 0)]: ex({ sets: [set(5, 15)], outcome: 'incomplete' }) });
-    expect(strip(validPlan, ended)[0].progress).toBe(0.5);
+    expect(dayStripTiles(validPlan, ended)[0].progress).toBe(0.5);
   });
 
   it('is longer than seven only when the plan is', () => {
     const eight = { ...sixDayPlan, days: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ ...sixDayPlan.days[0], dayNumber: n })) };
-    expect(strip(eight, emptyWeekDraft(1)).map((t) => t.state)).toEqual(Array(8).fill('planned'));
-    expect(strip(sixDayPlan, emptyWeekDraft(1)).map((t) => t.state)).toEqual([...Array(6).fill('planned'), 'rest']);
+    expect(dayStripTiles(eight, emptyWeekDraft(1)).map((t) => t.state)).toEqual(Array(8).fill('planned'));
+    expect(dayStripTiles(sixDayPlan, emptyWeekDraft(1)).map((t) => t.state)).toEqual([...Array(6).fill('planned'), 'rest']);
   });
 });
 
@@ -158,7 +158,7 @@ describe('a day with no plan on this phone', () => {
   const dayOne = { ...sixDayPlan, days: sixDayPlan.days.slice(0, 1) };
 
   it("is one of the split's days while the server lists it, and rest past them", () => {
-    expect(strip(dayOne, emptyWeekDraft(1), server).map((t) => [t.state, t.label, t.tint])).toEqual([
+    expect(dayStripTiles(dayOne, emptyWeekDraft(1), server).map((t) => [t.state, t.label, t.tint])).toEqual([
       ['planned', 'Push', 'push'],
       ['none', 'Pull', 'pull'],
       ['planning', 'Legs', 'legs'],

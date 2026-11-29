@@ -3,7 +3,7 @@ import { act, fireEvent, renderHook, screen } from '@testing-library/react-nativ
 import React from 'react';
 
 import { ApiError, type Client } from '@/api/client';
-import { ClientProvider, keys } from '@/api/query';
+import { ClientProvider, queryKeys } from '@/api/query';
 import type { Library } from '@/api/schema';
 import { getPattern } from '@/data';
 import fixture from '@/data/__fixtures__/library.json';
@@ -130,7 +130,7 @@ describe('a library that changes while the app is open', () => {
 
   beforeEach(() => {
     qc = new QueryClient();
-    qc.setQueryData(keys.library, library);
+    qc.setQueryData(queryKeys.library, library);
   });
   afterEach(() => qc.clear());
 
@@ -152,7 +152,7 @@ describe('a library that changes while the app is open', () => {
       movements: library.movements.map((m) => (m.id === 'lat_pulldown' ? { ...m, name: 'Wide-grip Pulldown' } : m)),
     };
     await act(async () => {
-      qc.setQueryData(keys.library, renamed);
+      qc.setQueryData(queryKeys.library, renamed);
       await jest.advanceTimersByTimeAsync(0);
     });
 

@@ -17,7 +17,7 @@ import {
   WeekDraft,
 } from './log';
 
-const K = {
+const STORAGE_KEYS = {
   plan: (week: number) => `workouter:plan:${week}`,
   draft: (week: number) => `workouter:draft:${week}`,
   weeks: 'workouter:weeks',
@@ -66,7 +66,7 @@ async function readWeeks(key: string): Promise<number[]> {
  * is about to say what is safe, and unreadable is not the same as empty.
  */
 export async function readStoredDraft(week: number): Promise<WeekDraft | null> {
-  const raw = await AsyncStorage.getItem(K.draft(week));
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.draft(week));
   return raw ? normalizeWeekDraft(JSON.parse(raw)) : null;
 }
 
@@ -158,10 +158,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const [knownWeeks, currentRaw, storedUnsent, storedCompleted] = await Promise.all([
-          readWeeks(K.weeks),
-          AsyncStorage.getItem(K.currentWeek),
-          readJson<Record<string, number>>(K.unsent),
-          readJson<string[]>(K.completed),
+          readWeeks(STORAGE_KEYS.weeks),
+          AsyncStorage.getItem(STORAGE_KEYS.currentWeek),
+          readJson<Record<string, number>>(STORAGE_KEYS.unsent),
+          readJson<string[]>(STORAGE_KEYS.completed),
         ]);
 
         if (storedUnsent && typeof storedUnsent === 'object') setUnsent(storedUnsent);
@@ -173,8 +173,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const current = currentRaw ? Number(currentRaw) : knownWeeks[knownWeeks.length - 1];
         if (current != null && !Number.isNaN(current)) {
           const [storedPlan, storedDraft] = await Promise.all([
-            readJson<Plan>(K.plan(current)),
-            readDraft(K.draft(current)),
+            readJson<Plan>(STORAGE_KEYS.plan(current)),
+            readDraft(STORAGE_KEYS.draft(current)),
           ]);
           if (storedPlan) setPlan(storedPlan);
           setDraft(storedDraft ?? emptyWeekDraft(current));
@@ -189,10 +189,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Written as it changes, once launch has read the stored copy.
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(K.unsent, JSON.stringify(unsent));
+    if (ready) AsyncStorage.setItem(STORAGE_KEYS.unsent, JSON.stringify(unsent));
   }, [ready, unsent]);
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(K.completed, JSON.stringify(completed));
+    if (ready) AsyncStorage.setItem(STORAGE_KEYS.completed, JSON.stringify(completed));
   }, [ready, completed]);
 
   // Auto-save. Debounced so holding a stepper doesn't hammer AsyncStorage, but
@@ -202,7 +202,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const away = useRef(false);
   useEffect(() => {
     if (!draft) return;
-    const write = () => AsyncStorage.setItem(K.draft(draft.week), JSON.stringify(draft));
+    const write = () => AsyncStorage.setItem(STORAGE_KEYS.draft(draft.week), JSON.stringify(draft));
     if (away.current) {
       write();
       return;
@@ -214,7 +214,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => {
       away.current = s !== 'active';
       const now = current.current;
-      if (away.current && now) AsyncStorage.setItem(K.draft(now.week), JSON.stringify(now));
+      if (away.current && now) AsyncStorage.setItem(STORAGE_KEYS.draft(now.week), JSON.stringify(now));
     });
     return () => sub.remove();
   }, []);
@@ -244,8 +244,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const loadWeek = async (week: number) => {
       const [plan, draft] = await Promise.all([
-        readJson<Plan>(K.plan(week)),
-        readDraft(K.draft(week)),
+        readJson<Plan>(STORAGE_KEYS.plan(week)),
+        readDraft(STORAGE_KEYS.draft(week)),
       ]);
       return { plan, draft };
     };
@@ -264,19 +264,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           existing && previous ? remapDraftToPlan(previous, next, existing).draft : existing;
 
         // Kept in step with the current week, for the launch fallback (see `readWeeks`).
-        const merged = Array.from(new Set([...(await readWeeks(K.weeks)), next.week])).sort(
+        const merged = Array.from(new Set([...(await readWeeks(STORAGE_KEYS.weeks)), next.week])).sort(
           (a, b) => a - b,
         );
 
         const draft = carried ?? emptyWeekDraft(next.week);
 
         await AsyncStorage.multiSet([
-          [K.plan(next.week), JSON.stringify(next)],
-          [K.currentWeek, String(next.week)],
-          [K.weeks, JSON.stringify(merged)],
+          [STORAGE_KEYS.plan(next.week), JSON.stringify(next)],
+          [STORAGE_KEYS.currentWeek, String(next.week)],
+          [STORAGE_KEYS.weeks, JSON.stringify(merged)],
           // Written, not just held: a crash before the next debounced save would
           // otherwise restore the old index-keyed draft and its misattribution.
-          [K.draft(next.week), JSON.stringify(draft)],
+          [STORAGE_KEYS.draft(next.week), JSON.stringify(draft)],
         ]);
 
         setPlan(next);
@@ -351,7 +351,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       flushDraft: async () => {
         const now = current.current;
         if (!now) return null;
-        await AsyncStorage.setItem(K.draft(now.week), JSON.stringify(now));
+        await AsyncStorage.setItem(STORAGE_KEYS.draft(now.week), JSON.stringify(now));
         return now;
       },
 

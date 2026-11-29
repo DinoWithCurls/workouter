@@ -32,7 +32,7 @@ const BODY = { size: 15, tone: 'ink', style: { lineHeight: 21.75 } } as const;
  * which says what it finds before anything changes. Only "Use this plan" stores it, on
  * the server; the phone then takes it from there like any other week.
  */
-export default function ImportScreen() {
+export default function PasteAPlanScreen() {
   const navigation = useNavigation();
   const { tokens, color } = useLook();
   const input = useRef<TextInput>(null);

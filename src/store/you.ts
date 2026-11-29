@@ -9,13 +9,13 @@ import { getPattern } from '@/data';
  * an instruction it follows, an issue evidence it weighs.
  */
 
-export type Line = { label: string; text: string };
+export type CardLine = { label: string; text: string };
 /** The profile entry a card stands for, which its buttons act on. */
-export type Target = { kind: 'issue' | 'hold' | 'excluded'; id: string };
-export type Card = { key: string; kind: string; date: string; title: string; lines: Line[]; target?: Target };
+export type CardTarget = { kind: 'issue' | 'hold' | 'excluded'; id: string };
+export type ProfileCard = { key: string; kind: string; date: string; title: string; lines: CardLine[]; target?: CardTarget };
 
 /** Movement ids and their names, from the server's view of the profile. */
-export type Names = Record<string, string> | undefined;
+export type MovementNames = Record<string, string> | undefined;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -30,7 +30,7 @@ export function dayMonth(iso: string | undefined): string {
 const when = (iso?: string, week?: number) => [dayMonth(iso), week ? `week ${week}` : ''].filter(Boolean).join(' · ');
 
 /** A movement's name: the server's, else the bundled library's, else its id in words. */
-export const nameOf = (patternId: string, names?: Names) =>
+export const nameOf = (patternId: string, names?: MovementNames) =>
   names?.[patternId] ?? getPattern(patternId)?.name ?? patternId.replace(/_/g, ' ');
 
 /** "Knee and achilles" from "knee-and-achilles-2026-08": an id, less its date, in words. */
@@ -39,7 +39,7 @@ export function titleFromId(id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-const lines = (...ls: (Line | false | undefined)[]) => ls.filter((l): l is Line => !!l && !!l.text);
+const lines = (...ls: (CardLine | false | undefined)[]) => ls.filter((l): l is CardLine => !!l && !!l.text);
 
 /** What the coach does with a hold, by its level. */
 const HOLD_LEVEL: Record<string, string> = {
@@ -49,7 +49,7 @@ const HOLD_LEVEL: Record<string, string> = {
 };
 
 /** What a hold covers: the movements it names, else its scope as it was written. */
-function holdAffects(h: NonNullable<Profile['holds']>[number], names?: Names): string {
+function holdAffects(h: NonNullable<Profile['holds']>[number], names?: MovementNames): string {
   const named = Array.isArray(h.movements) ? h.movements.filter((id): id is string => typeof id === 'string') : [];
   return named.length > 0 ? named.map((id) => nameOf(id, names)).join(', ') : (h.scope ?? '');
 }
@@ -58,7 +58,7 @@ function holdAffects(h: NonNullable<Profile['holds']>[number], names?: Names): s
  * The movements an issue touches. A fresh one has none yet: the coach works them out
  * at the next plan, and the card says so instead of leaving the line out.
  */
-function affects(is: NonNullable<Profile['openIssues']>[number], names?: Names): string {
+function affects(is: NonNullable<Profile['openIssues']>[number], names?: MovementNames): string {
   const observed = (is.observedOn ?? []).map((id) => nameOf(id, names)).join(', ');
   const patterns = Array.isArray(is.loadPatterns) && is.loadPatterns.length > 0;
   return observed || patterns ? observed : 'worked out at the next plan';
@@ -68,10 +68,10 @@ function affects(is: NonNullable<Profile['openIssues']>[number], names?: Names):
  * What is shaping the training right now, in the order the planner weighs it: what
  * the user asked for (holds), then open issues. Both can be edited and both end.
  */
-export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
+export function rightNowCards(p: Profile | undefined, names?: MovementNames): ProfileCard[] {
   if (!p) return [];
   const holds = (p.holds ?? []).map(
-    (h): Card => ({
+    (h): ProfileCard => ({
       key: `hold:${h.id}`,
       kind: 'Hold',
       date: when(h.said, h.week),
@@ -85,7 +85,7 @@ export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
     }),
   );
   const issues = (p.openIssues ?? []).map(
-    (is): Card => ({
+    (is): ProfileCard => ({
       key: `issue:${is.id}`,
       kind: 'Issue',
       date: when(is.reported, is.week),
@@ -103,10 +103,10 @@ export function rightNowCards(p: Profile | undefined, names?: Names): Card[] {
 }
 
 /** What holds until the user changes it: movements never planned, then the ones never put first. */
-export function alwaysCards(p: Profile | undefined, names?: Names): Card[] {
+export function alwaysCards(p: Profile | undefined, names?: MovementNames): ProfileCard[] {
   if (!p) return [];
   const excluded = (p.excludedMovements ?? []).map(
-    (e): Card => ({
+    (e): ProfileCard => ({
       key: `excluded:${e.patternId}`,
       kind: 'Never planned',
       date: '',
@@ -133,7 +133,7 @@ export function alwaysCards(p: Profile | undefined, names?: Names): Card[] {
 }
 
 /** What has cleared, newest first: kept so a recurrence is recognised. */
-export function clearedCards(p: Profile | undefined): Card[] {
+export function clearedCards(p: Profile | undefined): ProfileCard[] {
   return [...(p?.retiredIssues ?? [])]
     .sort((a, b) => (b.retired ?? '').localeCompare(a.retired ?? ''))
     .map((r) => ({
