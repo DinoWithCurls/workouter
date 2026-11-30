@@ -16,7 +16,13 @@ flowchart LR
   <img src="docs/logging.png" width="270" alt="Logging a cable crossover: three sets logged, the weight and rep wheels, and the next-set button">
 </p>
 
-<!-- videos -->
+Setting up and getting Day 1 planned (the model took 2 seconds here):
+
+https://github.com/user-attachments/assets/6ea30d71-fc9e-4fac-a3c7-ae305b30ca25
+
+Logging three sets, with the weight raised after the first:
+
+https://github.com/user-attachments/assets/051dd15d-d91c-4141-8c23-b12b7c021e07
 
 ## Using it
 
