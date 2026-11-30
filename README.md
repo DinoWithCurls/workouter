@@ -1,101 +1,89 @@
 # workouter
 
-An Android gym tracker for one person, built to be the view layer of a planning agent.
-It shows the day's plan, records what was actually lifted in as few taps as possible, and
-sends the log back. **The app decides nothing.** The plan comes from
-[workouter-api](https://github.com/DinoWithCurls/workouter-api), where a tool-using LLM agent
-plans each training day from the logged history, and a validator refuses any day that breaks
-a rule.
+An Android app for logging gym sessions. It shows the day's plan, records each set (one tap when a set went as
+planned), and sends the log to [workouter-api](https://github.com/DinoWithCurls/workouter-api), where a language
+model plans the next day from it. I built it to log my own training.
 
 ```mermaid
 flowchart LR
-  app["workouter (this repo)<br/>shows the plan, records the log"]
-  api["workouter-api<br/>store, agent, validator"]
-  llm["LLM on Groq<br/>gpt-oss-120b"]
-  app -- "day logs, plan requests" --> api
-  api -- "planned days, job progress" --> app
-  api <-- "tool calls" --> llm
+  app["workouter<br/>(this app)"] -- "logged sets, plan requests" --> api["workouter-api"]
+  api -- "the planned day" --> app
+  api <-- "tool calls" --> llm["gpt-oss-120b on Groq"]
 ```
 
-## What it does
+<p>
+  <img src="docs/week.png" width="270" alt="The week: six training days, Day 1's exercises with their loads and sets logged so far">
+  <img src="docs/logging.png" width="270" alt="Logging a cable crossover: three sets logged, the weight and rep wheels, and the next-set button">
+</p>
 
-- **Opens on the next day to train.** Every set is pre-filled from the plan, so a set that went
-  to plan is one tap. Changing a weight carries over to the sets after it.
-- **Weights come from a ladder of what the gym has.** Each machine, dumbbell rack and plate
-  setup is a list of real steps, so an impossible load can't be entered.
-- **Logs go back on their own.** A day is sent 1.5 s after the last tap, or at once when the
-  app goes to the background, and retried until the server has it. With no connection the
-  phone keeps the day and sends it later.
-- **Plans are requested from the app.** Plan this day (or Start week) starts a job on the
-  server. The app shows its progress and the planned day when it lands. A plan can also be
-  pasted as JSON (validated with Zod on the way in).
-- **Swaps ("Machine busy? Swap"), off-plan exercises and notes** are recorded as data the planner reads next time.
-- **Three looks, light and dark**, chosen in Settings. Colour is semantic tokens, not hex in
-  components.
+Setting up and getting Day 1 planned (the model took 2 seconds here):
 
-## Engineering choices
+https://github.com/user-attachments/assets/6ea30d71-fc9e-4fac-a3c7-ae305b30ca25
 
-| choice | why |
-|---|---|
-| The app decides nothing | Every training rule lives in one place, the API, where the agent and the validator read it. A stale app build can't disagree with the server about what a rule means. |
-| Server data lives only in TanStack Query | No copies in `useState`. The query cache is persisted, so the app opens offline on the last data it saw. |
-| Parse at the edge | Every API response is parsed with Zod (`src/api/schema.ts`). Inside the app the types are trusted. The JSON examples the parse is tested against are copied from the API's `docs/examples`. |
-| Pure rules, thin screens | Set editing, log building and each screen's derived state are pure functions in `src/store/`, tested without rendering. |
-| Flow tests over unit mocks | Screens are tested whole, on the real store, with a fake server at the HTTP client. Queries go by role, then label, then text. |
-| One device, one token | The phone enrols once with its Android ID and gets a per-device bearer token. Real sign-in is the next step before more than one person uses it. |
+Logging three sets, with the weight raised after the first:
 
-## Stack
+https://github.com/user-attachments/assets/051dd15d-d91c-4141-8c23-b12b7c021e07
 
-- Expo 57, React Native 0.86, React 19 with the React Compiler, TypeScript (strict)
-- TanStack Query (persisted), Zod, React Navigation (native tabs and stacks), Reanimated,
-  `react-native-svg` (a line diagram per movement)
-- NativeWind 4 / Tailwind 3, with colour resolved from `src/theme/palettes.ts`
-- Jest (`jest-expo`) and React Native Testing Library: 914 tests in 60 files
-- ESLint (`eslint-config-expo`). GitHub Actions runs tests, lint, typecheck and gitleaks on
-  every PR; EAS builds the Android APK.
+## Using it
 
-## Structure
+The app opens on the next day to train. Each exercise has its sets filled in from the plan, so a set that went
+to plan is one tap. Changing the weight carries over to the sets after it.
 
-```
-App.tsx              provider tree: query client, API, theme, store, navigation
-src/
-  api/               HTTP client, Zod schemas for every response, query hooks, device identity
-  sync/              sending day logs, requesting plans, mapping server shapes to the app's
-  store/             the local store (AsyncStorage) and each screen's rules as pure functions
-  screens/           Week, Logging, History, You, Settings, Paste a plan, first-run setup
-  components/        ui/ primitives (sheet, dialog, wheel, stepper, themed text),
-                     logging/, week/, planning/, diagrams/ (SVG per movement)
-  schema/            the Plan and Log document schemas: paste format and exported log
-  data/              bundled reference data: gym profile (weight ladders), movement library
-  theme/             palettes, look tokens, the look provider
-  navigation/        tabs, stacks and the slide transition
-  test/              test helpers: app harness, render with providers, native module fakes
-modules/device-id/   a local Expo module (Kotlin) that reads the phone's ANDROID_ID
-```
+Weights are picked from what the gym has: the steps on each machine's weight stack, the dumbbells on the rack,
+plate combinations on a bar. A weight the equipment doesn't have can't be entered.
 
-## Run it
+When a machine is taken, "Machine busy? Swap" picks another exercise for that slot, and the swap is saved with
+the log so the planner knows. A day is sent 1.5 seconds after the last tap, or straight away when the app goes to
+the background, and retried until the server has it. "Plan this day" asks the server for the next day and shows
+progress while the model works.
 
-Requires Node 20+ and an Android phone or emulator with a development build.
+The app holds no training rules. They live in the API, so an old build can't disagree with the server about
+what a rule means.
+
+## Running it locally
+
+Requires Node 20+ and an Android phone or emulator.
 
 ```sh
 npm ci
-npm start            # Expo dev server for the dev client
-npm run android      # build and install a dev client
-npm test             # Jest
+npm run android      # build and install a development build
+npm start            # Metro, for the development build
+npm test             # Jest, 914 tests
 npm run lint
 npm run typecheck
 ```
 
-`EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_APP_KEY` are read at build time, from `.env.local`
-locally and from EAS environment variables in EAS builds. Every `EXPO_PUBLIC_` value is
-compiled into the APK, so the app key is **not a secret**: anyone with the APK can read it.
-It enrols one phone. Once a phone holds a token the server enrols no other device. With both
-the key and the phone's Android ID the app sends `Authorization: Bearer <key>:<id>`.
+Builds read `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_APP_KEY` from `.env.local`, or from EAS environment variables
+for EAS builds. Anything prefixed `EXPO_PUBLIC_` is compiled into the APK, so the app key isn't a secret: the
+server uses it with the phone's Android ID to enroll one phone, and enrolls no other once one is.
 
-Before the first commit, `brew install pre-commit && pre-commit install`. The hook runs
-gitleaks on what is staged, and CI's `secrets` job scans the whole history.
+`brew install pre-commit && pre-commit install` adds a gitleaks hook before commits.
 
-## Status
+## How it's built
 
-Used for every training day by one person, against the API on a small cloud VM. Planned
-next: real sign-in (so the app key stops mattering), and talking to the planner in the app.
+Expo 57 and React Native 0.86, in TypeScript. Server data lives in TanStack Query, and the cache is persisted so
+the app opens without signal on what it last saw. Every API response is parsed with Zod in `src/api/schema.ts`;
+the JSON it's tested against is a copy of the API's `docs/examples`.
+
+Each screen's logic is plain functions in `src/store/`, tested without rendering. The screen tests in
+`src/screens/__tests__/` render the whole app against a fake server and find elements by role and label.
+
+```
+src/
+  api/          HTTP client, response schemas, query hooks, device identity
+  sync/         sending logs, requesting plans, converting server data
+  store/        local storage and each screen's logic
+  screens/      Week, Logging, History, You, Settings, Paste a plan, first-run setup
+  components/   shared UI, the logging sheets, an SVG diagram per exercise
+  schema/       the plan and log formats used for paste and export
+  data/         the gym's equipment and the exercise library, bundled
+  theme/        three colour themes, light and dark
+  test/         test helpers
+modules/device-id/   a small Kotlin module that reads the Android ID
+```
+
+## Limitations
+
+Android only, one user. Sign-in is a shared key plus the phone's ID; real accounts come before a second user.
+The rest timer counts from the last logged set, which doesn't match logging several sets at once, and needs
+rethinking.
