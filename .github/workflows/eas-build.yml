@@ -1,6 +1,7 @@
 name: EAS Build
 
-# Every merge to main submits a preview APK build to EAS. The build runs on Expo's
+# Every merge to main that touches the app submits a preview APK build to EAS.
+# Docs, images under docs/ and workflow-only changes don't build. The build runs on Expo's
 # servers; --no-wait means this job only submits it and returns.
 #
 # Requires an EXPO_TOKEN repo secret (mint one at
@@ -9,6 +10,10 @@ name: EAS Build
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/**'
 
 permissions:
   contents: read
