@@ -6,9 +6,8 @@ model plans the next day from it. I built it to log my own training.
 
 ```mermaid
 flowchart LR
-  app["workouter<br/>(this app)"] -- "logged sets, plan requests" --> api["workouter-api"]
-  api -- "the planned day" --> app
-  api <-- "tool calls" --> llm["gpt-oss-120b on Groq"]
+  app["workouter<br/>(this app)"] <-->|"logs out, planned days in"| api["workouter-api"]
+  api <-->|"tool calls"| llm["gpt-oss-120b<br/>on Groq"]
 ```
 
 <p>
